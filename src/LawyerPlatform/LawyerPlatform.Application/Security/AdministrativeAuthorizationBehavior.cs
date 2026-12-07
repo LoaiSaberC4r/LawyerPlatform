@@ -15,6 +15,11 @@ public interface IPermissionRequest : IAdministrativeRequest
     string RequiredPermission { get; }
 }
 
+public interface IMultiplePermissionRequest : IAdministrativeRequest
+{
+    IReadOnlyList<string> RequiredPermissions { get; }
+}
+
 public interface IAdministrativeAccessRequest : IAdministrativeRequest;
 
 internal sealed class AdministrativeAuthorizationBehavior<TRequest, TValue>(
@@ -25,7 +30,11 @@ internal sealed class AdministrativeAuthorizationBehavior<TRequest, TValue>(
         TRequest request, RequestHandlerDelegate<Result<TValue>> next, CancellationToken cancellationToken)
     {
         Error? error;
-        if (request is IPermissionRequest permissionRequest)
+        if (request is IMultiplePermissionRequest multiplePermissionRequest)
+        {
+            error = await authorization.CheckAllAsync(multiplePermissionRequest.RequiredPermissions, cancellationToken);
+        }
+        else if (request is IPermissionRequest permissionRequest)
         {
             error = await authorization.CheckAsync(permissionRequest.RequiredPermission, cancellationToken);
         }

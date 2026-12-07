@@ -219,4 +219,14 @@ public static class ErrorMessage
             ?? throw new MissingManifestResourceException(
                 $"The error message resource '{name}' is missing.");
     }
+    public static string BusinessExportAuditFailed => GetString(nameof(BusinessExportAuditFailed));
+    public static string BusinessExportBusy => GetString(nameof(BusinessExportBusy));
+    public static string BusinessExportGenerationFailed => GetString(nameof(BusinessExportGenerationFailed));
+    public static string BusinessExportHttpsRequired => GetString(nameof(BusinessExportHttpsRequired));
+    public static string BusinessExportInvalidDateRange => GetString(nameof(BusinessExportInvalidDateRange));
+    public static string BusinessExportInvalidFilter => GetString(nameof(BusinessExportInvalidFilter));
+    public static string BusinessExportInvalidFormat => GetString(nameof(BusinessExportInvalidFormat));
+    public static string BusinessExportInvalidLocationHierarchy => GetString(nameof(BusinessExportInvalidLocationHierarchy));
+    public static string BusinessExportInvalidReference => GetString(nameof(BusinessExportInvalidReference));
+    public static string BusinessExportRecordLimit => GetString(nameof(BusinessExportRecordLimit));
 }

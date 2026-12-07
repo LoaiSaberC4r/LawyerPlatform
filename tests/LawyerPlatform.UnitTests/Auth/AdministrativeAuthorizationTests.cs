@@ -27,6 +27,21 @@ public sealed class AdministrativeAuthorizationTests
         Assert.Equal(expectedError, result?.Code);
     }
 
+    [Theory]
+    [InlineData(AccountRole.SuperAdmin, null, "Permission.AccessDenied")]
+    [InlineData(AccountRole.SuperAdmin, "Lawyers.Unknown", "Permission.AccessDenied")]
+    [InlineData(AccountRole.Admin, Permissions.Lawyers.Export, "Permission.AccessDenied")]
+    [InlineData(AccountRole.SuperAdmin, Permissions.Lawyers.Export, null)]
+    public async Task MultiplePermissionsFailClosedAndCheckAll(AccountRole role, string? second, string? errorCode)
+    {
+        var id = Guid.NewGuid();
+        var state = new UserAuthenticationState(id, AccountStatus.Active, 1, role, false);
+        var authorization = new AdministrativeAuthorization(new CurrentUser(id, role), new Reader(state), new PermissionReader());
+        var result = await authorization.CheckAllAsync(second is null ? [] : [Permissions.Lawyers.View, second],
+            TestContext.Current.CancellationToken);
+        Assert.Equal(errorCode, result?.Code);
+    }
+
     private sealed class Reader(UserAuthenticationState state) : IUserAuthenticationStateReader
     {
         public Task<UserAuthenticationState?> ReadAsync(Guid userAccountId, CancellationToken cancellationToken)

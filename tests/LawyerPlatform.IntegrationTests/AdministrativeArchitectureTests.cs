@@ -41,23 +41,41 @@ public sealed class AdministrativeArchitectureTests
                 }
                 else
                 {
-                    var attribute = Assert.Single(action.GetCustomAttributes<RequirePermissionAttribute>());
-                    Assert.True(PermissionCatalog.IsSupported(attribute.Permission));
-                    permissions.Add(attribute.Permission);
+                    var required = action.GetCustomAttributes<RequirePermissionAttribute>()
+                        .Select(attribute => attribute.Permission).ToArray();
+                    if (action.GetCustomAttributes<HttpGetAttribute>().Any(attribute => attribute.Template == "export"))
+                    {
+                        string[] expected = controller.Name switch
+                        {
+                            nameof(AdminLawyersController) => [Permissions.Lawyers.View, Permissions.Lawyers.Export],
+                            nameof(AdminClientsController) => [Permissions.Clients.View, Permissions.Clients.Export],
+                            nameof(AdminConsultationRequestsController) => [Permissions.Consultations.View, Permissions.Consultations.Export],
+                            _ => throw new InvalidOperationException("Unrecognized business export route.")
+                        };
+                        Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
+                    }
+                    else
+                    {
+                        Assert.Single(required);
+                    }
+
+                    Assert.All(required, code => Assert.True(PermissionCatalog.IsSupported(code)));
+                    permissions.AddRange(required);
                 }
             }
         }
 
-        Assert.Equal(43, permissions.Count);
+        Assert.Equal(49, permissions.Count);
         Assert.Equal(22, management);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
             permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(typeof(AdministratorProfile).Assembly.GetReferencedAssemblies(), assembly =>
             assembly.Name!.Contains("EntityFramework", StringComparison.Ordinal) ||
             assembly.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) ||
-            assembly.Name is "MediatR" or "LawyerPlatform.Application" or "LawyerPlatform.Infrastructure" or "LawyerPlatform.Api");
+            assembly.Name is "ClosedXML" or "MediatR" or "LawyerPlatform.Application" or "LawyerPlatform.Infrastructure" or "LawyerPlatform.Api");
         Assert.DoesNotContain(typeof(GetPermissionCatalogQuery).Assembly.GetReferencedAssemblies(),
-            assembly => assembly.Name == "LawyerPlatform.Api");
+            assembly => assembly.Name is "LawyerPlatform.Api" or "LawyerPlatform.Infrastructure" or "ClosedXML" ||
+                        assembly.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
     }
 
     [Fact]
