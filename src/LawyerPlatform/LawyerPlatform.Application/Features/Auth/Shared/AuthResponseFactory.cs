@@ -12,7 +12,9 @@ internal static class AuthResponseFactory
             token.ExpiresOnUtc,
             account.Role.ToString(),
             account.IsFirstLogin,
-            account.PasswordChangedOnUtc,
+            account.Role == AccountRole.Admin
+                ? DateTime.SpecifyKind(account.PasswordChangedOnUtc, DateTimeKind.Utc)
+                : account.PasswordChangedOnUtc,
             lifecycle.PasswordExpiresOnUtc,
             lifecycle.PasswordExpired,
             lifecycle.PasswordChangeRequired,

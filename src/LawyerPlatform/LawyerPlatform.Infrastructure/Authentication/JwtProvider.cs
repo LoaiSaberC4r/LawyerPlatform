@@ -24,9 +24,17 @@ internal sealed class JwtProvider(
         var jwtOptions = options.Value;
         var nowUtc = clock.UtcNow;
         var regularExpiry = nowUtc.AddMinutes(jwtOptions.AccessTokenExpirationMinutes);
-        var effectiveExpiry = passwordLifecycle.PasswordChangeRequired
-            ? regularExpiry
-            : new DateTime(Math.Min(regularExpiry.Ticks, passwordLifecycle.PasswordExpiresOnUtc.Ticks), DateTimeKind.Utc);
+        var effectiveExpiry = regularExpiry;
+        if (passwordLifecycle.PasswordChangeRequired && account.Role == AccountRole.Admin)
+        {
+            effectiveExpiry = nowUtc.AddMinutes(Math.Min(jwtOptions.AccessTokenExpirationMinutes,
+                jwtOptions.RestrictedAdminTokenExpirationMinutes));
+        }
+        else if (!passwordLifecycle.PasswordChangeRequired && passwordLifecycle.PasswordExpiresOnUtc is { } passwordExpiry &&
+            passwordExpiry < regularExpiry)
+        {
+            effectiveExpiry = DateTime.SpecifyKind(passwordExpiry, DateTimeKind.Utc);
+        }
 
         var claims = new[]
         {

@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Domain.Results;
@@ -9,7 +10,10 @@ using LawyerPlatform.Application.Persistence;
 namespace LawyerPlatform.Application.Features.AdminLawyers.ApproveLawyer;
 
 public sealed record ApproveLawyerCommand(Guid LawyerId, string RowVersion)
-    : ICommand<AdminLawyerDecisionResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminLawyerDecisionResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Lawyers.Approve;
+}
 
 internal sealed class ApproveLawyerCommandValidator : AbstractValidator<ApproveLawyerCommand>
 {

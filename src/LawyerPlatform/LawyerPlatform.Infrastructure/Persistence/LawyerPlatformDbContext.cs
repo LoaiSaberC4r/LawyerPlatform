@@ -1,6 +1,7 @@
 using BuildingBlock.Infrastructure.Extensions;
 using BuildingBlock.Infrastructure.Persistence;
 using LawyerPlatform.Domain.Accounts;
+using LawyerPlatform.Domain.Administration;
 using LawyerPlatform.Domain.Clients;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.ContactInquiries;
@@ -17,6 +18,12 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
 {
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<PasswordResetChallenge> PasswordResetChallenges => Set<PasswordResetChallenge>();
+    public DbSet<AdministratorProfile> AdministratorProfiles => Set<AdministratorProfile>();
+    public DbSet<AdministrativeRole> AdministrativeRoles => Set<AdministrativeRole>();
+    public DbSet<AdministratorRole> AdministratorRoles => Set<AdministratorRole>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<AdministrativeRolePermission> AdministrativeRolePermissions => Set<AdministrativeRolePermission>();
+    public DbSet<AdministrativeAuditLog> AdministrativeAuditLogs => Set<AdministrativeAuditLog>();
     public DbSet<ClientProfile> ClientProfiles => Set<ClientProfile>();
     public DbSet<LawyerProfile> LawyerProfiles => Set<LawyerProfile>();
     public DbSet<Governorate> Governorates => Set<Governorate>();

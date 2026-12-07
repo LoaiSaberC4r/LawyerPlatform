@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -15,7 +16,10 @@ public sealed record GetAdminLegalSpecializationsQuery(
     bool? IsActive,
     int PageNumber = 1,
     int PageSize = 20)
-    : IQuery<PagedResult<AdminLegalSpecializationResponse>>;
+    : IQuery<PagedResult<AdminLegalSpecializationResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.LegalSpecializations.View;
+}
 
 internal sealed class GetAdminLegalSpecializationsQueryValidator
     : AbstractValidator<GetAdminLegalSpecializationsQuery>

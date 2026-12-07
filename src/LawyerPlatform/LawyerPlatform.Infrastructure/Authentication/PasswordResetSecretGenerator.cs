@@ -1,15 +1,12 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using LawyerPlatform.Application.Abstractions.Authentication;
 
 namespace LawyerPlatform.Infrastructure.Authentication;
 
-internal sealed class PasswordResetSecretGenerator : IPasswordResetSecretGenerator
+internal sealed class PasswordResetSecretGenerator(IPasswordResetPolicy policy) : IPasswordResetSecretGenerator
 {
     public string GenerateOtp()
-        => RandomNumberGenerator
-            .GetInt32(0, 1_000_000)
-            .ToString("D6", CultureInfo.InvariantCulture);
+        => RandomNumberGenerator.GetString("0123456789", policy.OtpLength);
 
     public string GenerateResetToken()
     {

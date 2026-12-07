@@ -5,6 +5,25 @@ namespace LawyerPlatform.Domain.Resources;
 
 public static class ErrorMessage
 {
+    public static string PasswordConfirmationMismatch => GetString(nameof(PasswordConfirmationMismatch));
+    public static string PasswordChallengeIdRequired => GetString(nameof(PasswordChallengeIdRequired));
+    public static string PasswordChallengeOtpInvalid => GetString(nameof(PasswordChallengeOtpInvalid));
+    public static string PasswordChallengeTokenInvalid => GetString(nameof(PasswordChallengeTokenInvalid));
+    public static string AdministrationReasonRequired => GetString(nameof(AdministrationReasonRequired));
+    public static string AdministratorNotFound => GetString(nameof(AdministratorNotFound));
+    public static string AdministratorInvalidRole => GetString(nameof(AdministratorInvalidRole));
+    public static string AdministratorFullNameRequired => GetString(nameof(AdministratorFullNameRequired));
+    public static string AdministratorActiveRoleRequired => GetString(nameof(AdministratorActiveRoleRequired));
+    public static string AdministrativeRoleNotFound => GetString(nameof(AdministrativeRoleNotFound));
+    public static string AdministrativeRoleInactive => GetString(nameof(AdministrativeRoleInactive));
+    public static string AdministrativeRoleNameRequired => GetString(nameof(AdministrativeRoleNameRequired));
+    public static string AdministrativeRoleDuplicateNameAr => GetString(nameof(AdministrativeRoleDuplicateNameAr));
+    public static string AdministrativeRoleDuplicateNameEn => GetString(nameof(AdministrativeRoleDuplicateNameEn));
+    public static string AdministrativeRolePermissionRequired => GetString(nameof(AdministrativeRolePermissionRequired));
+    public static string AdministrativePermissionNotFound => GetString(nameof(AdministrativePermissionNotFound));
+    public static string AdministrativePermissionInactive => GetString(nameof(AdministrativePermissionInactive));
+    public static string AdministrationInvalidSelection => GetString(nameof(AdministrationInvalidSelection));
+    public static string AdminOtpVerificationRequired => GetString(nameof(AdminOtpVerificationRequired));
     private static readonly ResourceManager Manager = new(
         "LawyerPlatform.Domain.Resources.ErrorMessage",
         typeof(ErrorMessage).Assembly);

@@ -177,4 +177,61 @@
   <data name="MessageTooLong" xml:space="preserve"><value>Message cannot exceed 4000 characters.</value></data>
   <data name="PaginationPageNumberInvalid" xml:space="preserve"><value>Page number must be greater than zero.</value></data>
   <data name="PaginationPageSizeInvalid" xml:space="preserve"><value>Page size must be between 1 and 100.</value></data>
+  <data name="AdministratorNotFound" xml:space="preserve">
+    <value>Administrator was not found.</value>
+  </data>
+  <data name="AdministratorInvalidRole" xml:space="preserve">
+    <value>The account must be an administrator.</value>
+  </data>
+  <data name="AdministratorFullNameRequired" xml:space="preserve">
+    <value>Enter a full name of at most 200 characters.</value>
+  </data>
+  <data name="AdministratorActiveRoleRequired" xml:space="preserve">
+    <value>Select at least one active role.</value>
+  </data>
+  <data name="AdministrativeRoleNotFound" xml:space="preserve">
+    <value>Administrative role was not found.</value>
+  </data>
+  <data name="AdministrativeRoleInactive" xml:space="preserve">
+    <value>An inactive role cannot be newly assigned.</value>
+  </data>
+  <data name="AdministrativeRoleNameRequired" xml:space="preserve">
+    <value>Enter Arabic and English role names of at most 150 characters.</value>
+  </data>
+  <data name="AdministrativeRoleDuplicateNameAr" xml:space="preserve">
+    <value>The Arabic role name is already in use.</value>
+  </data>
+  <data name="AdministrativeRoleDuplicateNameEn" xml:space="preserve">
+    <value>The English role name is already in use.</value>
+  </data>
+  <data name="AdministrativeRolePermissionRequired" xml:space="preserve">
+    <value>Select at least one active permission.</value>
+  </data>
+  <data name="AdministrativePermissionNotFound" xml:space="preserve">
+    <value>A selected permission was not found.</value>
+  </data>
+  <data name="AdministrativePermissionInactive" xml:space="preserve">
+    <value>An inactive permission cannot be newly assigned.</value>
+  </data>
+  <data name="AdministrationInvalidSelection" xml:space="preserve">
+    <value>The selection or supplied values are invalid.</value>
+  </data>
+  <data name="AdminOtpVerificationRequired" xml:space="preserve">
+    <value>Use email verification to change your administrator password.</value>
+  </data>
+  <data name="AdministrationReasonRequired" xml:space="preserve">
+    <value>Enter the reason for changing the account status.</value>
+  </data>
+  <data name="PasswordConfirmationMismatch" xml:space="preserve">
+    <value>The password confirmation must match the new password.</value>
+  </data>
+  <data name="PasswordChallengeIdRequired" xml:space="preserve">
+    <value>A password challenge identifier is required.</value>
+  </data>
+  <data name="PasswordChallengeOtpInvalid" xml:space="preserve">
+    <value>Enter the verification code from your email.</value>
+  </data>
+  <data name="PasswordChallengeTokenInvalid" xml:space="preserve">
+    <value>A valid password challenge token is required.</value>
+  </data>
 </root>

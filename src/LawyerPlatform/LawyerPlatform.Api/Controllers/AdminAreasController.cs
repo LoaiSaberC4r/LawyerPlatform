@@ -1,3 +1,5 @@
+using LawyerPlatform.Api.Authorization;
+using LawyerPlatform.Application.Security;
 using Asp.Versioning;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.ReferenceData;
@@ -8,11 +10,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LawyerPlatform.Api.Controllers;
 
-[ApiController, ApiVersion("1.0"), Authorize(Policy = "SuperAdminOnly")]
+[ApiController, ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/admin/areas")]
 public sealed class AdminAreasController(ISender sender) : ControllerBase
 {
     [HttpGet]
+    [RequirePermission(Permissions.Areas.View)]
     public async Task<IActionResult> GetAll(
         [FromQuery] int? governorateId, [FromQuery] int? cityId,
         [FromQuery] string? searchText, [FromQuery] bool? isActive,
@@ -23,10 +26,12 @@ public sealed class AdminAreasController(ISender sender) : ControllerBase
             .ToIActionResult(cancellationToken);
 
     [HttpGet("{id:int}")]
+    [RequirePermission(Permissions.Areas.View)]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         => (await sender.Send(new GetAdminAreaQuery(id), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost]
+    [RequirePermission(Permissions.Areas.Create)]
     public async Task<IActionResult> Create(CreateAreaRequest request, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new CreateAreaCommand(
@@ -37,17 +42,20 @@ public sealed class AdminAreasController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [RequirePermission(Permissions.Areas.Update)]
     public async Task<IActionResult> Update(int id, UpdateAreaRequest request, CancellationToken cancellationToken)
         => (await sender.Send(new UpdateAreaCommand(
             id, request.CityId, request.NameAr, request.NameEn,
             request.DisplayOrder, request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("{id:int}/activate")]
+    [RequirePermission(Permissions.Areas.Activate)]
     public async Task<IActionResult> Activate(int id, ChangeReferenceDataStatusRequest request, CancellationToken cancellationToken)
         => (await sender.Send(new ChangeAreaStatusCommand(id, true, request.RowVersion), cancellationToken))
             .ToIActionResult(cancellationToken);
 
     [HttpPost("{id:int}/deactivate")]
+    [RequirePermission(Permissions.Areas.Deactivate)]
     public async Task<IActionResult> Deactivate(int id, ChangeReferenceDataStatusRequest request, CancellationToken cancellationToken)
         => (await sender.Send(new ChangeAreaStatusCommand(id, false, request.RowVersion), cancellationToken))
             .ToIActionResult(cancellationToken);

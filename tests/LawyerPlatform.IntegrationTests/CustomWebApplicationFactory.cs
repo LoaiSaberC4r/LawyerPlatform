@@ -20,6 +20,7 @@ namespace LawyerPlatform.IntegrationTests;
 public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _webRootPath;
+    private readonly string? _sqlServerConnectionString;
 
     public CustomWebApplicationFactory()
         : this(Path.Combine(
@@ -29,10 +30,11 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
     }
 
-    internal CustomWebApplicationFactory(string testRootPath)
+    internal CustomWebApplicationFactory(string testRootPath, string? sqlServerConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(testRootPath);
         TestRootPath = testRootPath;
+        _sqlServerConnectionString = sqlServerConnectionString;
         _webRootPath = Path.Combine(TestRootPath, "wwwroot");
         MediaRootPath = Path.Combine(TestRootPath, "App_Data", "Media");
     }
@@ -141,6 +143,15 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.AddScoped<ISeeder, GovernorateSeeder>();
             services.AddScoped<ISeeder, CitySeeder>();
             services.AddScoped<ISeeder, AreaSeeder>();
+
+            if (_sqlServerConnectionString is not null)
+            {
+                services.AddDbContext<LawyerPlatformDbContext>((serviceProvider, options) => options
+                    .UseSqlServer(_sqlServerConnectionString)
+                    .AddInterceptors(serviceProvider.GetRequiredService<TestDbCommandCounter>())
+                    .UseBuildingBlockInterceptors(serviceProvider));
+                return;
+            }
 
             var connection = new SqliteConnection("Data Source=:memory:");
             connection.Open();

@@ -3,7 +3,7 @@ using LawyerPlatform.Domain.Accounts;
 namespace LawyerPlatform.Application.Abstractions.Authentication;
 
 public sealed record PasswordLifecycleState(
-    DateTime PasswordExpiresOnUtc,
+    DateTime? PasswordExpiresOnUtc,
     bool PasswordExpired,
     bool PasswordChangeRequired,
     PasswordChangeReason PasswordChangeReason);

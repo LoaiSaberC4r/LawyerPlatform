@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Domain.Results;
@@ -11,7 +12,10 @@ using LawyerPlatform.Domain.Resources;
 namespace LawyerPlatform.Application.Features.AdminClients.ReactivateClient;
 
 public sealed record ReactivateClientCommand(Guid ClientId, string RowVersion)
-    : ICommand<AdminClientLifecycleResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminClientLifecycleResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Clients.Reactivate;
+}
 
 internal sealed class ReactivateClientCommandValidator : AbstractValidator<ReactivateClientCommand>
 {

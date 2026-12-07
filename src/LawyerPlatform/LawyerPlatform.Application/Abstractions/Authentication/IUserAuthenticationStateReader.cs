@@ -5,7 +5,9 @@ namespace LawyerPlatform.Application.Abstractions.Authentication;
 public sealed record UserAuthenticationState(
     Guid UserAccountId,
     AccountStatus Status,
-    int CredentialVersion);
+    int CredentialVersion,
+    AccountRole Role,
+    bool IsFirstLogin);
 
 public interface IUserAuthenticationStateReader
 {

@@ -25,16 +25,20 @@ using LawyerPlatform.Infrastructure.Media;
 using LawyerPlatform.Infrastructure.Options;
 using LawyerPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-EnvironmentFileLoader.LoadIfDevelopment(args);
+const string SyncCatalogArgument = "--sync-permission-catalog";
+var syncCatalog = args.Contains(SyncCatalogArgument, StringComparer.Ordinal);
+var hostArgs = args.Where(argument => !string.Equals(argument, SyncCatalogArgument, StringComparison.Ordinal)).ToArray();
+EnvironmentFileLoader.LoadIfDevelopment(hostArgs);
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(hostArgs);
 
 builder.AddBuildingBlockSerilog("LawyerPlatform.Api");
 
@@ -69,6 +73,8 @@ builder.Services.AddBuildingBlockSwagger(options =>
 {
     options.ApiTitle = "LawyerPlatform API";
 });
+
+builder.Services.AddSwaggerGen(options => options.OperationFilter<AdministrationOperationFilter>());
 
 builder.Services.AddBuildingBlockLocalization(builder.Configuration);
 builder.Services.AddBuildingBlockProblemDetails();
@@ -137,7 +143,12 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                         context.HttpContext.RequestAborted);
                     if (state is null ||
                         state.Status != AccountStatus.Active ||
-                        state.CredentialVersion != credentialVersion)
+                        state.CredentialVersion != credentialVersion ||
+                        !string.Equals(context.Principal?.FindFirst(LawyerPlatformClaimTypes.Role)?.Value,
+                            state.Role.ToString(), StringComparison.Ordinal) ||
+                        (state.Role == AccountRole.Admin && state.IsFirstLogin &&
+                         !string.Equals(context.Principal?.FindFirst(LawyerPlatformClaimTypes.PasswordChangeRequired)?.Value,
+                             "true", StringComparison.OrdinalIgnoreCase)))
                     {
                         context.Fail("Invalid access token.");
                     }
@@ -145,13 +156,19 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             };
         });
 
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("BuildingBlockDiagnostics", policy =>
-        policy.RequireAuthenticatedUser());
+        policy.RequireAuthenticatedUser().RequireAssertion(context => !context.User.IsInRole(nameof(AccountRole.Admin))));
 
     options.AddPolicy("SuperAdminOnly", policy =>
         policy.RequireRole(AccountRole.SuperAdmin.ToString()));
+
+    options.AddPolicy("AdministrativeUser", policy =>
+        policy.RequireRole(nameof(AccountRole.SuperAdmin), nameof(AccountRole.Admin)));
+
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole(nameof(AccountRole.Admin)));
 
     options.AddPolicy("LawyerOnly", policy =>
         policy.RequireRole(AccountRole.Lawyer.ToString()));
@@ -163,6 +180,15 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        context.Request.Path.StartsWithSegments("/api/v1/auth/change-password", out var remaining) && remaining.HasValue
+            ? RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => AdminOtpLimit(60))
+            : RateLimitPartition.GetNoLimiter("other"));
+    options.AddPolicy("admin-otp-request", context => AdminOtpPartition(context, 8));
+    options.AddPolicy("admin-otp-verify", context => AdminOtpPartition(context, 30));
+    options.AddPolicy("admin-otp-confirm", context => AdminOtpPartition(context, 10));
 
     options.AddFixedWindowLimiter("auth", limiter =>
     {
@@ -239,7 +265,9 @@ builder.Services.AddRateLimiter(options =>
         var isPasswordRecoveryRequest =
             context.HttpContext.Request.Path.StartsWithSegments(
                 "/api/v1/auth/forgot-password",
-                StringComparison.OrdinalIgnoreCase);
+                StringComparison.OrdinalIgnoreCase) ||
+            context.HttpContext.Request.Path.StartsWithSegments("/api/v1/auth/change-password", out var remaining) &&
+            remaining.HasValue;
 
         var isContactInquiry =
             context.HttpContext.Request.Path.StartsWithSegments(
@@ -284,6 +312,20 @@ builder.Services.AddLawyerPlatformApplication();
 builder.Services.AddLawyerPlatformInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+if (syncCatalog)
+{
+    try
+    {
+        await app.Services.SynchronizePermissionCatalogAsync(CancellationToken.None);
+    }
+    finally
+    {
+        await app.DisposeAsync();
+    }
+
+    return;
+}
 
 app.UseBuildingBlockSerilog();
 
@@ -332,9 +374,9 @@ app.UseRouting();
 
 app.UseCors(CorsPolicyNames.Default);
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
+
+app.UseRateLimiter();
 
 app.UseMiddleware<PasswordChangeRequiredMiddleware>();
 
@@ -419,6 +461,19 @@ app.MapFallback(async context =>
 .WithMetadata(new AllowPasswordChangeRequiredAttribute());
 
 app.Run();
+
+static RateLimitPartition<string> AdminOtpPartition(HttpContext context, int permitLimit)
+    => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(LawyerPlatformClaimTypes.Subject)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => AdminOtpLimit(permitLimit));
+
+static FixedWindowRateLimiterOptions AdminOtpLimit(int permitLimit) => new()
+{
+    PermitLimit = permitLimit,
+    Window = TimeSpan.FromMinutes(15),
+    QueueLimit = 0,
+    AutoReplenishment = true
+};
 
 public partial class Program
 {

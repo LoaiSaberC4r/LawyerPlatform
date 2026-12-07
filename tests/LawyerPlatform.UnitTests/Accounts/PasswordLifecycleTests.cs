@@ -47,6 +47,24 @@ public sealed class PasswordLifecycleTests
         Assert.Equal(PasswordChangeReason.FirstLogin, result.PasswordChangeReason);
     }
 
+    [Fact]
+    public void Evaluate_AdministratorOnlyRequiresInitialPasswordChange()
+    {
+        var account = UserAccount.CreateAdmin("administrator", "ADMINISTRATOR", "system.admin@example.test",
+            "SYSTEM.ADMIN@EXAMPLE.TEST", "01000000002", "hash", ChangedOnUtc).Value;
+        var service = new PasswordLifecycleService(Options.Create(new PasswordLifecycleOptions { ExpiryDays = 90 }),
+            new FixedClock(ChangedOnUtc.AddYears(10)));
+
+        var initial = service.Evaluate(account);
+        Assert.Null(initial.PasswordExpiresOnUtc);
+        Assert.True(initial.PasswordChangeRequired);
+        Assert.True(account.ChangePassword("new-hash", ChangedOnUtc).IsSuccess);
+        var changed = service.Evaluate(account);
+        Assert.Null(changed.PasswordExpiresOnUtc);
+        Assert.False(changed.PasswordExpired);
+        Assert.False(changed.PasswordChangeRequired);
+    }
+
     private sealed class FixedClock(DateTime utcNow) : IDateTimeProvider
     {
         public DateTime UtcNow { get; } = utcNow;

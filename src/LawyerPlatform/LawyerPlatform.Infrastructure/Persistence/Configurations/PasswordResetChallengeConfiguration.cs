@@ -25,13 +25,13 @@ internal sealed class PasswordResetChallengeConfiguration
             .HasForeignKey(challenge => challenge.UserAccountId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(challenge => new { challenge.UserAccountId, challenge.CreatedOnUtc })
-            .HasDatabaseName("IX_PasswordResetChallenges_UserAccountId_CreatedOnUtc");
+        builder.HasIndex(challenge => new { challenge.UserAccountId, challenge.Purpose, challenge.CreatedOnUtc })
+            .HasDatabaseName("IX_PasswordResetChallenges_Account_Purpose_CreatedOn");
         builder.HasIndex(challenge => challenge.ExpiresOnUtc)
             .HasDatabaseName("IX_PasswordResetChallenges_ExpiresOnUtc");
-        builder.HasIndex(challenge => challenge.UserAccountId)
+        builder.HasIndex(challenge => new { challenge.UserAccountId, challenge.Purpose })
             .IsUnique()
             .HasFilter("[InvalidatedOnUtc] IS NULL AND [ConsumedOnUtc] IS NULL")
-            .HasDatabaseName("UX_PasswordResetChallenges_Current_UserAccountId");
+            .HasDatabaseName("UX_PasswordResetChallenges_Current_Account_Purpose");
     }
 }

@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -8,7 +9,10 @@ using LawyerPlatform.Domain.ReferenceData;
 namespace LawyerPlatform.Application.Features.AdminLegalSpecializations.GetLegalSpecialization;
 
 public sealed record GetAdminLegalSpecializationQuery(int Id)
-    : IQuery<AdminLegalSpecializationResponse>;
+    : IQuery<AdminLegalSpecializationResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.LegalSpecializations.View;
+}
 
 internal sealed class GetAdminLegalSpecializationQueryHandler(
     IReadRepository<LegalSpecialization, LawyerPlatformReadPersistence> repository)

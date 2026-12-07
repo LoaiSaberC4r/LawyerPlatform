@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Domain.Results;
 using LawyerPlatform.Application.Abstractions.Dashboards;
@@ -28,7 +29,10 @@ public sealed record AdminDashboardResponse(
     AdminClientDashboardResponse Clients,
     AdminConsultationDashboardResponse ConsultationRequests);
 
-public sealed record GetAdminDashboardQuery : IQuery<AdminDashboardResponse>;
+public sealed record GetAdminDashboardQuery : IQuery<AdminDashboardResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Dashboard.View;
+}
 
 internal sealed class GetAdminDashboardQueryHandler(
     IDashboardStatisticsReader statisticsReader)

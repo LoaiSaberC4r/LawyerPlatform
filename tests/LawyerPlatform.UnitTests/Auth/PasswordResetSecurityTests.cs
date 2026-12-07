@@ -28,16 +28,20 @@ public sealed class PasswordResetSecurityTests
         Assert.False(hasher.VerifyOtp(value, "not-base64"));
     }
 
-    [Fact]
-    public void Generator_CreatesSixDigitOtpAndBase64UrlResetToken()
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void Generator_CreatesConfiguredDigitCountAndBase64UrlResetToken(int digits)
     {
-        var generator = new PasswordResetSecretGenerator();
+        var generator = new PasswordResetSecretGenerator(
+            new PasswordResetPolicy(Options.Create(new PasswordResetOptions { OtpLength = digits })));
 
         var otp = generator.GenerateOtp();
         var firstToken = generator.GenerateResetToken();
         var secondToken = generator.GenerateResetToken();
 
-        Assert.Matches("^[0-9]{6}$", otp);
+        Assert.Equal(digits, otp.Length);
+        Assert.All(otp, digit => Assert.True(char.IsAsciiDigit(digit)));
         Assert.Matches("^[A-Za-z0-9_-]{43}$", firstToken);
         Assert.NotEqual(firstToken, secondToken);
     }

@@ -1,3 +1,5 @@
+using LawyerPlatform.Api.Authorization;
+using LawyerPlatform.Application.Security;
 using Asp.Versioning;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Consultations;
@@ -13,11 +15,11 @@ namespace LawyerPlatform.Api.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
-[Authorize(Policy = "SuperAdminOnly")]
 [Route("api/v{version:apiVersion}/admin/consultation-requests")]
 public sealed class AdminConsultationRequestsController(ISender sender) : ControllerBase
 {
     [HttpGet]
+    [RequirePermission(Permissions.Consultations.View)]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? searchText,
         [FromQuery] ConsultationRequestStatus? status,
@@ -35,11 +37,13 @@ public sealed class AdminConsultationRequestsController(ISender sender) : Contro
             .ToIActionResult(cancellationToken);
 
     [HttpGet("{requestId:guid}")]
+    [RequirePermission(Permissions.Consultations.View)]
     public async Task<IActionResult> GetById(Guid requestId, CancellationToken cancellationToken)
         => (await sender.Send(new GetAdminConsultationRequestQuery(requestId), cancellationToken))
             .ToIActionResult(cancellationToken);
 
     [HttpPut("{requestId:guid}/status")]
+    [RequirePermission(Permissions.Consultations.UpdateStatus)]
     public async Task<IActionResult> UpdateStatus(
         Guid requestId,
         UpdateConsultationStatusRequest request,

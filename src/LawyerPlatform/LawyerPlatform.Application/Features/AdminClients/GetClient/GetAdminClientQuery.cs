@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -7,7 +8,10 @@ using LawyerPlatform.Domain.Clients;
 
 namespace LawyerPlatform.Application.Features.AdminClients.GetClient;
 
-public sealed record GetAdminClientQuery(Guid ClientId) : IQuery<AdminClientDetailsResponse>;
+public sealed record GetAdminClientQuery(Guid ClientId) : IQuery<AdminClientDetailsResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Clients.View;
+}
 
 internal sealed class GetAdminClientQueryHandler(
     IReadRepository<ClientProfile, LawyerPlatformReadPersistence> repository)

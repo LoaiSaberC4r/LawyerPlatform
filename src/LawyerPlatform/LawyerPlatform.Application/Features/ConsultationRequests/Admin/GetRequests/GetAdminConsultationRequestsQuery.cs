@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -18,7 +19,10 @@ public sealed record GetAdminConsultationRequestsQuery(
     DateTime? CreatedFromUtc,
     DateTime? CreatedToUtc,
     int PageNumber = 1,
-    int PageSize = 20) : IQuery<PagedResult<AdminConsultationListItemResponse>>;
+    int PageSize = 20) : IQuery<PagedResult<AdminConsultationListItemResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Consultations.View;
+}
 
 public sealed record AdminConsultationListItemResponse(
     Guid Id,

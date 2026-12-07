@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Abstraction.Security;
@@ -18,7 +20,10 @@ namespace LawyerPlatform.Application.Features.ConsultationRequests.Admin.UpdateS
 
 public sealed record UpdateAdminConsultationStatusCommand(
     Guid RequestId, ConsultationRequestStatus Status, string? Reason, string RowVersion)
-    : ICommand<UpdateLawyerConsultationStatusResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<UpdateLawyerConsultationStatusResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Consultations.UpdateStatus;
+}
 
 internal sealed class UpdateAdminConsultationStatusCommandValidator
     : AbstractValidator<UpdateAdminConsultationStatusCommand>
@@ -42,7 +47,8 @@ internal sealed class UpdateAdminConsultationStatusCommandHandler(
     IConcurrencyTokenManager concurrencyTokenManager,
     IConsultationAggregatePersistence aggregatePersistence,
     EmailNotificationCoordinator emailNotifications,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<UpdateAdminConsultationStatusCommand, UpdateLawyerConsultationStatusResponse>
 {
     public async Task<Result<UpdateLawyerConsultationStatusResponse>> Handle(
@@ -65,6 +71,8 @@ internal sealed class UpdateAdminConsultationStatusCommandHandler(
         var history = request.StatusHistory.Last();
         aggregatePersistence.Add(history);
         await emailNotifications.QueueConsultationTransitionAsync(request, history, cancellationToken);
+        await audit.AddAsync("ConsultationRequest.StatusChanged", "ConsultationRequest", request.Id, cancellationToken,
+            new { Status = history.OldStatus.ToString() }, new { Status = history.NewStatus.ToString(), HistoryId = history.Id });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<UpdateLawyerConsultationStatusResponse>.Ok(new(
             request.Id, request.Status.ToString(),

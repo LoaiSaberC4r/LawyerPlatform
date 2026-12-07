@@ -3,6 +3,9 @@ using BuildingBlock.Api;
 using LawyerPlatform.Api.Authorization;
 using LawyerPlatform.Api.Contracts.Auth;
 using LawyerPlatform.Application.Features.Auth.ChangePassword;
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Features.Auth.Common;
+using LawyerPlatform.Application.Features.Auth.PasswordChallenges;
 using LawyerPlatform.Application.Features.Auth.ForgotPassword.RequestOtp;
 using LawyerPlatform.Application.Features.Auth.ForgotPassword.ResetPassword;
 using LawyerPlatform.Application.Features.Auth.ForgotPassword.VerifyOtp;
@@ -58,9 +61,10 @@ public sealed class AuthController(ISender sender) : ControllerBase
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(AuthTokenResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new LoginQuery(request.UserNameOrEmail, request.Password), cancellationToken);
+        var result = await sender.Send(new LoginCommand(request.UserNameOrEmail, request.Password), cancellationToken);
         return result.ToIActionResult(cancellationToken);
     }
 
@@ -125,9 +129,57 @@ public sealed class AuthController(ISender sender) : ControllerBase
     [Authorize]
     [AllowPasswordChangeRequired]
     [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(AuthTokenResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new ChangePasswordCommand(request.CurrentPassword, request.NewPassword), cancellationToken);
         return result.ToIActionResult(cancellationToken);
     }
+
+    [HttpGet("me")]
+    [Authorize(Policy = "AdministrativeUser")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(CurrentAdministrativeUser), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
+        => (await sender.Send(new GetCurrentAdministrativeUserQuery(), cancellationToken)).ToIActionResult(cancellationToken);
+
+    [HttpPost("change-password/request-otp")]
+    [Authorize(Policy = "AdminOnly")]
+    [AllowPasswordChangeRequired]
+    [EnableRateLimiting("admin-otp-request")]
+    [ProducesResponseType(typeof(RequestPasswordResetOtpResponse), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> RequestAdminPasswordOtp(RequestAdminPasswordOtpRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RequestAdminPasswordOtpCommand(request.CurrentPassword), cancellationToken);
+        return result.IsSuccess ? Accepted(result.Value) : result.ToIActionResult(cancellationToken);
+    }
+
+    [HttpPost("change-password/verify-otp")]
+    [Authorize(Policy = "AdminOnly")]
+    [AllowPasswordChangeRequired]
+    [EnableRateLimiting("admin-otp-verify")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(VerifyAdminPasswordOtpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> VerifyAdminPasswordOtp(VerifyPasswordResetOtpRequest request, CancellationToken cancellationToken)
+        => (await sender.Send(new VerifyAdminPasswordOtpCommand(request.RequestId, request.Otp), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
+    [HttpPost("change-password/confirm")]
+    [Authorize(Policy = "AdminOnly")]
+    [AllowPasswordChangeRequired]
+    [EnableRateLimiting("admin-otp-confirm")]
+    [ProducesResponseType(typeof(ConfirmAdminPasswordChangeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ConfirmAdminPasswordChange(ConfirmAdminPasswordChangeRequest request, CancellationToken cancellationToken)
+        => (await sender.Send(new ConfirmAdminPasswordChangeCommand(request.RequestId, request.ChangeToken,
+            request.NewPassword, request.ConfirmPassword), cancellationToken)).ToIActionResult(cancellationToken);
 }

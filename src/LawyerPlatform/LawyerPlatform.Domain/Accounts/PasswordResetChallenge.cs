@@ -14,17 +14,23 @@ public sealed class PasswordResetChallenge : AggregateRoot<Guid>
         Guid userAccountId,
         string otpHash,
         DateTime createdOnUtc,
-        DateTime expiresOnUtc)
+        DateTime expiresOnUtc,
+        PasswordChallengePurpose purpose,
+        int credentialVersionAtCreation)
         : base(id)
     {
         UserAccountId = userAccountId;
         OtpHash = otpHash;
         CreatedOnUtc = createdOnUtc;
         ExpiresOnUtc = expiresOnUtc;
+        Purpose = purpose;
+        CredentialVersionAtCreation = credentialVersionAtCreation;
     }
 
     public Guid UserAccountId { get; private set; }
     public string OtpHash { get; private set; } = string.Empty;
+    public PasswordChallengePurpose Purpose { get; private set; }
+    public int CredentialVersionAtCreation { get; private set; }
     public DateTime CreatedOnUtc { get; private set; }
     public DateTime ExpiresOnUtc { get; private set; }
     public int FailedAttemptCount { get; private set; }
@@ -44,12 +50,16 @@ public sealed class PasswordResetChallenge : AggregateRoot<Guid>
         Guid userAccountId,
         string otpHash,
         DateTime createdOnUtc,
-        DateTime expiresOnUtc)
+        DateTime expiresOnUtc,
+        PasswordChallengePurpose purpose = PasswordChallengePurpose.ForgotPassword,
+        int credentialVersionAtCreation = 1)
     {
         if (id == Guid.Empty ||
             userAccountId == Guid.Empty ||
             string.IsNullOrWhiteSpace(otpHash) ||
-            expiresOnUtc <= createdOnUtc)
+            expiresOnUtc <= createdOnUtc ||
+            !Enum.IsDefined(purpose) ||
+            credentialVersionAtCreation <= 0)
         {
             return Result<PasswordResetChallenge>.Fail(PasswordResetErrors.ConfigurationInvalid);
         }
@@ -59,8 +69,22 @@ public sealed class PasswordResetChallenge : AggregateRoot<Guid>
             userAccountId,
             otpHash,
             createdOnUtc,
-            expiresOnUtc));
+            expiresOnUtc,
+            purpose,
+            credentialVersionAtCreation));
     }
+
+    public static bool IsEligible(UserAccount account, PasswordChallengePurpose purpose)
+        => purpose switch
+        {
+            PasswordChallengePurpose.ForgotPassword => account.Role != AccountRole.Admin || account.Status == AccountStatus.Active,
+            PasswordChallengePurpose.ChangePassword => account.Role == AccountRole.Admin && account.Status == AccountStatus.Active,
+            _ => false
+        };
+
+    public bool Matches(UserAccount account, PasswordChallengePurpose purpose)
+        => UserAccountId == account.Id && Purpose == purpose &&
+           CredentialVersionAtCreation == account.CredentialVersion && IsEligible(account, purpose);
 
     public bool IsExpired(DateTime nowUtc) => ExpiresOnUtc <= nowUtc;
 

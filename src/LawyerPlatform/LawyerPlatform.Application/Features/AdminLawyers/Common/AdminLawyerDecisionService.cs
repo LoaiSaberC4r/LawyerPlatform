@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Features.Administration;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -35,7 +36,8 @@ internal sealed class AdminLawyerDecisionService(
     ILawyerDocumentPolicy documentPolicy,
     ILawyerAggregatePersistence aggregatePersistence,
     EmailNotificationCoordinator emailNotifications,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    AdministrativeAuditWriter audit)
 {
     public async Task<Result<AdminLawyerDecisionResponse>> ExecuteAsync(
         Guid lawyerId,
@@ -95,6 +97,17 @@ internal sealed class AdminLawyerDecisionService(
         await emailNotifications.QueueLawyerTransitionAsync(profile, history, cancellationToken);
 
         profile.ModifiedOnUtc = nowUtc;
+        var action = decision switch
+        {
+            AdminLawyerDecision.Approve => "Lawyer.Approved",
+            AdminLawyerDecision.Reject => "Lawyer.Rejected",
+            AdminLawyerDecision.RequestChanges => "Lawyer.ChangesRequested",
+            AdminLawyerDecision.Suspend => "Lawyer.Suspended",
+            AdminLawyerDecision.Reactivate => "Lawyer.Reactivated",
+            _ => throw new InvalidOperationException("Unknown administrative lawyer decision.")
+        };
+        await audit.AddAsync(action, "Lawyer", profile.Id, cancellationToken,
+            new { Status = history.OldStatus.ToString() }, new { Status = history.NewStatus.ToString(), HistoryId = history.Id });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         var currentReason = profile.ApprovalStatus == LawyerApprovalStatus.Suspended
             ? profile.SuspensionReason

@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -9,7 +10,10 @@ using LawyerPlatform.Domain.Lawyers;
 
 namespace LawyerPlatform.Application.Features.AdminLawyers.GetLawyerDocumentContent;
 
-public sealed record GetLawyerDocumentContentQuery(Guid LawyerId, Guid DocumentId) : IQuery<StoredFileResponse>;
+public sealed record GetLawyerDocumentContentQuery(Guid LawyerId, Guid DocumentId) : IQuery<StoredFileResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Lawyers.ViewDocuments;
+}
 
 internal sealed class GetLawyerDocumentContentQueryHandler(
     IReadRepository<LawyerProfile, LawyerPlatformReadPersistence> repository,

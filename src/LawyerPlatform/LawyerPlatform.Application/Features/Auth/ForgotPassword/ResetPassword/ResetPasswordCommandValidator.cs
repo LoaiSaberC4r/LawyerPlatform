@@ -1,4 +1,5 @@
 using FluentValidation;
+using LawyerPlatform.Domain.Resources;
 
 namespace LawyerPlatform.Application.Features.Auth.ForgotPassword.ResetPassword;
 
@@ -20,6 +21,7 @@ internal sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPas
         RuleFor(command => command.ConfirmPassword)
             .NotEmpty().WithErrorCode("PasswordReset.ConfirmPasswordRequired")
             .Equal(command => command.NewPassword)
-            .WithErrorCode("PasswordReset.PasswordConfirmationMismatch");
+            .WithErrorCode("PasswordReset.PasswordConfirmationMismatch")
+            .WithMessage((_, _) => ErrorMessage.PasswordConfirmationMismatch);
     }
 }

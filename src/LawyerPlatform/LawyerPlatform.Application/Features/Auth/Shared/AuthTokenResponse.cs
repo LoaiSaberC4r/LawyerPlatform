@@ -7,7 +7,7 @@ public sealed record AuthTokenResponse(
     string Role,
     bool IsFirstLogin,
     DateTime PasswordChangedOnUtc,
-    DateTime PasswordExpiresOnUtc,
+    DateTime? PasswordExpiresOnUtc,
     bool PasswordExpired,
     bool PasswordChangeRequired,
     string PasswordChangeReason);

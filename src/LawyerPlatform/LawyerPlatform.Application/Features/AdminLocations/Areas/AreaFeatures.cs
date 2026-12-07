@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
@@ -16,15 +18,30 @@ namespace LawyerPlatform.Application.Features.AdminLocations.Areas;
 
 public sealed record GetAdminAreasQuery(
     int? GovernorateId, int? CityId, string? SearchText, bool? IsActive,
-    int PageNumber = 1, int PageSize = 20) : IQuery<PagedResult<AdminAreaResponse>>;
-public sealed record GetAdminAreaQuery(int Id) : IQuery<AdminAreaResponse>;
+    int PageNumber = 1, int PageSize = 20) : IQuery<PagedResult<AdminAreaResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Areas.View;
+}
+public sealed record GetAdminAreaQuery(int Id) : IQuery<AdminAreaResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Areas.View;
+}
 public sealed record CreateAreaCommand(int CityId, string NameAr, string NameEn, int DisplayOrder)
-    : ICommand<AdminAreaResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminAreaResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Areas.Create;
+}
 public sealed record UpdateAreaCommand(
     int Id, int CityId, string NameAr, string NameEn, int DisplayOrder, string RowVersion)
-    : ICommand<AdminAreaResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminAreaResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Areas.Update;
+}
 public sealed record ChangeAreaStatusCommand(int Id, bool Activate, string RowVersion)
-    : ICommand<AdminAreaResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminAreaResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Activate ? Permissions.Areas.Activate : Permissions.Areas.Deactivate;
+}
 
 internal sealed class GetAdminAreasQueryValidator : AbstractValidator<GetAdminAreasQuery>
 {
@@ -102,7 +119,8 @@ internal sealed class CreateAreaCommandHandler(
     IReadRepository<City, LawyerPlatformReadPersistence> cities,
     IReadRepository<Area, LawyerPlatformReadPersistence> areas,
     IReferenceDataIdGenerator idGenerator,
-    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork)
+    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<CreateAreaCommand, AdminAreaResponse>
 {
     public async Task<Result<AdminAreaResponse>> Handle(CreateAreaCommand command, CancellationToken cancellationToken)
@@ -118,6 +136,8 @@ internal sealed class CreateAreaCommandHandler(
         if (creation.IsFailure) return Result<AdminAreaResponse>.Fail(creation.Errors);
         var item = creation.Value;
         await unitOfWork.WriteRepository<Area>().AddAsync(item, cancellationToken);
+        await audit.AddAsync("Area.Created", "Area", item.Id, cancellationToken,
+            newValues: new { item.CityId, item.DisplayOrder, item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminAreaResponse>.Ok(AreaMapper.ToResponse(item, parent));
     }
@@ -127,7 +147,8 @@ internal sealed class UpdateAreaCommandHandler(
     IReadRepository<City, LawyerPlatformReadPersistence> cities,
     IReadRepository<Area, LawyerPlatformReadPersistence> areas,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<UpdateAreaCommand, AdminAreaResponse>
 {
     public async Task<Result<AdminAreaResponse>> Handle(UpdateAreaCommand command, CancellationToken cancellationToken)
@@ -142,8 +163,13 @@ internal sealed class UpdateAreaCommandHandler(
         var rowVersion = RowVersionCodec.Decode(command.RowVersion);
         if (rowVersion.IsFailure) return Result<AdminAreaResponse>.Fail(AreaErrors.InvalidRowVersion);
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = new { item.CityId, item.DisplayOrder, item.IsActive };
+        var oldNameAr = item.NameAr;
+        var oldNameEn = item.NameEn;
         var update = item.Update(command.CityId, command.NameAr, command.NameEn, command.DisplayOrder);
         if (update.IsFailure) return Result<AdminAreaResponse>.Fail(update.Errors);
+        await audit.AddAsync("Area.Updated", "Area", item.Id, cancellationToken, before,
+            new { item.CityId, item.DisplayOrder, item.IsActive, NameArChanged = oldNameAr != item.NameAr, NameEnChanged = oldNameEn != item.NameEn });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminAreaResponse>.Ok(AreaMapper.ToResponse(item, parent));
     }
@@ -152,7 +178,8 @@ internal sealed class UpdateAreaCommandHandler(
 internal sealed class ChangeAreaStatusCommandHandler(
     IReadRepository<City, LawyerPlatformReadPersistence> cities,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<ChangeAreaStatusCommand, AdminAreaResponse>
 {
     public async Task<Result<AdminAreaResponse>> Handle(ChangeAreaStatusCommand command, CancellationToken cancellationToken)
@@ -163,8 +190,11 @@ internal sealed class ChangeAreaStatusCommandHandler(
         var rowVersion = RowVersionCodec.Decode(command.RowVersion);
         if (rowVersion.IsFailure) return Result<AdminAreaResponse>.Fail(AreaErrors.InvalidRowVersion);
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = item.IsActive;
         var change = command.Activate ? item.Activate() : item.Deactivate();
         if (change.IsFailure) return Result<AdminAreaResponse>.Fail(change.Errors);
+        await audit.AddAsync(command.Activate ? "Area.Activated" : "Area.Deactivated",
+            "Area", item.Id, cancellationToken, new { IsActive = before }, new { item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminAreaResponse>.Ok(AreaMapper.ToResponse(item, parent!));
     }
