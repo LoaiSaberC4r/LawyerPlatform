@@ -46,6 +46,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("CredentialVersionAtCreation")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("ExpiresOnUtc")
                         .HasColumnType("datetime2");
 
@@ -59,6 +62,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("ResetTokenExpiresOnUtc")
                         .HasColumnType("datetime2");
@@ -84,13 +90,13 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExpiresOnUtc")
                         .HasDatabaseName("IX_PasswordResetChallenges_ExpiresOnUtc");
 
-                    b.HasIndex("UserAccountId")
+                    b.HasIndex("UserAccountId", "Purpose")
                         .IsUnique()
-                        .HasDatabaseName("UX_PasswordResetChallenges_Current_UserAccountId")
+                        .HasDatabaseName("UX_PasswordResetChallenges_Current_Account_Purpose")
                         .HasFilter("[InvalidatedOnUtc] IS NULL AND [ConsumedOnUtc] IS NULL");
 
-                    b.HasIndex("UserAccountId", "CreatedOnUtc")
-                        .HasDatabaseName("IX_PasswordResetChallenges_UserAccountId_CreatedOnUtc");
+                    b.HasIndex("UserAccountId", "Purpose", "CreatedOnUtc")
+                        .HasDatabaseName("IX_PasswordResetChallenges_Account_Purpose_CreatedOn");
 
                     b.ToTable("PasswordResetChallenges", (string)null);
                 });
@@ -116,6 +122,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsFirstLogin")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastLoginOnUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("ModifiedOnUtc")
                         .HasColumnType("datetime2");
@@ -177,6 +186,255 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_UserAccounts_Role_Status");
 
                     b.ToTable("UserAccounts", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministrativeAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ActorRole")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("NewValues")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("OldValues")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId", "CreatedOnUtc");
+
+                    b.HasIndex("CreatedOnUtc", "Id");
+
+                    b.HasIndex("EntityType", "EntityId", "CreatedOnUtc");
+
+                    b.ToTable("AdministrativeAuditLogs", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministrativeRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DescriptionAr")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DescriptionEn")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NormalizedNameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NormalizedNameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedNameAr")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AdministrativeRoles_NormalizedNameAr");
+
+                    b.HasIndex("NormalizedNameEn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AdministrativeRoles_NormalizedNameEn");
+
+                    b.ToTable("AdministrativeRoles", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministrativeRolePermission", b =>
+                {
+                    b.Property<Guid>("AdministrativeRoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("AdministrativeRoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("AdministrativeRolePermissions", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministratorProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAccountId")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedOnUtc", "Id");
+
+                    b.ToTable("AdministratorProfiles", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministratorRole", b =>
+                {
+                    b.Property<Guid>("AdministratorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AdministrativeRoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("AdministratorProfileId", "AdministrativeRoleId");
+
+                    b.HasIndex("AdministrativeRoleId");
+
+                    b.ToTable("AdministratorRoles", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.Permission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DescriptionAr")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DescriptionEn")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Module", "IsActive");
+
+                    b.ToTable("Permissions", (string)null);
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.Clients.ClientProfile", b =>
@@ -1020,6 +1278,45 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministrativeRolePermission", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Administration.AdministrativeRole", null)
+                        .WithMany("Permissions")
+                        .HasForeignKey("AdministrativeRoleId")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.Administration.Permission", null)
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministratorProfile", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Accounts.UserAccount", null)
+                        .WithOne()
+                        .HasForeignKey("LawyerPlatform.Domain.Administration.AdministratorProfile", "UserAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministratorRole", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Administration.AdministrativeRole", null)
+                        .WithMany()
+                        .HasForeignKey("AdministrativeRoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.Administration.AdministratorProfile", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("AdministratorProfileId")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LawyerPlatform.Domain.Clients.ClientProfile", b =>
                 {
                     b.HasOne("LawyerPlatform.Domain.Accounts.UserAccount", "UserAccount")
@@ -1202,6 +1499,16 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Governorate");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministrativeRole", b =>
+                {
+                    b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministratorProfile", b =>
+                {
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.Consultations.ConsultationRequest", b =>

@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
@@ -16,15 +18,30 @@ namespace LawyerPlatform.Application.Features.AdminLocations.Governorates;
 
 public sealed record GetAdminGovernoratesQuery(
     string? SearchText, bool? IsActive, int PageNumber = 1, int PageSize = 20)
-    : IQuery<PagedResult<AdminGovernorateResponse>>;
-public sealed record GetAdminGovernorateQuery(int Id) : IQuery<AdminGovernorateResponse>;
+    : IQuery<PagedResult<AdminGovernorateResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Governorates.View;
+}
+public sealed record GetAdminGovernorateQuery(int Id) : IQuery<AdminGovernorateResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Governorates.View;
+}
 public sealed record CreateGovernorateCommand(string NameAr, string NameEn, int DisplayOrder)
-    : ICommand<AdminGovernorateResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminGovernorateResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Governorates.Create;
+}
 public sealed record UpdateGovernorateCommand(
     int Id, string NameAr, string NameEn, int DisplayOrder, string RowVersion)
-    : ICommand<AdminGovernorateResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminGovernorateResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Governorates.Update;
+}
 public sealed record ChangeGovernorateStatusCommand(int Id, bool Activate, string RowVersion)
-    : ICommand<AdminGovernorateResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminGovernorateResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Activate ? Permissions.Governorates.Activate : Permissions.Governorates.Deactivate;
+}
 
 internal sealed class GetAdminGovernoratesQueryValidator : AbstractValidator<GetAdminGovernoratesQuery>
 {
@@ -100,7 +117,8 @@ internal sealed class GetAdminGovernorateQueryHandler(
 internal sealed class CreateGovernorateCommandHandler(
     IReadRepository<Governorate, LawyerPlatformReadPersistence> reader,
     IReferenceDataIdGenerator idGenerator,
-    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork)
+    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<CreateGovernorateCommand, AdminGovernorateResponse>
 {
     public async Task<Result<AdminGovernorateResponse>> Handle(
@@ -115,6 +133,8 @@ internal sealed class CreateGovernorateCommandHandler(
         if (creation.IsFailure) return Result<AdminGovernorateResponse>.Fail(creation.Errors);
         var item = creation.Value;
         await unitOfWork.WriteRepository<Governorate>().AddAsync(item, cancellationToken);
+        await audit.AddAsync("Governorate.Created", "Governorate", item.Id, cancellationToken,
+            newValues: new { item.DisplayOrder, item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminGovernorateResponse>.Ok(GovernorateMapper.ToResponse(item));
     }
@@ -123,7 +143,8 @@ internal sealed class CreateGovernorateCommandHandler(
 internal sealed class UpdateGovernorateCommandHandler(
     IReadRepository<Governorate, LawyerPlatformReadPersistence> reader,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<UpdateGovernorateCommand, AdminGovernorateResponse>
 {
     public async Task<Result<AdminGovernorateResponse>> Handle(
@@ -137,8 +158,13 @@ internal sealed class UpdateGovernorateCommandHandler(
         var rowVersion = RowVersionCodec.Decode(command.RowVersion);
         if (rowVersion.IsFailure) return Result<AdminGovernorateResponse>.Fail(GovernorateErrors.InvalidRowVersion);
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = new { item.DisplayOrder, item.IsActive };
+        var oldNameAr = item.NameAr;
+        var oldNameEn = item.NameEn;
         var update = item.Update(command.NameAr, command.NameEn, command.DisplayOrder);
         if (update.IsFailure) return Result<AdminGovernorateResponse>.Fail(update.Errors);
+        await audit.AddAsync("Governorate.Updated", "Governorate", item.Id, cancellationToken, before,
+            new { item.DisplayOrder, item.IsActive, NameArChanged = oldNameAr != item.NameAr, NameEnChanged = oldNameEn != item.NameEn });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminGovernorateResponse>.Ok(GovernorateMapper.ToResponse(item));
     }
@@ -146,7 +172,8 @@ internal sealed class UpdateGovernorateCommandHandler(
 
 internal sealed class ChangeGovernorateStatusCommandHandler(
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<ChangeGovernorateStatusCommand, AdminGovernorateResponse>
 {
     public async Task<Result<AdminGovernorateResponse>> Handle(
@@ -157,8 +184,11 @@ internal sealed class ChangeGovernorateStatusCommandHandler(
         var rowVersion = RowVersionCodec.Decode(command.RowVersion);
         if (rowVersion.IsFailure) return Result<AdminGovernorateResponse>.Fail(GovernorateErrors.InvalidRowVersion);
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = item.IsActive;
         var change = command.Activate ? item.Activate() : item.Deactivate();
         if (change.IsFailure) return Result<AdminGovernorateResponse>.Fail(change.Errors);
+        await audit.AddAsync(command.Activate ? "Governorate.Activated" : "Governorate.Deactivated",
+            "Governorate", item.Id, cancellationToken, new { IsActive = before }, new { item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminGovernorateResponse>.Ok(GovernorateMapper.ToResponse(item));
     }

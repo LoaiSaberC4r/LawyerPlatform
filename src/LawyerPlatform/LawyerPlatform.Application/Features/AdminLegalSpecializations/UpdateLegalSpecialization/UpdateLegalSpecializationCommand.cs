@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
@@ -17,7 +19,10 @@ public sealed record UpdateLegalSpecializationCommand(
     string NameEn,
     int DisplayOrder,
     string RowVersion)
-    : ICommand<AdminLegalSpecializationResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminLegalSpecializationResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.LegalSpecializations.Update;
+}
 
 internal sealed class UpdateLegalSpecializationCommandValidator
     : AbstractValidator<UpdateLegalSpecializationCommand>
@@ -37,7 +42,8 @@ internal sealed class UpdateLegalSpecializationCommandValidator
 internal sealed class UpdateLegalSpecializationCommandHandler(
     IReadRepository<LegalSpecialization, LawyerPlatformReadPersistence> reader,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<UpdateLegalSpecializationCommand, AdminLegalSpecializationResponse>
 {
     public async Task<Result<AdminLegalSpecializationResponse>> Handle(
@@ -69,12 +75,17 @@ internal sealed class UpdateLegalSpecializationCommandHandler(
         }
 
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = new { item.DisplayOrder, item.IsActive };
+        var oldNameAr = item.NameAr;
+        var oldNameEn = item.NameEn;
         var update = item.Update(command.NameAr, command.NameEn, command.DisplayOrder);
         if (update.IsFailure)
         {
             return Result<AdminLegalSpecializationResponse>.Fail(update.Errors);
         }
 
+        await audit.AddAsync("LegalSpecialization.Updated", "LegalSpecialization", item.Id, cancellationToken, before,
+            new { item.DisplayOrder, item.IsActive, NameArChanged = oldNameAr != item.NameAr, NameEnChanged = oldNameEn != item.NameEn });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminLegalSpecializationResponse>.Ok(new AdminLegalSpecializationResponse(
             item.Id,

@@ -1,3 +1,5 @@
+using LawyerPlatform.Api.Authorization;
+using LawyerPlatform.Application.Security;
 using Asp.Versioning;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Lawyers;
@@ -19,11 +21,11 @@ namespace LawyerPlatform.Api.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
-[Authorize(Policy = "SuperAdminOnly")]
 [Route("api/v{version:apiVersion}/admin/lawyers")]
 public sealed class AdminLawyersController(ISender sender) : ControllerBase
 {
     [HttpGet]
+    [RequirePermission(Permissions.Lawyers.View)]
     public async Task<IActionResult> GetLawyers(
         [FromQuery] string? searchText,
         [FromQuery] LawyerApprovalStatus? approvalStatus,
@@ -41,10 +43,12 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             pageSize), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpGet("{lawyerId:guid}")]
+    [RequirePermission(Permissions.Lawyers.View)]
     public async Task<IActionResult> GetLawyer(Guid lawyerId, CancellationToken cancellationToken)
         => (await sender.Send(new GetLawyerDetailsQuery(lawyerId), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpGet("{lawyerId:guid}/profile-image")]
+    [RequirePermission(Permissions.Lawyers.View)]
     public async Task<IActionResult> GetProfileImage(Guid lawyerId, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetLawyerProfileImageQuery(lawyerId), cancellationToken);
@@ -54,6 +58,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
     }
 
     [HttpGet("{lawyerId:guid}/documents/{documentId:guid}/content")]
+    [RequirePermission(Permissions.Lawyers.ViewDocuments)]
     public async Task<IActionResult> GetDocumentContent(
         Guid lawyerId,
         Guid documentId,
@@ -66,6 +71,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
     }
 
     [HttpPost("{lawyerId:guid}/approve")]
+    [RequirePermission(Permissions.Lawyers.Approve)]
     public async Task<IActionResult> Approve(
         Guid lawyerId,
         LawyerDecisionRequest request,
@@ -74,6 +80,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             .ToIActionResult(cancellationToken);
 
     [HttpPost("{lawyerId:guid}/reject")]
+    [RequirePermission(Permissions.Lawyers.Reject)]
     public async Task<IActionResult> Reject(
         Guid lawyerId,
         RejectLawyerRequest request,
@@ -82,6 +89,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             .ToIActionResult(cancellationToken);
 
     [HttpPost("{lawyerId:guid}/request-changes")]
+    [RequirePermission(Permissions.Lawyers.RequestChanges)]
     public async Task<IActionResult> RequestChanges(
         Guid lawyerId,
         RequestLawyerChangesRequest request,
@@ -92,6 +100,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("{lawyerId:guid}/suspend")]
+    [RequirePermission(Permissions.Lawyers.Suspend)]
     public async Task<IActionResult> Suspend(
         Guid lawyerId,
         SuspendLawyerRequest request,
@@ -100,6 +109,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             .ToIActionResult(cancellationToken);
 
     [HttpPost("{lawyerId:guid}/reactivate")]
+    [RequirePermission(Permissions.Lawyers.Reactivate)]
     public async Task<IActionResult> Reactivate(
         Guid lawyerId,
         LawyerDecisionRequest request,

@@ -7,6 +7,9 @@ using LawyerPlatform.Application.Features.Auth.ForgotPassword.ResetPassword;
 using LawyerPlatform.Application.Features.Auth.ForgotPassword.VerifyOtp;
 using LawyerPlatform.Application.Features.Auth.RegisterClient;
 using LawyerPlatform.Application.Features.Auth.RegisterLawyer;
+using LawyerPlatform.Infrastructure.Authentication;
+using LawyerPlatform.Infrastructure.Options;
+using Microsoft.Extensions.Options;
 
 namespace LawyerPlatform.UnitTests.Auth;
 
@@ -59,11 +62,11 @@ public sealed class ValidatorTests
     [Fact]
     public void Login_RejectsMissingIdentifierAndPassword()
     {
-        var result = new LoginQueryValidator().Validate(new LoginQuery("", ""));
+        var result = new LoginCommandValidator().Validate(new LoginCommand("", ""));
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, error => error.PropertyName == nameof(LoginQuery.UserNameOrEmail));
-        Assert.Contains(result.Errors, error => error.PropertyName == nameof(LoginQuery.Password));
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(LoginCommand.UserNameOrEmail));
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(LoginCommand.Password));
     }
 
     [Fact]
@@ -94,11 +97,21 @@ public sealed class ValidatorTests
     [InlineData("12A456")]
     public void VerifyPasswordResetOtp_RequiresExactlySixDigits(string otp)
     {
-        var result = new VerifyPasswordResetOtpCommandValidator()
+        var policy = new PasswordResetPolicy(Options.Create(new PasswordResetOptions()));
+        var result = new VerifyPasswordResetOtpCommandValidator(policy)
             .Validate(new VerifyPasswordResetOtpCommand(Guid.NewGuid(), otp));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, error => error.PropertyName == nameof(VerifyPasswordResetOtpCommand.Otp));
+    }
+
+    [Fact]
+    public void VerifyPasswordResetOtp_AcceptsConfiguredLength()
+    {
+        var policy = new PasswordResetPolicy(Options.Create(new PasswordResetOptions { OtpLength = 8 }));
+        var validator = new VerifyPasswordResetOtpCommandValidator(policy);
+        Assert.True(validator.Validate(new VerifyPasswordResetOtpCommand(Guid.NewGuid(), "00123456")).IsValid);
+        Assert.False(validator.Validate(new VerifyPasswordResetOtpCommand(Guid.NewGuid(), "123456")).IsValid);
     }
 
     [Fact]

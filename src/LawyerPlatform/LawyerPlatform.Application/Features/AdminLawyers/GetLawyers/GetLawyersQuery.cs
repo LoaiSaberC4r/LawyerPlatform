@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -20,7 +21,10 @@ public sealed record GetLawyersQuery(
     int? SpecializationId,
     int PageNumber = 1,
     int PageSize = 20)
-    : IQuery<PagedResult<AdminLawyerListItemResponse>>;
+    : IQuery<PagedResult<AdminLawyerListItemResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Lawyers.View;
+}
 
 public sealed record AdminLawyerListItemResponse(
     Guid Id,

@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
@@ -16,16 +18,31 @@ namespace LawyerPlatform.Application.Features.AdminLocations.Cities;
 
 public sealed record GetAdminCitiesQuery(
     int? GovernorateId, string? SearchText, bool? IsActive, int PageNumber = 1, int PageSize = 20)
-    : IQuery<PagedResult<AdminCityResponse>>;
-public sealed record GetAdminCityQuery(int Id) : IQuery<AdminCityResponse>;
+    : IQuery<PagedResult<AdminCityResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Cities.View;
+}
+public sealed record GetAdminCityQuery(int Id) : IQuery<AdminCityResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Cities.View;
+}
 public sealed record CreateCityCommand(
     int GovernorateId, string NameAr, string NameEn, int DisplayOrder)
-    : ICommand<AdminCityResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminCityResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Cities.Create;
+}
 public sealed record UpdateCityCommand(
     int Id, int GovernorateId, string NameAr, string NameEn, int DisplayOrder, string RowVersion)
-    : ICommand<AdminCityResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminCityResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Cities.Update;
+}
 public sealed record ChangeCityStatusCommand(int Id, bool Activate, string RowVersion)
-    : ICommand<AdminCityResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminCityResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Activate ? Permissions.Cities.Activate : Permissions.Cities.Deactivate;
+}
 
 internal sealed class GetAdminCitiesQueryValidator : AbstractValidator<GetAdminCitiesQuery>
 {
@@ -102,7 +119,8 @@ internal sealed class CreateCityCommandHandler(
     IReadRepository<Governorate, LawyerPlatformReadPersistence> governorates,
     IReadRepository<City, LawyerPlatformReadPersistence> cities,
     IReferenceDataIdGenerator idGenerator,
-    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork)
+    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<CreateCityCommand, AdminCityResponse>
 {
     public async Task<Result<AdminCityResponse>> Handle(CreateCityCommand command, CancellationToken cancellationToken)
@@ -119,6 +137,8 @@ internal sealed class CreateCityCommandHandler(
         if (creation.IsFailure) return Result<AdminCityResponse>.Fail(creation.Errors);
         var item = creation.Value;
         await unitOfWork.WriteRepository<City>().AddAsync(item, cancellationToken);
+        await audit.AddAsync("City.Created", "City", item.Id, cancellationToken,
+            newValues: new { item.GovernorateId, item.DisplayOrder, item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminCityResponse>.Ok(CityMapper.ToResponse(item, parent));
     }
@@ -128,7 +148,8 @@ internal sealed class UpdateCityCommandHandler(
     IReadRepository<Governorate, LawyerPlatformReadPersistence> governorates,
     IReadRepository<City, LawyerPlatformReadPersistence> cities,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<UpdateCityCommand, AdminCityResponse>
 {
     public async Task<Result<AdminCityResponse>> Handle(UpdateCityCommand command, CancellationToken cancellationToken)
@@ -144,8 +165,13 @@ internal sealed class UpdateCityCommandHandler(
         var rowVersion = RowVersionCodec.Decode(command.RowVersion);
         if (rowVersion.IsFailure) return Result<AdminCityResponse>.Fail(CityErrors.InvalidRowVersion);
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = new { item.GovernorateId, item.DisplayOrder, item.IsActive };
+        var oldNameAr = item.NameAr;
+        var oldNameEn = item.NameEn;
         var update = item.Update(command.GovernorateId, command.NameAr, command.NameEn, command.DisplayOrder);
         if (update.IsFailure) return Result<AdminCityResponse>.Fail(update.Errors);
+        await audit.AddAsync("City.Updated", "City", item.Id, cancellationToken, before,
+            new { item.GovernorateId, item.DisplayOrder, item.IsActive, NameArChanged = oldNameAr != item.NameAr, NameEnChanged = oldNameEn != item.NameEn });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminCityResponse>.Ok(CityMapper.ToResponse(item, parent));
     }
@@ -154,7 +180,8 @@ internal sealed class UpdateCityCommandHandler(
 internal sealed class ChangeCityStatusCommandHandler(
     IReadRepository<Governorate, LawyerPlatformReadPersistence> governorates,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<ChangeCityStatusCommand, AdminCityResponse>
 {
     public async Task<Result<AdminCityResponse>> Handle(ChangeCityStatusCommand command, CancellationToken cancellationToken)
@@ -166,8 +193,11 @@ internal sealed class ChangeCityStatusCommandHandler(
         var rowVersion = RowVersionCodec.Decode(command.RowVersion);
         if (rowVersion.IsFailure) return Result<AdminCityResponse>.Fail(CityErrors.InvalidRowVersion);
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = item.IsActive;
         var change = command.Activate ? item.Activate() : item.Deactivate();
         if (change.IsFailure) return Result<AdminCityResponse>.Fail(change.Errors);
+        await audit.AddAsync(command.Activate ? "City.Activated" : "City.Deactivated",
+            "City", item.Id, cancellationToken, new { IsActive = before }, new { item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminCityResponse>.Ok(CityMapper.ToResponse(item, parent!));
     }

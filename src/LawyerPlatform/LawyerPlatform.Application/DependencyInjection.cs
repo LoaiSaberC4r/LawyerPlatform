@@ -1,4 +1,7 @@
 using BuildingBlock.Application.Abstraction;
+using LawyerPlatform.Application.Security;
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Features.Auth.PasswordChallenges;
 using BuildingBlock.Application.Bootstrap;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,11 +27,14 @@ public static class DependencyInjection
             AssemblyReference.Assembly,
             includeInternalTypes: true);
 
+        services.AddAdministrativeAuthorization();
         services.AddBuildingBlockApplicationBehaviors();
         services.AddScoped<LawyerAggregateCompletionService>();
         services.AddScoped<AdminLawyerDecisionService>();
         services.AddScoped<ConsultationRequestCreationService>();
         services.AddScoped<AdminClientLifecycleService>();
+        services.AddScoped<AdministrativeAuditWriter>();
+        services.AddScoped<PasswordChallengeService>();
         services.AddScoped<EmailNotificationCoordinator>();
         services.AddSingleton<IEmailNotificationFactory, BilingualEmailNotificationFactory>();
         services.AddSingleton<IPasswordResetOtpEmailFactory, PasswordResetOtpEmailFactory>();

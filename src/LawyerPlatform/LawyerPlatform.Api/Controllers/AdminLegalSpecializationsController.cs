@@ -1,3 +1,5 @@
+using LawyerPlatform.Api.Authorization;
+using LawyerPlatform.Application.Security;
 using Asp.Versioning;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.ReferenceData;
@@ -14,11 +16,11 @@ namespace LawyerPlatform.Api.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
-[Authorize(Policy = "SuperAdminOnly")]
 [Route("api/v{version:apiVersion}/admin/legal-specializations")]
 public sealed class AdminLegalSpecializationsController(ISender sender) : ControllerBase
 {
     [HttpGet]
+    [RequirePermission(Permissions.LegalSpecializations.View)]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? searchText,
         [FromQuery] bool? isActive,
@@ -32,11 +34,13 @@ public sealed class AdminLegalSpecializationsController(ISender sender) : Contro
             pageSize), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpGet("{id:int}")]
+    [RequirePermission(Permissions.LegalSpecializations.View)]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         => (await sender.Send(new GetAdminLegalSpecializationQuery(id), cancellationToken))
             .ToIActionResult(cancellationToken);
 
     [HttpPost]
+    [RequirePermission(Permissions.LegalSpecializations.Create)]
     public async Task<IActionResult> Create(
         CreateLegalSpecializationRequest request,
         CancellationToken cancellationToken)
@@ -51,6 +55,7 @@ public sealed class AdminLegalSpecializationsController(ISender sender) : Contro
     }
 
     [HttpPut("{id:int}")]
+    [RequirePermission(Permissions.LegalSpecializations.Update)]
     public async Task<IActionResult> Update(
         int id,
         UpdateLegalSpecializationRequest request,
@@ -63,6 +68,7 @@ public sealed class AdminLegalSpecializationsController(ISender sender) : Contro
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("{id:int}/activate")]
+    [RequirePermission(Permissions.LegalSpecializations.Activate)]
     public async Task<IActionResult> Activate(
         int id,
         ChangeReferenceDataStatusRequest request,
@@ -73,6 +79,7 @@ public sealed class AdminLegalSpecializationsController(ISender sender) : Contro
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("{id:int}/deactivate")]
+    [RequirePermission(Permissions.LegalSpecializations.Deactivate)]
     public async Task<IActionResult> Deactivate(
         int id,
         ChangeReferenceDataStatusRequest request,

@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -8,7 +9,10 @@ using LawyerPlatform.Domain.ContactInquiries;
 namespace LawyerPlatform.Application.Features.ContactInquiries.Admin.GetDetails;
 
 public sealed record GetContactInquiryDetailsQuery(Guid Id)
-    : IQuery<AdminContactInquiryDetailsResponse>;
+    : IQuery<AdminContactInquiryDetailsResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.ContactInquiries.View;
+}
 
 public sealed record AdminContactInquiryDetailsResponse(
     Guid Id,

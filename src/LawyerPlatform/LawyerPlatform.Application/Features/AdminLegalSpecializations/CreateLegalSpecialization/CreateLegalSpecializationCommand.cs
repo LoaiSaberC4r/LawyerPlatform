@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
@@ -12,7 +14,10 @@ using LawyerPlatform.Domain.ReferenceData;
 namespace LawyerPlatform.Application.Features.AdminLegalSpecializations.CreateLegalSpecialization;
 
 public sealed record CreateLegalSpecializationCommand(string NameAr, string NameEn, int DisplayOrder)
-    : ICommand<AdminLegalSpecializationResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminLegalSpecializationResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.LegalSpecializations.Create;
+}
 
 internal sealed class CreateLegalSpecializationCommandValidator
     : AbstractValidator<CreateLegalSpecializationCommand>
@@ -28,7 +33,8 @@ internal sealed class CreateLegalSpecializationCommandValidator
 internal sealed class CreateLegalSpecializationCommandHandler(
     IReadRepository<LegalSpecialization, LawyerPlatformReadPersistence> reader,
     IReferenceDataIdGenerator idGenerator,
-    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork)
+    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<CreateLegalSpecializationCommand, AdminLegalSpecializationResponse>
 {
     public async Task<Result<AdminLegalSpecializationResponse>> Handle(
@@ -55,6 +61,8 @@ internal sealed class CreateLegalSpecializationCommandHandler(
 
         var item = creation.Value;
         await unitOfWork.WriteRepository<LegalSpecialization>().AddAsync(item, cancellationToken);
+        await audit.AddAsync("LegalSpecialization.Created", "LegalSpecialization", item.Id, cancellationToken,
+            newValues: new { item.DisplayOrder, item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminLegalSpecializationResponse>.Ok(new AdminLegalSpecializationResponse(
             item.Id,

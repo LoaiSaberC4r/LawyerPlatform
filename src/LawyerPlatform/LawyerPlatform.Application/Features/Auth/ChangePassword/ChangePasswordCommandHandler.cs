@@ -33,6 +33,11 @@ internal sealed class ChangePasswordCommandHandler(
             return Result<AuthTokenResponse>.Fail(AccountErrors.NotFound);
         }
 
+        if (account.Role == AccountRole.Admin)
+        {
+            return Result<AuthTokenResponse>.Fail(Domain.Administration.AdministrationErrors.OtpRequired);
+        }
+
         var activeResult = AccountStatusGuard.EnsureActive(account);
         if (activeResult.IsFailure)
         {

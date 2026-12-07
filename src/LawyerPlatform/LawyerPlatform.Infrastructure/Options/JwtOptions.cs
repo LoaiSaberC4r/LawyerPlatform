@@ -8,4 +8,5 @@ public sealed class JwtOptions
     public string Audience { get; init; } = string.Empty;
     public string Key { get; init; } = string.Empty;
     public int AccessTokenExpirationMinutes { get; init; } = 60;
+    public int RestrictedAdminTokenExpirationMinutes { get; init; } = 10;
 }

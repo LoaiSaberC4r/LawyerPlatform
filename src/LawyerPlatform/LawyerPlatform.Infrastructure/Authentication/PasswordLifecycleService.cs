@@ -15,6 +15,12 @@ internal sealed class PasswordLifecycleService(
     {
         ArgumentNullException.ThrowIfNull(account);
 
+        if (account.Role == AccountRole.Admin)
+        {
+            return new PasswordLifecycleState(null, false, account.IsFirstLogin,
+                account.IsFirstLogin ? PasswordChangeReason.FirstLogin : PasswordChangeReason.None);
+        }
+
         var expiresOnUtc = account.PasswordChangedOnUtc.AddDays(options.Value.ExpiryDays);
         var expired = !account.IsFirstLogin && expiresOnUtc <= clock.UtcNow;
         var reason = account.IsFirstLogin

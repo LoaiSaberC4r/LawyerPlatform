@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -10,7 +11,10 @@ using LawyerPlatform.Domain.Clients;
 namespace LawyerPlatform.Application.Features.AdminClients.GetClients;
 
 public sealed record GetAdminClientsQuery(int PageNumber = 1, int PageSize = 20)
-    : IQuery<PagedResult<AdminClientListItemResponse>>;
+    : IQuery<PagedResult<AdminClientListItemResponse>>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Clients.View;
+}
 
 internal sealed class GetAdminClientsQueryValidator : AbstractValidator<GetAdminClientsQuery>
 {

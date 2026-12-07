@@ -1,0 +1,96 @@
+using System.Reflection;
+using System.Net.Http.Json;
+using System.Text.Json;
+using BuildingBlock.Domain.Results;
+using LawyerPlatform.Api.Authorization;
+using LawyerPlatform.Api.Controllers;
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Features.AdminDashboard;
+using LawyerPlatform.Application.Security;
+using LawyerPlatform.Domain.Administration;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LawyerPlatform.IntegrationTests;
+
+public sealed class AdministrativeArchitectureTests
+{
+    [Fact]
+    public void AdministrativeRoutesDeclareAuthorizationAndControllersUseApplicationDispatch()
+    {
+        var controllers = typeof(AdminLawyersController).Assembly.ExportedTypes
+            .Where(type => type.Name.StartsWith("Admin", StringComparison.Ordinal) && typeof(ControllerBase).IsAssignableFrom(type))
+            .ToArray();
+        var permissions = new List<string>();
+        var management = 0;
+        foreach (var controller in controllers)
+        {
+            Assert.All(controller.GetConstructors().SelectMany(constructor => constructor.GetParameters()),
+                parameter => Assert.False(typeof(DbContext).IsAssignableFrom(parameter.ParameterType)));
+            var superAdmin = controller.GetCustomAttributes<AuthorizeAttribute>().Any(attribute => attribute.Policy == "SuperAdminOnly");
+            foreach (var action in controller.GetMethods().Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any()))
+            {
+                if (superAdmin)
+                {
+                    management++;
+                    Assert.DoesNotContain(action.GetCustomAttributes<HttpMethodAttribute>(), attribute => attribute.HttpMethods.Contains("DELETE"));
+                }
+                else
+                {
+                    var attribute = Assert.Single(action.GetCustomAttributes<RequirePermissionAttribute>());
+                    Assert.True(PermissionCatalog.IsSupported(attribute.Permission));
+                    permissions.Add(attribute.Permission);
+                }
+            }
+        }
+
+        Assert.Equal(43, permissions.Count);
+        Assert.Equal(22, management);
+        Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
+            permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(typeof(AdministratorProfile).Assembly.GetReferencedAssemblies(), assembly =>
+            assembly.Name!.Contains("EntityFramework", StringComparison.Ordinal) ||
+            assembly.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) ||
+            assembly.Name is "MediatR" or "LawyerPlatform.Application" or "LawyerPlatform.Infrastructure" or "LawyerPlatform.Api");
+        Assert.DoesNotContain(typeof(GetPermissionCatalogQuery).Assembly.GetReferencedAssemblies(),
+            assembly => assembly.Name == "LawyerPlatform.Api");
+    }
+
+    [Fact]
+    public async Task ApplicationRejectsAnonymousDispatchWithoutAnApiController()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new CustomWebApplicationFactory();
+        using var client = PhaseOneTestHelpers.CreateClient(factory);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+        var catalog = await sender.Send(new GetPermissionCatalogQuery(), ct);
+        var dashboard = await sender.Send(new GetAdminDashboardQuery(), ct);
+        Assert.Equal(ErrorCodes.Common.Unauthorized, Assert.Single(catalog.Errors).Code);
+        Assert.Equal(ErrorCodes.Common.Unauthorized, Assert.Single(dashboard.Errors).Code);
+    }
+
+    [Fact]
+    public async Task SwaggerDocumentsPermissionsManagementAndRestrictedOtp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new CustomWebApplicationFactory();
+        using var client = PhaseOneTestHelpers.CreateClient(factory);
+        var document = await client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json", ct);
+        var paths = document.GetProperty("paths");
+        var documentDownload = paths.GetProperty("/api/v1/admin/lawyers/{lawyerId}/documents/{documentId}/content")
+            .GetProperty("get");
+        Assert.Contains(Permissions.Lawyers.ViewDocuments, documentDownload.GetProperty("description").GetString(), StringComparison.Ordinal);
+        var administratorCreation = paths.GetProperty("/api/v1/admin/administrators").GetProperty("post");
+        Assert.Contains("SuperAdmin", administratorCreation.GetProperty("description").GetString(), StringComparison.Ordinal);
+        Assert.True(administratorCreation.GetProperty("responses").TryGetProperty("201", out _));
+        var otp = paths.GetProperty("/api/v1/auth/change-password/request-otp").GetProperty("post");
+        Assert.Contains("Restricted first-login tokens", otp.GetProperty("description").GetString(), StringComparison.Ordinal);
+        Assert.True(otp.GetProperty("responses").TryGetProperty("202", out _));
+    }
+}

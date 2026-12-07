@@ -47,6 +47,7 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
     public AccountStatus Status { get; private set; }
     public bool IsFirstLogin { get; private set; }
     public DateTime PasswordChangedOnUtc { get; private set; }
+    public DateTime? LastLoginOnUtc { get; private set; }
     public int CredentialVersion { get; private set; }
     public DateTime CreatedOnUtc { get; set; }
     public DateTime? ModifiedOnUtc { get; set; }
@@ -83,6 +84,91 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
         DateTime nowUtc)
         => Create(Guid.NewGuid(), userName, normalizedUserName, email, normalizedEmail, phoneNumber, passwordHash, AccountRole.Client, false, nowUtc);
 
+    public static Result<UserAccount> CreateAdmin(
+        string userName, string normalizedUserName, string email, string normalizedEmail,
+        string phoneNumber, string passwordHash, DateTime nowUtc)
+        => Create(Guid.NewGuid(), userName, normalizedUserName, email, normalizedEmail, phoneNumber,
+            passwordHash, AccountRole.Admin, true, nowUtc);
+
+    public Result ResetPassword(string passwordHash, DateTime nowUtc)
+    {
+        if (Role != AccountRole.Admin)
+        {
+            return Result.Fail(Administration.AdministrationErrors.InvalidAccountRole);
+        }
+
+        var result = ChangePassword(passwordHash, nowUtc);
+        if (result.IsSuccess)
+        {
+            IsFirstLogin = true;
+        }
+
+        return result;
+    }
+
+    public Result RevokeSessions(DateTime nowUtc)
+    {
+        if (CredentialVersion == int.MaxValue)
+        {
+            return Result.Fail(AccountErrors.CredentialVersionLimitReached);
+        }
+
+        CredentialVersion++;
+        ModifiedOnUtc = nowUtc;
+        return Result.Ok();
+    }
+
+    public Result UpdateContactInformation(string userName, string normalizedUserName,
+        string email, string normalizedEmail, string phoneNumber, DateTime nowUtc)
+    {
+        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(normalizedUserName))
+        {
+            return Result.Fail(AccountErrors.UserNameRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(normalizedEmail))
+        {
+            return Result.Fail(AccountErrors.EmailRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            return Result.Fail(AccountErrors.PhoneNumberRequired);
+        }
+
+        if (Role == AccountRole.Admin && !string.Equals(Email, email.Trim(), StringComparison.Ordinal))
+        {
+            var revoke = RevokeSessions(nowUtc);
+            if (revoke.IsFailure)
+            {
+                return revoke;
+            }
+        }
+
+        UserName = userName.Trim();
+        NormalizedUserName = normalizedUserName;
+        Email = email.Trim();
+        NormalizedEmail = normalizedEmail;
+        PhoneNumber = phoneNumber.Trim();
+        ModifiedOnUtc = nowUtc;
+        return Result.Ok();
+    }
+
+    public Result Activate(DateTime nowUtc)
+    {
+        if (Role != AccountRole.Admin || Status != AccountStatus.Inactive)
+        {
+            return Result.Fail(AccountErrors.InvalidStatusTransition);
+        }
+
+        Status = AccountStatus.Active;
+        ModifiedOnUtc = nowUtc;
+        return Result.Ok();
+    }
+
+    public void RecordSuccessfulLogin(DateTime nowUtc)
+        => LastLoginOnUtc = nowUtc;
+
     public Result ChangePassword(string passwordHash, DateTime nowUtc)
     {
         if (string.IsNullOrWhiteSpace(passwordHash))
@@ -90,16 +176,15 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
             return Result.Fail(AccountErrors.PasswordHashRequired);
         }
 
-        if (CredentialVersion == int.MaxValue)
+        var revoke = RevokeSessions(nowUtc);
+        if (revoke.IsFailure)
         {
-            return Result.Fail(AccountErrors.CredentialVersionLimitReached);
+            return revoke;
         }
 
         PasswordHash = passwordHash;
         PasswordChangedOnUtc = nowUtc;
         IsFirstLogin = false;
-        CredentialVersion++;
-        ModifiedOnUtc = nowUtc;
         return Result.Ok();
     }
 
@@ -108,6 +193,12 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
         if (Status != AccountStatus.Active)
         {
             return Result.Fail(AccountErrors.InvalidStatusTransition);
+        }
+
+        var revoke = Role == AccountRole.Admin ? RevokeSessions(nowUtc) : Result.Ok();
+        if (revoke.IsFailure)
+        {
+            return revoke;
         }
 
         Status = AccountStatus.Suspended;
@@ -132,6 +223,12 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
         if (Status != AccountStatus.Active)
         {
             return Result.Fail(AccountErrors.InvalidStatusTransition);
+        }
+
+        var revoke = Role == AccountRole.Admin ? RevokeSessions(nowUtc) : Result.Ok();
+        if (revoke.IsFailure)
+        {
+            return revoke;
         }
 
         Status = AccountStatus.Inactive;

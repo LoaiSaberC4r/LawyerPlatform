@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Features.Administration;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
 using BuildingBlock.Domain.Results;
@@ -20,7 +21,8 @@ internal sealed class AdminClientLifecycleService(
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
     IConcurrencyTokenManager concurrencyTokenManager,
     EmailNotificationCoordinator emailNotifications,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    AdministrativeAuditWriter audit)
 {
     public async Task<Result<AdminClientLifecycleResponse>> ExecuteAsync(
         Guid clientId,
@@ -61,6 +63,8 @@ internal sealed class AdminClientLifecycleService(
             account.Status,
             nowUtc,
             cancellationToken);
+        await audit.AddAsync(action == AdminClientLifecycleAction.Suspend ? "Client.Suspended" : "Client.Reactivated",
+            "Client", profile.Id, cancellationToken, new { Status = oldStatus.ToString() }, new { Status = account.Status.ToString() });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminClientLifecycleResponse>.Ok(new AdminClientLifecycleResponse(
             profile.Id,

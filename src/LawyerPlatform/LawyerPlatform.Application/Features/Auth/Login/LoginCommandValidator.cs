@@ -2,9 +2,9 @@ using FluentValidation;
 
 namespace LawyerPlatform.Application.Features.Auth.Login;
 
-internal sealed class LoginQueryValidator : AbstractValidator<LoginQuery>
+internal sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
-    public LoginQueryValidator()
+    public LoginCommandValidator()
     {
         RuleFor(query => query.UserNameOrEmail)
             .NotEmpty().WithErrorCode("Auth.Login.IdentifierRequired")

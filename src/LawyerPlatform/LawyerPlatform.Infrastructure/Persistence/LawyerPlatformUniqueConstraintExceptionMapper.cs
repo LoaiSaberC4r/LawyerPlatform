@@ -1,6 +1,7 @@
 using BuildingBlock.Application.Exceptions;
 using BuildingBlock.Domain.Results;
 using LawyerPlatform.Domain.Accounts;
+using LawyerPlatform.Domain.Administration;
 using LawyerPlatform.Domain.Clients;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.Lawyers;
@@ -21,6 +22,8 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
             var concurrencyException = (DbUpdateConcurrencyException)exception;
             error = concurrencyException.Entries.Any(entry => entry.Entity is PasswordResetChallenge)
                 ? PasswordResetErrors.ConcurrencyConflict
+                : concurrencyException.Entries.Any(entry => entry.Entity is AdministratorProfile or AdministrativeRole)
+                ? AdministrationErrors.ConcurrencyConflict
                 : concurrencyException.Entries.Any(entry => entry.Entity is LawyerConsultationSettings)
                 ? LawyerErrors.ConsultationSettingsConcurrencyConflict
                 : concurrencyException.Entries.Any(entry => entry.Entity is Governorate)
@@ -53,7 +56,9 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
             var message when message.Contains("UX_UserAccounts_NormalizedUserName", StringComparison.Ordinal) => AccountErrors.UserNameAlreadyExists,
             var message when message.Contains("UX_UserAccounts_NormalizedEmail", StringComparison.Ordinal) => AccountErrors.EmailAlreadyExists,
             var message when message.Contains("UX_UserAccounts_PhoneNumber", StringComparison.Ordinal) => AccountErrors.PhoneNumberAlreadyExists,
-            var message when message.Contains("UX_PasswordResetChallenges_Current_UserAccountId", StringComparison.Ordinal) => PasswordResetErrors.ConcurrencyConflict,
+            var message when message.Contains("UX_PasswordResetChallenges_Current_Account_Purpose", StringComparison.Ordinal) => PasswordResetErrors.ConcurrencyConflict,
+            var message when message.Contains("UX_AdministrativeRoles_NormalizedNameAr", StringComparison.Ordinal) => AdministrationErrors.DuplicateNameAr,
+            var message when message.Contains("UX_AdministrativeRoles_NormalizedNameEn", StringComparison.Ordinal) => AdministrationErrors.DuplicateNameEn,
             var message when message.Contains("UX_ClientProfiles_UserAccountId", StringComparison.Ordinal) => Error.Conflict("ClientProfile.AccountAlreadyLinked", ErrorMessage.ClientProfileAlreadyLinked),
             var message when message.Contains("UX_LawyerProfiles_UserAccountId", StringComparison.Ordinal) => Error.Conflict("LawyerProfile.AccountAlreadyLinked", ErrorMessage.LawyerProfileAlreadyLinked),
             var message when message.Contains("UX_LawyerProfiles_ProfessionalRegistrationNumber", StringComparison.Ordinal) => LawyerErrors.RegistrationNumberAlreadyExists,

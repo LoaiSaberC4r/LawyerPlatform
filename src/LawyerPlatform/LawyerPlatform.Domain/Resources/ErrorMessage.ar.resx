@@ -177,4 +177,61 @@
   <data name="MessageTooLong" xml:space="preserve"><value>يجب ألا تزيد الرسالة عن 4000 حرف.</value></data>
   <data name="PaginationPageNumberInvalid" xml:space="preserve"><value>يجب أن يكون رقم الصفحة أكبر من صفر.</value></data>
   <data name="PaginationPageSizeInvalid" xml:space="preserve"><value>يجب أن يكون حجم الصفحة بين 1 و100.</value></data>
+  <data name="AdministratorNotFound" xml:space="preserve">
+    <value>لم يتم العثور على المسؤول.</value>
+  </data>
+  <data name="AdministratorInvalidRole" xml:space="preserve">
+    <value>يجب أن يكون الحساب حساب مسؤول.</value>
+  </data>
+  <data name="AdministratorFullNameRequired" xml:space="preserve">
+    <value>أدخل اسماً كاملاً لا يتجاوز ٢٠٠ حرف.</value>
+  </data>
+  <data name="AdministratorActiveRoleRequired" xml:space="preserve">
+    <value>اختر دوراً نشطاً واحداً على الأقل.</value>
+  </data>
+  <data name="AdministrativeRoleNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الدور الإداري.</value>
+  </data>
+  <data name="AdministrativeRoleInactive" xml:space="preserve">
+    <value>لا يمكن إسناد دور غير نشط.</value>
+  </data>
+  <data name="AdministrativeRoleNameRequired" xml:space="preserve">
+    <value>أدخل اسم الدور بالعربية والإنجليزية بما لا يتجاوز ١٥٠ حرفاً.</value>
+  </data>
+  <data name="AdministrativeRoleDuplicateNameAr" xml:space="preserve">
+    <value>اسم الدور بالعربية مستخدم بالفعل.</value>
+  </data>
+  <data name="AdministrativeRoleDuplicateNameEn" xml:space="preserve">
+    <value>اسم الدور بالإنجليزية مستخدم بالفعل.</value>
+  </data>
+  <data name="AdministrativeRolePermissionRequired" xml:space="preserve">
+    <value>اختر صلاحية نشطة واحدة على الأقل.</value>
+  </data>
+  <data name="AdministrativePermissionNotFound" xml:space="preserve">
+    <value>لم يتم العثور على إحدى الصلاحيات المحددة.</value>
+  </data>
+  <data name="AdministrativePermissionInactive" xml:space="preserve">
+    <value>لا يمكن إسناد صلاحية غير نشطة.</value>
+  </data>
+  <data name="AdministrationInvalidSelection" xml:space="preserve">
+    <value>الاختيار أو القيم المدخلة غير صالحة.</value>
+  </data>
+  <data name="AdminOtpVerificationRequired" xml:space="preserve">
+    <value>استخدم رمز التحقق المرسل بالبريد الإلكتروني لتغيير كلمة مرور المسؤول.</value>
+  </data>
+  <data name="AdministrationReasonRequired" xml:space="preserve">
+    <value>أدخل سبب تغيير حالة الحساب.</value>
+  </data>
+  <data name="PasswordConfirmationMismatch" xml:space="preserve">
+    <value>يجب أن يطابق تأكيد كلمة المرور كلمة المرور الجديدة.</value>
+  </data>
+  <data name="PasswordChallengeIdRequired" xml:space="preserve">
+    <value>معرّف طلب التحقق مطلوب.</value>
+  </data>
+  <data name="PasswordChallengeOtpInvalid" xml:space="preserve">
+    <value>أدخل رمز التحقق المرسل إلى بريدك الإلكتروني.</value>
+  </data>
+  <data name="PasswordChallengeTokenInvalid" xml:space="preserve">
+    <value>يلزم تقديم رمز صالح لطلب التحقق.</value>
+  </data>
 </root>

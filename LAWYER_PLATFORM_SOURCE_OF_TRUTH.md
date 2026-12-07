@@ -46,3 +46,17 @@
 5. Admin, Lawyer, and Client dashboards use no-tracking grouped aggregate reads behind an Application abstraction. Response contracts, ownership rules, missing-profile behavior, and zero-state counts are unchanged.
 6. Reference-data duplicate checks use scoped, self-excluding targeted specifications for Arabic or English name candidates. Existing unique indexes remain the final concurrency guarantee and preserve stable duplicate-name errors.
 7. `DatabaseInitialization:ApplyMigrationsOnStartup` and `DatabaseInitialization:ApplySeedingOnStartup` are independent and both default to `false`. Enabled migration or seeding failures remain fail-fast; when both are enabled migration completes before seeding. Production startup keeps both switches disabled and schema changes are applied once as a controlled deployment operation.
+
+---
+
+## Approved Phase 2.1 Feature 01 — Dynamic Administration and Security
+
+- Persisted account roles are SuperAdmin = 1, Lawyer = 2, Client = 3, and Admin = 4. Guest remains anonymous. Only SuperAdmin provisions administrators from globally unique identities and manages their profile, account lifecycle, credentials, sessions, and roles.
+- SuperAdmin may manage administrative roles and their links to the fixed developer catalog. Administrators can have multiple roles. Effective permissions are the distinct supported and active grants from assigned active roles. Permission decisions use committed database state with request-scoped reuse. SuperAdmin requires no role assignment.
+- Administrative roles support creation, detail updates, permission replacement, activation, deactivation and assignment reads. Deactivation preserves links. Creation of an administrator requires at least one active role. Existing administrators may have zero roles or retain an inactive assignment.
+- Administrators start Active with mandatory first-login password change. Active may transition to Suspended or Inactive, and either may transition back to Active through its corresponding operation. Suspension, deactivation, credential replacement, registered email changes and explicit revocation advance the credential version. Prior sessions remain revoked after activation.
+- Admin password change uses authenticated email OTP, including the first-login flow. Anonymous email recovery remains purpose-isolated and can satisfy first login. SuperAdmin resets issue an initial credential and restore mandatory change. Periodic password expiry applies to the existing account roles according to their established behavior.
+- The approved Phase 1 administrative business operations can be delegated independently. Private lawyer document content requires the explicit document permission. Administrative account and role management, full catalog and audit reads remain SuperAdmin-only.
+- Sensitive mutations persist allowlisted audit records in the same transaction as business writes. SQL Server row versions protect aggregate changes, and role eligibility is checked under transaction locks. Existing OTP challenges are invalidated during migration while their historical records are preserved.
+
+[Technical implementation and deployment](PHASE_2_1_ADMINISTRATION_AND_SECURITY.md) · [API integration guide](PHASE_2_1_ADMIN_RBAC_API_GUIDE.md)

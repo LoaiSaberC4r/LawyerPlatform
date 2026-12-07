@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -9,7 +10,10 @@ using LawyerPlatform.Domain.Lawyers;
 
 namespace LawyerPlatform.Application.Features.AdminLawyers.GetLawyerProfileImage;
 
-public sealed record GetLawyerProfileImageQuery(Guid LawyerId) : IQuery<StoredFileResponse>;
+public sealed record GetLawyerProfileImageQuery(Guid LawyerId) : IQuery<StoredFileResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Lawyers.View;
+}
 
 internal sealed class GetLawyerProfileImageQueryHandler(
     IReadRepository<LawyerProfile, LawyerPlatformReadPersistence> repository,

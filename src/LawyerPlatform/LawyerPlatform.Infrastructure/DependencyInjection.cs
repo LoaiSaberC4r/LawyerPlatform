@@ -11,6 +11,9 @@ using LawyerPlatform.Application.Abstractions.Dashboards;
 using LawyerPlatform.Application.Abstractions.Lawyers;
 using LawyerPlatform.Application.Abstractions.Media;
 using LawyerPlatform.Application.Abstractions.ReferenceData;
+using LawyerPlatform.Application.Security;
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Infrastructure.Administration;
 using LawyerPlatform.Application.Abstractions.Seeding;
 using LawyerPlatform.Application.Features.Auth.Common;
 using LawyerPlatform.Application.Notifications.Email;
@@ -134,6 +137,10 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordResetSecretGenerator, PasswordResetSecretGenerator>();
         services.AddSingleton<IPasswordResetTokenHasher, PasswordResetTokenHasher>();
         services.AddScoped<IUserAuthenticationStateReader, UserAuthenticationStateReader>();
+        services.AddScoped<IEffectivePermissionReader, EffectivePermissionReader>();
+        services.AddScoped<IAdministrationReader, AdministrationReader>();
+        services.AddScoped<IAdministrationPersistence, AdministrationPersistence>();
+        services.AddScoped<IPasswordChallengePersistence, PasswordChallengePersistence>();
         services.AddSingleton<ILawyerDocumentPolicy, LawyerDocumentPolicy>();
         services.AddSingleton<IProfileImagePathResolver, ProfileImagePathResolver>();
         services.AddSingleton<IConsultationReferenceNumberGenerator, ConsultationReferenceNumberGenerator>();
@@ -159,6 +166,8 @@ public static class DependencyInjection
         //services.AddScoped<ISeeder, CitySeeder>();
         //services.AddScoped<ISeeder, AreaSeeder>();
         services.AddScoped<ISeeder, LegalSpecializationSeeder>();
+        services.AddScoped<PermissionCatalogSeeder>();
+        services.AddScoped<ISeeder>(provider => provider.GetRequiredService<PermissionCatalogSeeder>());
         services.AddScoped<IEnsureSeeding, EnsureSeeding>();
         services.AddSingleton<IDatabaseMigrationService, EfCoreDatabaseMigrationService>();
         services.AddHostedService<DatabaseInitializationHostedService>();
@@ -174,6 +183,12 @@ public static class DependencyInjection
         services.AddBuildingBlockDbContext<LawyerPlatformWritePersistence, LawyerPlatformDbContext>();
 
         return services;
+    }
+
+    public static async Task SynchronizePermissionCatalogAsync(this IServiceProvider services, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PermissionCatalogSeeder>().SeedAsync(cancellationToken);
     }
 
     public static string GetLawyerPlatformMediaStorageRoot(this IServiceProvider services)
@@ -194,10 +209,11 @@ public static class DependencyInjection
         => !string.IsNullOrWhiteSpace(options.Issuer) &&
            !string.IsNullOrWhiteSpace(options.Audience) &&
            options.Key.Length >= 64 &&
-           options.AccessTokenExpirationMinutes > 0;
+           options.AccessTokenExpirationMinutes > 0 &&
+           options.RestrictedAdminTokenExpirationMinutes is > 0 and <= 15;
 
     private static bool ValidatePasswordReset(PasswordResetOptions options)
-        => options.OtpLength == 6 &&
+        => options.OtpLength is >= 6 and <= 12 &&
            options.OtpExpirationMinutes is > 0 and <= 30 &&
            options.MaximumVerificationAttempts is > 0 and <= 10 &&
            options.ResendCooldownSeconds is >= 30 and <= 3600 &&

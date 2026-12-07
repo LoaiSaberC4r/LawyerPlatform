@@ -1,3 +1,5 @@
+using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
@@ -12,7 +14,10 @@ using LawyerPlatform.Domain.ReferenceData;
 namespace LawyerPlatform.Application.Features.AdminLegalSpecializations.ChangeLegalSpecializationStatus;
 
 public sealed record ChangeLegalSpecializationStatusCommand(int Id, bool Activate, string RowVersion)
-    : ICommand<AdminLegalSpecializationResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<AdminLegalSpecializationResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Activate ? Permissions.LegalSpecializations.Activate : Permissions.LegalSpecializations.Deactivate;
+}
 
 internal sealed class ChangeLegalSpecializationStatusCommandValidator
     : AbstractValidator<ChangeLegalSpecializationStatusCommand>
@@ -28,7 +33,8 @@ internal sealed class ChangeLegalSpecializationStatusCommandValidator
 
 internal sealed class ChangeLegalSpecializationStatusCommandHandler(
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    IConcurrencyTokenManager concurrencyTokenManager)
+    IConcurrencyTokenManager concurrencyTokenManager,
+    AdministrativeAuditWriter audit)
     : ICommandHandler<ChangeLegalSpecializationStatusCommand, AdminLegalSpecializationResponse>
 {
     public async Task<Result<AdminLegalSpecializationResponse>> Handle(
@@ -49,12 +55,15 @@ internal sealed class ChangeLegalSpecializationStatusCommandHandler(
         }
 
         concurrencyTokenManager.SetOriginalRowVersion(item, rowVersion.Value);
+        var before = item.IsActive;
         var change = command.Activate ? item.Activate() : item.Deactivate();
         if (change.IsFailure)
         {
             return Result<AdminLegalSpecializationResponse>.Fail(change.Errors);
         }
 
+        await audit.AddAsync(command.Activate ? "LegalSpecialization.Activated" : "LegalSpecialization.Deactivated",
+            "LegalSpecialization", item.Id, cancellationToken, new { IsActive = before }, new { item.IsActive });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AdminLegalSpecializationResponse>.Ok(new AdminLegalSpecializationResponse(
             item.Id,

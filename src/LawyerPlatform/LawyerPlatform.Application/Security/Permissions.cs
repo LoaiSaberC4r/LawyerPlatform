@@ -1,0 +1,74 @@
+namespace LawyerPlatform.Application.Security;
+
+public static class Permissions
+{
+    public static class Dashboard
+    {
+        public const string View = "Dashboard.View";
+    }
+
+    public static class Lawyers
+    {
+        public const string View = "Lawyers.View";
+        public const string ViewDocuments = "Lawyers.ViewDocuments";
+        public const string Approve = "Lawyers.Approve";
+        public const string Reject = "Lawyers.Reject";
+        public const string RequestChanges = "Lawyers.RequestChanges";
+        public const string Suspend = "Lawyers.Suspend";
+        public const string Reactivate = "Lawyers.Reactivate";
+    }
+
+    public static class Clients
+    {
+        public const string View = "Clients.View";
+        public const string Suspend = "Clients.Suspend";
+        public const string Reactivate = "Clients.Reactivate";
+    }
+
+    public static class Consultations
+    {
+        public const string View = "Consultations.View";
+        public const string UpdateStatus = "Consultations.UpdateStatus";
+    }
+
+    public static class Governorates
+    {
+        public const string View = "Governorates.View";
+        public const string Create = "Governorates.Create";
+        public const string Update = "Governorates.Update";
+        public const string Activate = "Governorates.Activate";
+        public const string Deactivate = "Governorates.Deactivate";
+    }
+
+    public static class Cities
+    {
+        public const string View = "Cities.View";
+        public const string Create = "Cities.Create";
+        public const string Update = "Cities.Update";
+        public const string Activate = "Cities.Activate";
+        public const string Deactivate = "Cities.Deactivate";
+    }
+
+    public static class Areas
+    {
+        public const string View = "Areas.View";
+        public const string Create = "Areas.Create";
+        public const string Update = "Areas.Update";
+        public const string Activate = "Areas.Activate";
+        public const string Deactivate = "Areas.Deactivate";
+    }
+
+    public static class LegalSpecializations
+    {
+        public const string View = "LegalSpecializations.View";
+        public const string Create = "LegalSpecializations.Create";
+        public const string Update = "LegalSpecializations.Update";
+        public const string Activate = "LegalSpecializations.Activate";
+        public const string Deactivate = "LegalSpecializations.Deactivate";
+    }
+
+    public static class ContactInquiries
+    {
+        public const string View = "ContactInquiries.View";
+    }
+}

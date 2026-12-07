@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Security;
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -10,7 +11,10 @@ using LawyerPlatform.Domain.Consultations;
 
 namespace LawyerPlatform.Application.Features.ConsultationRequests.Admin.GetRequest;
 
-public sealed record GetAdminConsultationRequestQuery(Guid RequestId) : IQuery<AdminConsultationDetailsResponse>;
+public sealed record GetAdminConsultationRequestQuery(Guid RequestId) : IQuery<AdminConsultationDetailsResponse>, IPermissionRequest
+{
+    string IPermissionRequest.RequiredPermission => Permissions.Consultations.View;
+}
 
 public sealed record AdminConsultationDetailsResponse(
     Guid Id,
