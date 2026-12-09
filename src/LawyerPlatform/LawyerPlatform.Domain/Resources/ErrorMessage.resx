@@ -244,4 +244,23 @@
   <data name="BusinessExportInvalidLocationHierarchy" xml:space="preserve"><value>Select a governorate, city and area from the same hierarchy.</value></data>
   <data name="BusinessExportInvalidReference" xml:space="preserve"><value>A selected location or specialization could not be found.</value></data>
   <data name="BusinessExportRecordLimit" xml:space="preserve"><value>Too many records to export. Narrow your filters and try again.</value></data>
+  <data name="LegalDocumentNotFound" xml:space="preserve"><value>The legal document type is not configured.</value></data>
+  <data name="LegalDocumentVersionNotFound" xml:space="preserve"><value>The legal document version was not found.</value></data>
+  <data name="LegalDocumentNotPublished" xml:space="preserve"><value>There is no current published version.</value></data>
+  <data name="LegalDocumentInvalidType" xml:space="preserve"><value>Select a supported document type.</value></data>
+  <data name="LegalDocumentInvalidStatus" xml:space="preserve"><value>Select a supported version status.</value></data>
+  <data name="LegalDocumentDraftAlreadyExists" xml:space="preserve"><value>A draft already exists for this document.</value></data>
+  <data name="LegalDocumentInvalidSourceVersion" xml:space="preserve"><value>Select an eligible published source version.</value></data>
+  <data name="LegalDocumentEditNotAllowed" xml:space="preserve"><value>Only a live draft can be edited.</value></data>
+  <data name="LegalDocumentDeleteNotAllowed" xml:space="preserve"><value>Only a live draft can be deleted.</value></data>
+  <data name="LegalDocumentPublishNotAllowed" xml:space="preserve"><value>The version cannot be published in its current state.</value></data>
+  <data name="LegalDocumentDeactivationNotAllowed" xml:space="preserve"><value>Only the current Refund Policy can be deactivated.</value></data>
+  <data name="LegalDocumentIncompleteContent" xml:space="preserve"><value>Publication requires a meaningful title and content in both languages.</value></data>
+  <data name="LegalDocumentChangeSummaryRequired" xml:space="preserve"><value>A change summary is required after version one.</value></data>
+  <data name="LegalDocumentDeactivationReasonRequired" xml:space="preserve"><value>Enter a reason for deactivation.</value></data>
+  <data name="LegalDocumentInvalidRowVersion" xml:space="preserve"><value>Supply a valid version concurrency token.</value></data>
+  <data name="LegalDocumentConcurrencyConflict" xml:space="preserve"><value>The document changed. Reload it and try again.</value></data>
+  <data name="LegalDocumentInvalidHtmlContent" xml:space="preserve"><value>The document HTML could not be processed.</value></data>
+  <data name="LegalDocumentContentTooLarge" xml:space="preserve"><value>The document content exceeds its allowed size.</value></data>
+  <data name="LegalDocumentVersionLimitReached" xml:space="preserve"><value>The document has reached its version limit.</value></data>
 </root>

@@ -67,3 +67,14 @@
 - Each report requires both its existing View permission and its dedicated Export permission. SuperAdmin uses the existing catalog bypass. Existing Admin role assignments require an explicit export grant.
 - Exports run in the request, with a configurable row limit and bounded generation concurrency. The server persists an administrative audit entry before releasing an authorized file. Historical consultation requests preserve Client or Guest source and omit inaccessible deleted profile details.
 - The backend implementation is on the AVK-P2.1-002 working branch. The implementation report records verification and deployment prerequisites. See [API guide](AVK_P2_1_002_API_GUIDE.md) and [implementation report](AVK_P2_1_002_IMPLEMENTATION_REPORT.md).
+
+## Approved Phase 2.2 Feature 03 — Legal Documents Management
+
+- Platform legal documents have four fixed identities. Terms and Conditions, Privacy Policy, and Lawyer Agreement are essential. Refund Policy is optional for this phase. Migration initializes the identities with zero versions.
+- Each version has one stable GUID, one sequential per-type number, and Arabic and English titles and sanitized HTML. A blank or incomplete draft is valid. Publication requires both languages with meaningful titles and content, plus a change summary for version numbers above 1.
+- A type can have one live draft and one current publication. A new draft copies the current or latest previously published version by default, or a selected previously published version of the same type. With no published source the new draft starts blank. Copies get fresh identity and creation metadata.
+- Published content is immutable. Publication replaces the previous current version in the same transaction and uses the same UTC instant to close and open the effective intervals. Only current Refund Policy may be deactivated, with a reason. Restoring historical text requires a new draft and version.
+- Soft deletion is limited to live, never-published drafts and keeps the version number consumed. Version rowversion and root revision guard each mutation. Published history and actor IDs are retained.
+- Existing Admin RBAC protects all administrative reads and writes. Writes require View and the matching action grant. Every successful mutation writes allowlisted metadata to the administrative audit log in the business transaction.
+- Public reads show only current published versions in the requested Arabic or English language, with Arabic fallback, using fresh current-pointer selection. Public metadata lists omit HTML.
+- Agreement acceptance and enforcement belong to AVK-P2.2-004. The version IDs, immutable text, and effective intervals support that later work. Registration and sign-in continue with their current contracts.

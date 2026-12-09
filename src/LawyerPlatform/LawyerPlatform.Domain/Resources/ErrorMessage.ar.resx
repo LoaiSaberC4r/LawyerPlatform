@@ -244,4 +244,23 @@
   <data name="BusinessExportInvalidLocationHierarchy" xml:space="preserve"><value>اختر محافظة ومدينة ومنطقة من التسلسل الجغرافي نفسه.</value></data>
   <data name="BusinessExportInvalidReference" xml:space="preserve"><value>تعذر العثور على الموقع أو التخصص المحدد.</value></data>
   <data name="BusinessExportRecordLimit" xml:space="preserve"><value>عدد السجلات كبير جدًا للتصدير. ضيّق نطاق الفلاتر ثم حاول مرة أخرى.</value></data>
+  <data name="LegalDocumentNotFound" xml:space="preserve"><value>نوع المستند القانوني غير مهيأ.</value></data>
+  <data name="LegalDocumentVersionNotFound" xml:space="preserve"><value>لم يتم العثور على إصدار المستند القانوني.</value></data>
+  <data name="LegalDocumentNotPublished" xml:space="preserve"><value>لا يوجد إصدار منشور حاليًا.</value></data>
+  <data name="LegalDocumentInvalidType" xml:space="preserve"><value>اختر نوع مستند مدعومًا.</value></data>
+  <data name="LegalDocumentInvalidStatus" xml:space="preserve"><value>اختر حالة إصدار مدعومة.</value></data>
+  <data name="LegalDocumentDraftAlreadyExists" xml:space="preserve"><value>توجد بالفعل مسودة لهذا المستند.</value></data>
+  <data name="LegalDocumentInvalidSourceVersion" xml:space="preserve"><value>اختر إصدارًا منشورًا صالحًا للنسخ.</value></data>
+  <data name="LegalDocumentEditNotAllowed" xml:space="preserve"><value>يمكن تعديل المسودة غير المحذوفة فقط.</value></data>
+  <data name="LegalDocumentDeleteNotAllowed" xml:space="preserve"><value>يمكن حذف المسودة غير المحذوفة فقط.</value></data>
+  <data name="LegalDocumentPublishNotAllowed" xml:space="preserve"><value>لا يمكن نشر الإصدار في حالته الحالية.</value></data>
+  <data name="LegalDocumentDeactivationNotAllowed" xml:space="preserve"><value>يمكن إيقاف إصدار سياسة الاسترداد المنشور حاليًا فقط.</value></data>
+  <data name="LegalDocumentIncompleteContent" xml:space="preserve"><value>يتطلب النشر عنوانًا ومحتوى فعليًا باللغتين.</value></data>
+  <data name="LegalDocumentChangeSummaryRequired" xml:space="preserve"><value>يجب إدخال ملخص للتغييرات بعد الإصدار الأول.</value></data>
+  <data name="LegalDocumentDeactivationReasonRequired" xml:space="preserve"><value>أدخل سبب الإيقاف.</value></data>
+  <data name="LegalDocumentInvalidRowVersion" xml:space="preserve"><value>أدخل رمز تزامن صالحًا للإصدار.</value></data>
+  <data name="LegalDocumentConcurrencyConflict" xml:space="preserve"><value>تغير المستند. أعد تحميله وحاول مجددًا.</value></data>
+  <data name="LegalDocumentInvalidHtmlContent" xml:space="preserve"><value>تعذرت معالجة محتوى المستند.</value></data>
+  <data name="LegalDocumentContentTooLarge" xml:space="preserve"><value>يتجاوز محتوى المستند الحجم المسموح به.</value></data>
+  <data name="LegalDocumentVersionLimitReached" xml:space="preserve"><value>وصل المستند إلى الحد الأقصى للإصدارات.</value></data>
 </root>

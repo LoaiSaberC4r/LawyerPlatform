@@ -21,6 +21,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="ClosedXML" />
+		<PackageReference Include="HtmlSanitizer" />
 
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 

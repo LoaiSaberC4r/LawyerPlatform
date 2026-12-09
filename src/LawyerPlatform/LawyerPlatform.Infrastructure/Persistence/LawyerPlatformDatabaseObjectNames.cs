@@ -19,4 +19,7 @@ internal static class LawyerPlatformDatabaseObjectNames
     public const int CityIdSequenceStart = 100_000;
     public const int AreaIdSequenceStart = 1_000_000_000;
     public const int LegalSpecializationIdSequenceStart = 10_000;
+    public const string LegalDocumentActiveDraftIndex = "UX_LegalDocumentVersions_ActiveDraft";
+    public const string LegalDocumentVersionNumberIndex = "UX_LegalDocumentVersions_DocumentId_VersionNumber";
+
 }

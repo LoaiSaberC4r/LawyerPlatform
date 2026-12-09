@@ -74,4 +74,14 @@ public static class Permissions
     {
         public const string View = "ContactInquiries.View";
     }
+
+    public static class LegalDocuments
+    {
+        public const string View = "LegalDocuments.View";
+        public const string Create = "LegalDocuments.Create";
+        public const string Update = "LegalDocuments.Update";
+        public const string Publish = "LegalDocuments.Publish";
+        public const string Deactivate = "LegalDocuments.Deactivate";
+        public const string DeleteDraft = "LegalDocuments.DeleteDraft";
+    }
 }

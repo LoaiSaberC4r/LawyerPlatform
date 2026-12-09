@@ -987,6 +987,201 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("LawyerSpecializations", (string)null);
                 });
 
+            modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CurrentPublishedVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DocumentType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastVersionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentType")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LegalDocuments_DocumentType");
+
+                    b.HasIndex("Id", "CurrentPublishedVersionId");
+
+                    b.ToTable("LegalDocuments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LegalDocuments_Counters", "[LastVersionNumber] >= 0 AND [Revision] >= 0");
+
+                            t.HasCheckConstraint("CK_LegalDocuments_DocumentType", "[DocumentType] IN (1, 2, 3, 4)");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-4000-8000-000000000001"),
+                            CreatedOnUtc = new DateTime(2026, 12, 9, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DocumentType = 1,
+                            LastVersionNumber = 0,
+                            Revision = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-4000-8000-000000000002"),
+                            CreatedOnUtc = new DateTime(2026, 12, 9, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DocumentType = 2,
+                            LastVersionNumber = 0,
+                            Revision = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-4000-8000-000000000003"),
+                            CreatedOnUtc = new DateTime(2026, 12, 9, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DocumentType = 3,
+                            LastVersionNumber = 0,
+                            Revision = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-4000-8000-000000000004"),
+                            CreatedOnUtc = new DateTime(2026, 12, 9, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DocumentType = 4,
+                            LastVersionNumber = 0,
+                            Revision = 0L
+                        });
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalDocumentVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeSummary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ContentAr")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContentEn")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeactivationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EffectiveToUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("EndReason")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("EndedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("LegalDocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("PublishedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PublishedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RestoredOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("SourceVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TitleAr")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("TitleEn")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalDocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LegalDocumentVersions_ActiveDraft")
+                        .HasFilter("[IsDeleted] = 0 AND [PublishedOnUtc] IS NULL");
+
+                    b.HasIndex("LegalDocumentId", "SourceVersionId");
+
+                    b.HasIndex("LegalDocumentId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LegalDocumentVersions_DocumentId_VersionNumber");
+
+                    b.ToTable("LegalDocumentVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_Deletion", "[RestoredOnUtc] IS NULL AND\n    (([IsDeleted] = 0 AND [DeletedOnUtc] IS NULL AND [DeletedByUserId] IS NULL)\n    OR ([IsDeleted] = 1 AND [PublishedOnUtc] IS NULL AND [DeletedOnUtc] IS NOT NULL AND [DeletedByUserId] IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_End", "([EffectiveToUtc] IS NULL AND [EndedByUserId] IS NULL AND [EndReason] IS NULL AND [DeactivationReason] IS NULL)\nOR ([EffectiveToUtc] IS NOT NULL AND [EffectiveFromUtc] IS NOT NULL AND [EffectiveToUtc] >= [EffectiveFromUtc]\n    AND [EndedByUserId] IS NOT NULL AND [EndReason] IS NOT NULL\n    AND (([EndReason] = 1 AND [DeactivationReason] IS NULL)\n      OR ([EndReason] = 2 AND [DeactivationReason] IS NOT NULL AND TRIM([DeactivationReason]) <> '')))");
+
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_Publication", "([PublishedOnUtc] IS NULL AND [PublishedByUserId] IS NULL AND [EffectiveFromUtc] IS NULL\n    AND [EffectiveToUtc] IS NULL)\nOR ([PublishedOnUtc] IS NOT NULL AND [PublishedByUserId] IS NOT NULL AND [EffectiveFromUtc] IS NOT NULL\n    AND [EffectiveFromUtc] = [PublishedOnUtc])");
+
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_VersionNumber", "[VersionNumber] > 0");
+                        });
+                });
+
             modelBuilder.Entity("LawyerPlatform.Domain.ReferenceData.Area", b =>
                 {
                     b.Property<int>("Id")
@@ -1477,6 +1672,32 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Navigation("LawyerProfile");
 
                     b.Navigation("LegalSpecialization");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalDocument", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.LegalDocuments.LegalDocumentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("Id", "CurrentPublishedVersionId")
+                        .HasPrincipalKey("LegalDocumentId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_LegalDocuments_CurrentPublishedVersion");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalDocumentVersion", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.LegalDocuments.LegalDocument", null)
+                        .WithMany()
+                        .HasForeignKey("LegalDocumentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.LegalDocuments.LegalDocumentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("LegalDocumentId", "SourceVersionId")
+                        .HasPrincipalKey("LegalDocumentId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_LegalDocumentVersions_SourceVersion");
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.ReferenceData.Area", b =>
