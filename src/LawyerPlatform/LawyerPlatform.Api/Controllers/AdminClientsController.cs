@@ -1,3 +1,4 @@
+using LawyerPlatform.Application.Features.BusinessExports;
 using LawyerPlatform.Api.Authorization;
 using LawyerPlatform.Application.Security;
 using Asp.Versioning;
@@ -21,6 +22,19 @@ namespace LawyerPlatform.Api.Controllers;
 [Route("api/v{version:apiVersion}/admin/clients")]
 public sealed class AdminClientsController(ISender sender) : ControllerBase
 {
+    [HttpGet("export")]
+    [RequirePermission(Permissions.Clients.View)]
+    [RequirePermission(Permissions.Clients.Export)]
+    [BusinessExportEndpoint(typeof(ClientExportFilters))]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK,
+        BusinessExportFile.ExcelContentType, "text/csv")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<IActionResult> Export([FromQuery(Name = "")] ClientExportFilters filters, CancellationToken cancellationToken)
+        => BusinessExportEndpointAttribute.Download(this,
+            await sender.Send(new ExportClientsQuery(filters), cancellationToken), cancellationToken);
+
     [HttpGet]
     [RequirePermission(Permissions.Clients.View)]
     [ProducesResponseType(typeof(PagedResult<AdminClientListItemResponse>), StatusCodes.Status200OK)]

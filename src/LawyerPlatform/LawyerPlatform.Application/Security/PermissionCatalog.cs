@@ -31,13 +31,16 @@ public static class PermissionCatalog
         Define(Permissions.Lawyers.RequestChanges, nameof(Permissions.Lawyers), "طلب تعديلات على ملفات المحامين", "Request lawyer profile changes", 5),
         Define(Permissions.Lawyers.Suspend, nameof(Permissions.Lawyers), "تعليق المحامين", "Suspend lawyers", 6),
         Define(Permissions.Lawyers.Reactivate, nameof(Permissions.Lawyers), "إعادة تنشيط المحامين", "Reactivate lawyers", 7),
+        Define(Permissions.Lawyers.Export, nameof(Permissions.Lawyers), "تصدير بيانات المحامين", "Export lawyer data", 8),
 
         Define(Permissions.Clients.View, nameof(Permissions.Clients), "عرض العملاء", "View clients", 1),
         Define(Permissions.Clients.Suspend, nameof(Permissions.Clients), "تعليق العملاء", "Suspend clients", 2),
         Define(Permissions.Clients.Reactivate, nameof(Permissions.Clients), "إعادة تنشيط العملاء", "Reactivate clients", 3),
+        Define(Permissions.Clients.Export, nameof(Permissions.Clients), "تصدير بيانات العملاء", "Export client data", 4),
 
         Define(Permissions.Consultations.View, nameof(Permissions.Consultations), "عرض طلبات الاستشارات", "View consultation requests", 1),
         Define(Permissions.Consultations.UpdateStatus, nameof(Permissions.Consultations), "تحديث حالة الاستشارة", "Update consultation status", 2),
+        Define(Permissions.Consultations.Export, nameof(Permissions.Consultations), "تصدير طلبات الاستشارات", "Export consultation requests", 3),
 
         Define(Permissions.Governorates.View, nameof(Permissions.Governorates), "عرض المحافظات", "View governorates", 1),
         Define(Permissions.Governorates.Create, nameof(Permissions.Governorates), "إضافة المحافظات", "Create governorates", 2),

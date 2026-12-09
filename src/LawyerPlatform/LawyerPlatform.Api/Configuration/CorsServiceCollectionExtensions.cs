@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
+using LawyerPlatform.Api.OpenApi;
 
 namespace LawyerPlatform.Api.Configuration;
 
@@ -48,6 +49,9 @@ internal sealed class LawyerPlatformCorsPolicyConfigurator : IConfigureOptions<C
         {
             policy.AllowAnyHeader();
             policy.AllowAnyMethod();
+            policy.WithExposedHeaders("Content-Disposition", "Content-Length",
+                BusinessExportEndpointAttribute.ExcelFileName, BusinessExportEndpointAttribute.ExcelSize,
+                BusinessExportEndpointAttribute.CsvFileName, BusinessExportEndpointAttribute.CsvSize);
 
             if (configuredOptions.AllowAnyOrigin)
             {

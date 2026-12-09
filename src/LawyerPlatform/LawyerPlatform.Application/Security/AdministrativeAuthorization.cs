@@ -22,7 +22,10 @@ internal sealed class AdministrativeAuthorization(
     IUserAuthenticationStateReader stateReader,
     IEffectivePermissionReader permissions) : IPermissionChecker
 {
-    public async Task<Error?> CheckAsync(string permission, CancellationToken cancellationToken)
+    public Task<Error?> CheckAsync(string permission, CancellationToken cancellationToken)
+        => CheckAllAsync([permission], cancellationToken);
+
+    internal async Task<Error?> CheckAllAsync(IReadOnlyList<string> requiredPermissions, CancellationToken cancellationToken)
     {
         var (state, error) = await GetActorAsync(false, cancellationToken);
         if (error is not null)
@@ -30,7 +33,8 @@ internal sealed class AdministrativeAuthorization(
             return error;
         }
 
-        if (!PermissionCatalog.IsSupported(permission))
+        if (requiredPermissions.Count == 0 ||
+            requiredPermissions.Any(permission => !PermissionCatalog.IsSupported(permission)))
         {
             return AdministrationErrors.AccessDenied;
         }
@@ -41,7 +45,7 @@ internal sealed class AdministrativeAuthorization(
         }
 
         var effective = await permissions.ReadAsync(state.UserAccountId, cancellationToken);
-        return effective.Contains(permission) ? null : AdministrationErrors.AccessDenied;
+        return requiredPermissions.All(effective.Contains) ? null : AdministrationErrors.AccessDenied;
     }
 
     public async Task<(UserAuthenticationState? State, Error? Error)> GetActorAsync(

@@ -16,6 +16,7 @@ public static class Permissions
         public const string RequestChanges = "Lawyers.RequestChanges";
         public const string Suspend = "Lawyers.Suspend";
         public const string Reactivate = "Lawyers.Reactivate";
+        public const string Export = "Lawyers.Export";
     }
 
     public static class Clients
@@ -23,12 +24,14 @@ public static class Permissions
         public const string View = "Clients.View";
         public const string Suspend = "Clients.Suspend";
         public const string Reactivate = "Clients.Reactivate";
+        public const string Export = "Clients.Export";
     }
 
     public static class Consultations
     {
         public const string View = "Consultations.View";
         public const string UpdateStatus = "Consultations.UpdateStatus";
+        public const string Export = "Consultations.Export";
     }
 
     public static class Governorates

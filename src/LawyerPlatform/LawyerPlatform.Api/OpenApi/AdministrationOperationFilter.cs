@@ -23,12 +23,13 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
         }
 
         var metadata = context.ApiDescription.ActionDescriptor.EndpointMetadata;
-        var permission = metadata.OfType<RequirePermissionAttribute>().SingleOrDefault();
+        var requiredPermissions = metadata.OfType<RequirePermissionAttribute>().ToArray();
         var policies = metadata.OfType<AuthorizeAttribute>().Select(attribute => attribute.Policy).ToArray();
         var notes = new List<string>();
-        if (permission is not null)
+        if (requiredPermissions.Length > 0)
         {
-            notes.Add($"SuperAdmin or Admin with `{permission.Permission}`.");
+            var codes = string.Join(" and ", requiredPermissions.Select(permission => $"`{permission.Permission}`"));
+            notes.Add($"SuperAdmin or Admin with {codes}.");
         }
         else if (policies.Contains("SuperAdminOnly", StringComparer.Ordinal))
         {
@@ -77,6 +78,43 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
             }
         }
 
+        if (metadata.OfType<BusinessExportEndpointAttribute>().Any())
+        {
+            notes.Add("Returns an attachment. Choose xlsx (default) or csv. Use Accept-Language for ar or en (default). " +
+                      "Date filters use yyyy-MM-dd, inclusive UTC days. Repeat a query key for multiple selections. " +
+                      "The configured record limit applies to all matching rows.");
+            foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])
+            {
+                if (!string.IsNullOrEmpty(parameter.Name))
+                {
+                    parameter.Name = char.ToLowerInvariant(parameter.Name[0]) + parameter.Name[1..];
+                }
+
+                if (parameter.Name?.EndsWith("DateFrom", StringComparison.OrdinalIgnoreCase) == true ||
+                    parameter.Name?.EndsWith("DateTo", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    parameter.Description = "UTC calendar date, yyyy-MM-dd (inclusive).";
+                }
+                else if (parameter.Name is "approvalStatuses" or "accountStatuses" or "statuses" or "specializationIds")
+                {
+                    parameter.Description = "Repeat this query parameter for each selection (OR).";
+                }
+            }
+
+            AddResponse(operation, "400", "Invalid filter, unsupported format, or too many matching rows.");
+            AddResponse(operation, "429", "The available export permits are occupied. Retry after the indicated delay.");
+            AddResponse(operation, "503", "Generation or audit persistence failed.");
+            if (operation.Responses?.TryGetValue("200", out var success) == true && success is OpenApiResponse attachment)
+            {
+                attachment.Description = "Localized binary attachment.";
+                attachment.Content = new Dictionary<string, OpenApiMediaType>
+                {
+                    [Application.Features.BusinessExports.BusinessExportFile.ExcelContentType] = Binary(),
+                    ["text/csv"] = Binary()
+                };
+            }
+        }
+
         if (isAdministration || policies.Length != 0)
         {
             AddResponse(operation, "401", "Authentication is missing, expired, or revoked.");
@@ -122,6 +160,11 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
             };
         }
     }
+
+    private static OpenApiMediaType Binary() => new()
+    {
+        Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" }
+    };
 
     private static void AddResponse(OpenApiOperation operation, string status, string description)
     {

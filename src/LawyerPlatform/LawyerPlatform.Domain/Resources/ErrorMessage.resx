@@ -234,4 +234,14 @@
   <data name="PasswordChallengeTokenInvalid" xml:space="preserve">
     <value>A valid password challenge token is required.</value>
   </data>
+  <data name="BusinessExportAuditFailed" xml:space="preserve"><value>The export could not be recorded.</value></data>
+  <data name="BusinessExportBusy" xml:space="preserve"><value>Exports are busy. Try again shortly.</value></data>
+  <data name="BusinessExportGenerationFailed" xml:space="preserve"><value>The export file could not be generated.</value></data>
+  <data name="BusinessExportHttpsRequired" xml:space="preserve"><value>Business exports require HTTPS.</value></data>
+  <data name="BusinessExportInvalidDateRange" xml:space="preserve"><value>The start date must be on or before the end date.</value></data>
+  <data name="BusinessExportInvalidFilter" xml:space="preserve"><value>One or more export filters are invalid.</value></data>
+  <data name="BusinessExportInvalidFormat" xml:space="preserve"><value>Choose xlsx or csv.</value></data>
+  <data name="BusinessExportInvalidLocationHierarchy" xml:space="preserve"><value>Select a governorate, city and area from the same hierarchy.</value></data>
+  <data name="BusinessExportInvalidReference" xml:space="preserve"><value>A selected location or specialization could not be found.</value></data>
+  <data name="BusinessExportRecordLimit" xml:space="preserve"><value>Too many records to export. Narrow your filters and try again.</value></data>
 </root>

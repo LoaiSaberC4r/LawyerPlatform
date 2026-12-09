@@ -13,7 +13,9 @@ using LawyerPlatform.Application.Abstractions.Media;
 using LawyerPlatform.Application.Abstractions.ReferenceData;
 using LawyerPlatform.Application.Security;
 using LawyerPlatform.Application.Features.Administration;
+using LawyerPlatform.Application.Features.BusinessExports;
 using LawyerPlatform.Infrastructure.Administration;
+using LawyerPlatform.Infrastructure.BusinessExports;
 using LawyerPlatform.Application.Abstractions.Seeding;
 using LawyerPlatform.Application.Features.Auth.Common;
 using LawyerPlatform.Application.Notifications.Email;
@@ -92,6 +94,14 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddOptions<DatabaseInitializationOptions>()
             .Bind(configuration.GetSection(DatabaseInitializationOptions.SectionName));
+        services.AddOptions<BusinessExportOptions>()
+            .Bind(configuration.GetSection(BusinessExportOptions.SectionName))
+            .Validate(options => options.MaxRecords is > 0 and <= 10_000 &&
+                                 options.MaxConcurrentExports is > 0 and <= 2,
+                "Business export limits must be within 1–10000 rows and 1–2 concurrent exports.")
+            .ValidateOnStart();
+        services.AddScoped<IBusinessExportDataReader, BusinessExportDataReader>();
+        services.AddSingleton<IBusinessExportWriter, BusinessExportWriter>();
         services.AddOptions<LawyerDocumentOptions>()
             .Bind(configuration.GetSection(LawyerDocumentOptions.SectionName))
             .Validate(ValidateLawyerDocuments, "Lawyer document options are invalid.")

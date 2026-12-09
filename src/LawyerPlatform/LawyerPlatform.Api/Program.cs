@@ -327,11 +327,20 @@ if (syncCatalog)
     return;
 }
 
+app.UseMiddleware<BusinessExportPrivacyMiddleware>();
+app.UseWhen(BusinessExportPrivacyMiddleware.IsExport, export =>
+{
+    export.UseBuildingBlockLocalization();
+    export.UseMiddleware<BusinessExportCultureMiddleware>();
+});
 app.UseBuildingBlockSerilog();
 
-app.UseHttpsRedirection();
-
-app.UseBuildingBlockLocalization();
+app.UseWhen(context => !BusinessExportPrivacyMiddleware.IsExport(context),
+    nonExport =>
+    {
+        nonExport.UseHttpsRedirection();
+        nonExport.UseBuildingBlockLocalization();
+    });
 
 var profileImagesOptions = app.Services
     .GetRequiredService<IOptions<ProfileImagesOptions>>()
@@ -373,6 +382,11 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.UseCors(CorsPolicyNames.Default);
+
+app.UseWhen(context => BusinessExportPrivacyMiddleware.IsExport(context) &&
+    !app.Environment.IsDevelopment() && !context.Request.IsHttps, export =>
+    export.Run(context => Result.Fail(Error.Validation("BusinessExport.HttpsRequired", ErrorMessage.BusinessExportHttpsRequired))
+        .ToIResult(context).ExecuteAsync(context)));
 
 app.UseAuthentication();
 

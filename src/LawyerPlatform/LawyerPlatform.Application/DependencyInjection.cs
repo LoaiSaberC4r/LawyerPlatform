@@ -11,6 +11,7 @@ using LawyerPlatform.Application.Features.ConsultationRequests.Create;
 using LawyerPlatform.Application.Features.AdminClients.Common;
 using LawyerPlatform.Application.Notifications.Email;
 using LawyerPlatform.Application.Common.Validation;
+using LawyerPlatform.Application.Features.BusinessExports;
 
 namespace LawyerPlatform.Application;
 
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ConsultationRequestCreationService>();
         services.AddScoped<AdminClientLifecycleService>();
         services.AddScoped<AdministrativeAuditWriter>();
+        services.AddSingleton<BusinessExportPermit>();
         services.AddScoped<PasswordChallengeService>();
         services.AddScoped<EmailNotificationCoordinator>();
         services.AddSingleton<IEmailNotificationFactory, BilingualEmailNotificationFactory>();

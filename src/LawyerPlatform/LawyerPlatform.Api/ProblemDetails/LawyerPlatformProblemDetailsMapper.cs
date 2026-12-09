@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Net;
 using BuildingBlock.Api.ProblemDetails;
 using BuildingBlock.Domain.Results;
+using LawyerPlatform.Api.Middleware;
+using LawyerPlatform.Api.OpenApi;
 using LawyerPlatform.Domain.Resources;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -28,6 +30,11 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             : errors.Select(LocalizeSharedError).ToArray();
         var primary = SelectPrimaryError(localizedErrors);
         var (status, typeUri, title) = Map(primary);
+        if (primary.Type == ErrorType.Validation &&
+            httpContext.GetEndpoint()?.Metadata.GetMetadata<BusinessExportEndpointAttribute>() is not null)
+        {
+            status = HttpStatusCode.BadRequest;
+        }
 
         var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
         {
@@ -62,7 +69,7 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = "about:blank#unknown",
             Title = ErrorMessage.UnexpectedErrorTitle,
             Status = StatusCodes.Status500InternalServerError,
-            Detail = environment.IsDevelopment()
+            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext)
                 ? Truncate(exception.ToString())
                 : ErrorMessage.UnexpectedErrorOccurred,
             Instance = httpContext.Request.Path

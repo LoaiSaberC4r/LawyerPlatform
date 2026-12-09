@@ -11,6 +11,7 @@
     <ProjectReference Include="../../src/LawyerPlatform/LawyerPlatform.Infrastructure/LawyerPlatform.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="ClosedXML" />
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

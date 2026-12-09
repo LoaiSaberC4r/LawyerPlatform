@@ -64,12 +64,12 @@ The migration preserves account records, passwords, role values and existing cha
 
 ## Catalog and audit
 
-The source catalog contains these 34 codes with Arabic and English names and descriptions.
+The source catalog contains these 37 codes with Arabic and English names and descriptions.
 
 - Dashboard (1) — `Dashboard.View`
-- Lawyers (7) — `Lawyers.View`, `Lawyers.ViewDocuments`, `Lawyers.Approve`, `Lawyers.Reject`, `Lawyers.RequestChanges`, `Lawyers.Suspend`, `Lawyers.Reactivate`
-- Clients (3) — `Clients.View`, `Clients.Suspend`, `Clients.Reactivate`
-- Consultations (2) — `Consultations.View`, `Consultations.UpdateStatus`
+- Lawyers (8) — `Lawyers.View`, `Lawyers.ViewDocuments`, `Lawyers.Approve`, `Lawyers.Reject`, `Lawyers.RequestChanges`, `Lawyers.Suspend`, `Lawyers.Reactivate`, `Lawyers.Export`
+- Clients (4) — `Clients.View`, `Clients.Suspend`, `Clients.Reactivate`, `Clients.Export`
+- Consultations (3) — `Consultations.View`, `Consultations.UpdateStatus`, `Consultations.Export`
 - Governorates (5) — `Governorates.View`, `Governorates.Create`, `Governorates.Update`, `Governorates.Activate`, `Governorates.Deactivate`
 - Cities (5) — `Cities.View`, `Cities.Create`, `Cities.Update`, `Cities.Activate`, `Cities.Deactivate`
 - Areas (5) — `Areas.View`, `Areas.Create`, `Areas.Update`, `Areas.Activate`, `Areas.Deactivate`
@@ -98,7 +98,7 @@ dotnet run --project $apiProject --no-build --no-launch-profile -- --sync-permis
 
 For future development migrations, use `dotnet ef migrations add <Name> --project $infraProject --startup-project $apiProject --output-dir Persistence/Migrations`. The dedicated synchronization command exits without starting HTTP or running the other seeders. Startup seeding also includes catalog synchronization when intentionally enabled.
 
-Verify the target migration in `__EFMigrationsHistory`, inspect `sys.tables` and `sys.indexes` for the new schema, and verify the active definitions in `Permissions`. On this release, the accepted catalog has 34 active codes. Run a smoke test using a SuperAdmin and an Admin account created in a controlled environment before enabling traffic. Start the API with `dotnet run --project $apiProject --no-build --no-launch-profile` for development or use the deployed API executable in production. Apply schema and catalog changes before rolling out the updated API.
+Verify the target migration in `__EFMigrationsHistory`, inspect `sys.tables` and `sys.indexes` for the new schema, and verify the active definitions in `Permissions`. The RBAC release introduced 34 active codes. The AVK-P2.1-002 catalog has 37, including three export permissions synchronized by the same command. Run a smoke test using a SuperAdmin and an Admin account created in a controlled environment before enabling traffic. Start the API with `dotnet run --project $apiProject --no-build --no-launch-profile` for development or use the deployed API executable in production. Apply schema and catalog changes before rolling out the updated API.
 
 ```powershell
 dotnet test LawyerPlatform.sln
@@ -111,3 +111,7 @@ SQL Server tests use the repository's Testcontainers fixture or `LAWYERPLATFORM_
 ## Operational limits and future work
 
 Rate-limit counters in the API are local to each process. The shared database enforces resend spacing, maximum verification attempts and single use. The existing email sender can fail after a challenge is stored, so the user may need to request a new code after the cooldown. The feature uses credential-version revocation for all sessions and leaves individual device session management and frontend implementation for future scope.
+
+## Business data export
+
+AVK-P2.1-002 adds independent Lawyers, Clients, and Consultation Requests exports. Each requires its View and Export permissions for an Admin. See the [API guide](AVK_P2_1_002_API_GUIDE.md) and [implementation and deployment report](AVK_P2_1_002_IMPLEMENTATION_REPORT.md).
