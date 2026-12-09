@@ -6,8 +6,10 @@ using LawyerPlatform.Domain.Clients;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.ContactInquiries;
 using LawyerPlatform.Domain.Lawyers;
+using LawyerPlatform.Domain.LegalDocuments;
 using LawyerPlatform.Domain.ReferenceData;
 using LawyerPlatform.Infrastructure.Email;
+using LawyerPlatform.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -32,6 +34,8 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<LegalSpecialization> LegalSpecializations => Set<LegalSpecialization>();
     public DbSet<LawyerOffice> LawyerOffices => Set<LawyerOffice>();
     public DbSet<LawyerSpecialization> LawyerSpecializations => Set<LawyerSpecialization>();
+    public DbSet<LegalDocument> LegalDocuments => Set<LegalDocument>();
+    public DbSet<LegalDocumentVersion> LegalDocumentVersions => Set<LegalDocumentVersion>();
     public DbSet<LawyerDocument> LawyerDocuments => Set<LawyerDocument>();
     public DbSet<LawyerApprovalStatusHistory> LawyerApprovalStatusHistory => Set<LawyerApprovalStatusHistory>();
     public DbSet<LawyerConsultationSettings> LawyerConsultationSettings => Set<LawyerConsultationSettings>();
@@ -79,7 +83,9 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
                 .StartsAt(LawyerPlatformDatabaseObjectNames.LegalSpecializationIdSequenceStart);
         }
 
-        if (string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal))
+        var sqlite = string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal);
+        LegalDocumentConfiguration.Seed(modelBuilder.Entity<LegalDocument>(), sqlite);
+        if (sqlite)
         {
             ConfigureSqliteConcurrencyFallback(modelBuilder);
         }

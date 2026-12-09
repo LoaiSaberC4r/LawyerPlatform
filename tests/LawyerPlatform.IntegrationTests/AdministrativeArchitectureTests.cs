@@ -54,6 +54,12 @@ public sealed class AdministrativeArchitectureTests
                         };
                         Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
                     }
+                    else if (controller == typeof(AdminLegalDocumentsController) &&
+                             !action.GetCustomAttributes<HttpGetAttribute>().Any())
+                    {
+                        Assert.Equal(2, required.Length);
+                        Assert.Contains(Permissions.LegalDocuments.View, required);
+                    }
                     else
                     {
                         Assert.Single(required);
@@ -65,7 +71,7 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(49, permissions.Count);
+        Assert.Equal(62, permissions.Count);
         Assert.Equal(22, management);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
             permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));

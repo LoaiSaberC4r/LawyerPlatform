@@ -9,6 +9,8 @@ using LawyerPlatform.Application.Abstractions.Consultations;
 using LawyerPlatform.Application.Abstractions.ContactInquiries;
 using LawyerPlatform.Application.Abstractions.Dashboards;
 using LawyerPlatform.Application.Abstractions.Lawyers;
+using LawyerPlatform.Application.Abstractions.LegalDocuments;
+using LawyerPlatform.Infrastructure.LegalDocuments;
 using LawyerPlatform.Application.Abstractions.Media;
 using LawyerPlatform.Application.Abstractions.ReferenceData;
 using LawyerPlatform.Application.Security;
@@ -100,6 +102,9 @@ public static class DependencyInjection
                                  options.MaxConcurrentExports is > 0 and <= 2,
                 "Business export limits must be within 1–10000 rows and 1–2 concurrent exports.")
             .ValidateOnStart();
+        services.AddScoped<ILegalDocumentWriteStore, LegalDocumentWriteStore>();
+        services.AddScoped<ILegalDocumentReadStore, LegalDocumentReadStore>();
+        services.AddScoped<ILegalDocumentHtmlSanitizer, LegalDocumentHtmlSanitizer>();
         services.AddScoped<IBusinessExportDataReader, BusinessExportDataReader>();
         services.AddSingleton<IBusinessExportWriter, BusinessExportWriter>();
         services.AddOptions<LawyerDocumentOptions>()

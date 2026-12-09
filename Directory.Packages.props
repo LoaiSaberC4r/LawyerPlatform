@@ -19,6 +19,8 @@
 		<PackageVersion Include="FluentValidation.DependencyInjectionExtensions"
 						Version="12.1.1" />
 
+		<PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
+
 		<PackageVersion Include="MailKit"
 						Version="4.17.0" />
 

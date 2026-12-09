@@ -5,6 +5,8 @@ using LawyerPlatform.Domain.Administration;
 using LawyerPlatform.Domain.Clients;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.Lawyers;
+using LawyerPlatform.Domain.LegalDocuments;
+using Microsoft.Data.SqlClient;
 using LawyerPlatform.Domain.ReferenceData;
 using LawyerPlatform.Domain.Resources;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +22,12 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
         if (exception is DbUpdateConcurrencyException)
         {
             var concurrencyException = (DbUpdateConcurrencyException)exception;
+            if (concurrencyException.Entries.Any(entry => entry.Entity is LegalDocument or LegalDocumentVersion))
+            {
+                error = LegalDocumentErrors.ConcurrencyConflict;
+                return true;
+            }
+
             error = concurrencyException.Entries.Any(entry => entry.Entity is PasswordResetChallenge)
                 ? PasswordResetErrors.ConcurrencyConflict
                 : concurrencyException.Entries.Any(entry => entry.Entity is AdministratorProfile or AdministrativeRole)
@@ -48,6 +56,20 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
         {
             error = null!;
             return false;
+        }
+
+        if (exception.InnerException is SqlException { Number: 2601 or 2627 } sql)
+        {
+            if (sql.Message.Contains($"'{LawyerPlatformDatabaseObjectNames.LegalDocumentActiveDraftIndex}'", StringComparison.Ordinal))
+            {
+                error = LegalDocumentErrors.DraftAlreadyExists;
+                return true;
+            }
+            if (sql.Message.Contains($"'{LawyerPlatformDatabaseObjectNames.LegalDocumentVersionNumberIndex}'", StringComparison.Ordinal))
+            {
+                error = LegalDocumentErrors.ConcurrencyConflict;
+                return true;
+            }
         }
 
         var providerMessage = GetProviderMessages(exception);

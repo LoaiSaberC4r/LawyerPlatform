@@ -17,6 +17,7 @@ public static class PermissionCatalog
         new(nameof(Permissions.Cities), "المدن", "Cities"),
         new(nameof(Permissions.Areas), "المناطق", "Areas"),
         new(nameof(Permissions.LegalSpecializations), "التخصصات القانونية", "Legal specializations"),
+        new(nameof(Permissions.LegalDocuments), "المستندات القانونية", "Legal documents"),
         new(nameof(Permissions.ContactInquiries), "استفسارات التواصل", "Contact inquiries"),
     });
 
@@ -65,6 +66,13 @@ public static class PermissionCatalog
         Define(Permissions.LegalSpecializations.Update, nameof(Permissions.LegalSpecializations), "تعديل التخصصات القانونية", "Update legal specializations", 3),
         Define(Permissions.LegalSpecializations.Activate, nameof(Permissions.LegalSpecializations), "تفعيل التخصصات القانونية", "Activate legal specializations", 4),
         Define(Permissions.LegalSpecializations.Deactivate, nameof(Permissions.LegalSpecializations), "إلغاء تفعيل التخصصات القانونية", "Deactivate legal specializations", 5),
+
+        Define(Permissions.LegalDocuments.View, nameof(Permissions.LegalDocuments), "عرض المستندات القانونية", "View legal documents", 1),
+        Define(Permissions.LegalDocuments.Create, nameof(Permissions.LegalDocuments), "إنشاء إصدارات المستندات القانونية", "Create legal document versions", 2),
+        Define(Permissions.LegalDocuments.Update, nameof(Permissions.LegalDocuments), "تعديل مسودات المستندات القانونية", "Update legal document drafts", 3),
+        Define(Permissions.LegalDocuments.Publish, nameof(Permissions.LegalDocuments), "نشر المستندات القانونية", "Publish legal documents", 4),
+        Define(Permissions.LegalDocuments.Deactivate, nameof(Permissions.LegalDocuments), "إيقاف المستندات القانونية", "Deactivate legal documents", 5),
+        Define(Permissions.LegalDocuments.DeleteDraft, nameof(Permissions.LegalDocuments), "حذف مسودات المستندات القانونية", "Delete legal document drafts", 6),
 
         Define(Permissions.ContactInquiries.View, nameof(Permissions.ContactInquiries), "عرض استفسارات التواصل", "View contact inquiries", 1),
     });

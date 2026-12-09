@@ -28,10 +28,19 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
         var localizedErrors = errors.Count == 0
             ? [Error.Unknown(ErrorCodes.Common.Unknown, ErrorMessage.UnknownErrorOccurred)]
             : errors.Select(LocalizeSharedError).ToArray();
+        if (IsLegalDocumentRequest(httpContext))
+        {
+            const string prefix = "Validation.";
+            localizedErrors = localizedErrors.Select(error =>
+                error.Code.StartsWith(prefix + "LegalDocument.", StringComparison.Ordinal)
+                    ? error with { Code = error.Code[prefix.Length..] } : error).ToArray();
+        }
+
         var primary = SelectPrimaryError(localizedErrors);
         var (status, typeUri, title) = Map(primary);
         if (primary.Type == ErrorType.Validation &&
-            httpContext.GetEndpoint()?.Metadata.GetMetadata<BusinessExportEndpointAttribute>() is not null)
+            (httpContext.GetEndpoint()?.Metadata.GetMetadata<BusinessExportEndpointAttribute>() is not null ||
+             IsLegalDocumentRequest(httpContext)))
         {
             status = HttpStatusCode.BadRequest;
         }
@@ -69,7 +78,7 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = "about:blank#unknown",
             Title = ErrorMessage.UnexpectedErrorTitle,
             Status = StatusCodes.Status500InternalServerError,
-            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext)
+            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) && !IsLegalDocumentRequest(httpContext)
                 ? Truncate(exception.ToString())
                 : ErrorMessage.UnexpectedErrorOccurred,
             Instance = httpContext.Request.Path
@@ -86,6 +95,9 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
 
         return problem;
     }
+
+    private static bool IsLegalDocumentRequest(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<LegalDocumentsEndpointAttribute>() is not null;
 
     private static Error LocalizeSharedError(Error error)
     {

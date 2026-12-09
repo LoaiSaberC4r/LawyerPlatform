@@ -229,4 +229,23 @@ public static class ErrorMessage
     public static string BusinessExportInvalidLocationHierarchy => GetString(nameof(BusinessExportInvalidLocationHierarchy));
     public static string BusinessExportInvalidReference => GetString(nameof(BusinessExportInvalidReference));
     public static string BusinessExportRecordLimit => GetString(nameof(BusinessExportRecordLimit));
+    public static string LegalDocumentNotFound => GetString(nameof(LegalDocumentNotFound));
+    public static string LegalDocumentVersionNotFound => GetString(nameof(LegalDocumentVersionNotFound));
+    public static string LegalDocumentNotPublished => GetString(nameof(LegalDocumentNotPublished));
+    public static string LegalDocumentInvalidType => GetString(nameof(LegalDocumentInvalidType));
+    public static string LegalDocumentInvalidStatus => GetString(nameof(LegalDocumentInvalidStatus));
+    public static string LegalDocumentDraftAlreadyExists => GetString(nameof(LegalDocumentDraftAlreadyExists));
+    public static string LegalDocumentInvalidSourceVersion => GetString(nameof(LegalDocumentInvalidSourceVersion));
+    public static string LegalDocumentEditNotAllowed => GetString(nameof(LegalDocumentEditNotAllowed));
+    public static string LegalDocumentDeleteNotAllowed => GetString(nameof(LegalDocumentDeleteNotAllowed));
+    public static string LegalDocumentPublishNotAllowed => GetString(nameof(LegalDocumentPublishNotAllowed));
+    public static string LegalDocumentDeactivationNotAllowed => GetString(nameof(LegalDocumentDeactivationNotAllowed));
+    public static string LegalDocumentIncompleteContent => GetString(nameof(LegalDocumentIncompleteContent));
+    public static string LegalDocumentChangeSummaryRequired => GetString(nameof(LegalDocumentChangeSummaryRequired));
+    public static string LegalDocumentDeactivationReasonRequired => GetString(nameof(LegalDocumentDeactivationReasonRequired));
+    public static string LegalDocumentInvalidRowVersion => GetString(nameof(LegalDocumentInvalidRowVersion));
+    public static string LegalDocumentConcurrencyConflict => GetString(nameof(LegalDocumentConcurrencyConflict));
+    public static string LegalDocumentInvalidHtmlContent => GetString(nameof(LegalDocumentInvalidHtmlContent));
+    public static string LegalDocumentContentTooLarge => GetString(nameof(LegalDocumentContentTooLarge));
+    public static string LegalDocumentVersionLimitReached => GetString(nameof(LegalDocumentVersionLimitReached));
 }

@@ -74,7 +74,12 @@ builder.Services.AddBuildingBlockSwagger(options =>
     options.ApiTitle = "LawyerPlatform API";
 });
 
-builder.Services.AddSwaggerGen(options => options.OperationFilter<AdministrationOperationFilter>());
+builder.Services.AddSwaggerGen(options =>
+{
+    options.OperationFilter<AdministrationOperationFilter>();
+    options.OperationFilter<LegalDocumentsOperationFilter>();
+    options.SchemaFilter<LegalDocumentsSchemaFilter>();
+});
 
 builder.Services.AddBuildingBlockLocalization(builder.Configuration);
 builder.Services.AddBuildingBlockProblemDetails();
@@ -380,6 +385,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseMiddleware<LegalDocumentsResponseMiddleware>();
 
 app.UseCors(CorsPolicyNames.Default);
 
