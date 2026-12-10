@@ -36,6 +36,11 @@
 		<PackageVersion Include="Microsoft.AspNetCore.TestHost"
 						Version="10.0.10" />
 
+		<!-- Multiple LawyerPlatform dependency paths resolve an affected lower version. -->
+		<PackageVersion Include="Microsoft.Bcl.Cryptography"
+						Version="10.0.16"
+						Condition="$(MSBuildProjectName.StartsWith('LawyerPlatform.'))" />
+
 		<PackageVersion Include="Microsoft.Data.SqlClient"
 						Version="7.0.2" />
 

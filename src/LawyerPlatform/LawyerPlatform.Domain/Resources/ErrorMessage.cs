@@ -222,7 +222,6 @@ public static class ErrorMessage
     public static string BusinessExportAuditFailed => GetString(nameof(BusinessExportAuditFailed));
     public static string BusinessExportBusy => GetString(nameof(BusinessExportBusy));
     public static string BusinessExportGenerationFailed => GetString(nameof(BusinessExportGenerationFailed));
-    public static string BusinessExportHttpsRequired => GetString(nameof(BusinessExportHttpsRequired));
     public static string BusinessExportInvalidDateRange => GetString(nameof(BusinessExportInvalidDateRange));
     public static string BusinessExportInvalidFilter => GetString(nameof(BusinessExportInvalidFilter));
     public static string BusinessExportInvalidFormat => GetString(nameof(BusinessExportInvalidFormat));

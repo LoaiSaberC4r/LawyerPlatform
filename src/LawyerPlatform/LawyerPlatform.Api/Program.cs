@@ -394,11 +394,6 @@ app.UseMiddleware<LegalDocumentsResponseMiddleware>();
 
 app.UseCors(CorsPolicyNames.Default);
 
-app.UseWhen(context => BusinessExportPrivacyMiddleware.IsExport(context) &&
-    !app.Environment.IsDevelopment() && !context.Request.IsHttps, export =>
-    export.Run(context => Result.Fail(Error.Validation("BusinessExport.HttpsRequired", ErrorMessage.BusinessExportHttpsRequired))
-        .ToIResult(context).ExecuteAsync(context)));
-
 app.UseAuthentication();
 
 app.UseRateLimiter();

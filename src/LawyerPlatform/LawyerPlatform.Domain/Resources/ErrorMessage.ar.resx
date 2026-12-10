@@ -237,7 +237,6 @@
   <data name="BusinessExportAuditFailed" xml:space="preserve"><value>تعذر تسجيل عملية التصدير.</value></data>
   <data name="BusinessExportBusy" xml:space="preserve"><value>خدمة التصدير مشغولة. حاول مجددًا بعد قليل.</value></data>
   <data name="BusinessExportGenerationFailed" xml:space="preserve"><value>تعذر إنشاء ملف التصدير.</value></data>
-  <data name="BusinessExportHttpsRequired" xml:space="preserve"><value>يتطلب تصدير البيانات اتصال HTTPS.</value></data>
   <data name="BusinessExportInvalidDateRange" xml:space="preserve"><value>يجب أن يكون تاريخ البداية في تاريخ النهاية أو قبله.</value></data>
   <data name="BusinessExportInvalidFilter" xml:space="preserve"><value>واحد أو أكثر من فلاتر التصدير غير صالح.</value></data>
   <data name="BusinessExportInvalidFormat" xml:space="preserve"><value>اختر xlsx أو csv.</value></data>

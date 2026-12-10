@@ -1,13 +1,18 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using ClosedXML.Excel;
 using LawyerPlatform.Application.Abstractions.Authentication;
 using LawyerPlatform.Application.Features.BusinessExports;
 using LawyerPlatform.Application.Security;
 using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Administration;
+using LawyerPlatform.Domain.Clients;
+using LawyerPlatform.Domain.Consultations;
+using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Infrastructure;
 using LawyerPlatform.Infrastructure.Persistence;
 using MediatR;
@@ -16,9 +21,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
 
 namespace LawyerPlatform.IntegrationTests;
 
@@ -33,23 +42,156 @@ public sealed class BusinessExportApiTests(LawyerPlatformSqlServerFixture fixtur
     private static readonly string[] Formats = ["csv", "xlsx"];
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task ProductionRejectsPlainHttpWithoutRedirectingToAnUnfilteredExport()
+    [Theory]
+    [InlineData("http", "Development", "xlsx", "ar")]
+    [InlineData("http", "Development", "csv", "en")]
+    [InlineData("http", "Production", "xlsx", "ar")]
+    [InlineData("http", "Production", "csv", "en")]
+    [InlineData("https", "Development", "xlsx", "en")]
+    [InlineData("https", "Development", "csv", "ar")]
+    [InlineData("https", "Production", "xlsx", "en")]
+    [InlineData("https", "Production", "csv", "ar")]
+    public async Task DownloadsPreserveFiltersPrivacyAndAuthorizationAcrossSchemes(
+        string scheme, string environment, string format, string language)
     {
+        var logs = new RequestLogSink();
+        using var logger = new LoggerConfiguration().WriteTo.Sink(logs).CreateLogger();
         await using var custom = Factory();
-        await using var factory = custom.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        await using var factory = custom.WithWebHostBuilder(builder => builder
+            .UseEnvironment(environment)
+            .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Logging:Requests:IncludeQueryString"] = "true" }))
+            .ConfigureTestServices(services => services.Configure<Serilog.AspNetCore.RequestLoggingOptions>(
+                options => options.Logger = logger)));
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
-            BaseAddress = new Uri("http://localhost"),
+            BaseAddress = new Uri($"{scheme}://localhost"),
             AllowAutoRedirect = false
         });
-        using var response = await client.GetAsync(Base + "clients/export?searchText=synthetic.example%40test", Ct);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Null(response.Headers.Location);
-        Assert.True(response.Headers.CacheControl is { NoStore: true, Private: true });
-        var problem = await response.Content.ReadAsStringAsync(Ct);
-        Assert.Contains("BusinessExport.HttpsRequired", problem, StringComparison.Ordinal);
-        Assert.DoesNotContain("synthetic.example", problem, StringComparison.Ordinal);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+        await factory.Services.SynchronizePermissionCatalogAsync(Ct);
+        var actors = await SeedActors(factory.Services);
+
+        await using var db = fixture.CreateContext();
+        var rows = await SeedTransportRowsAsync(db);
+        var excel = format == "xlsx";
+        var sizeHeader = excel ? "X-Excel-Size" : "X-Csv-Size";
+        var fileHeader = excel ? "X-Excel-File-Name" : "X-Csv-File-Name";
+        var reports = new[]
+        {
+            (Endpoint: Endpoints[0], Permission: Export[0], File: "Lawyers", Filter: "searchText",
+                FirstColumn: language == "ar" ? "الاسم بالكامل" : "Full Name", FirstValue: rows.LawyerName),
+            (Endpoint: Endpoints[1], Permission: Export[1], File: "Clients", Filter: "searchText",
+                FirstColumn: language == "ar" ? "الاسم بالكامل" : "Full Name", FirstValue: rows.ClientName),
+            (Endpoint: Endpoints[2], Permission: Export[2], File: "Consultation_Requests", Filter: "requesterSearchText",
+                FirstColumn: language == "ar" ? "الرقم المرجعي للطلب" : "Reference Number", FirstValue: rows.Reference)
+        };
+
+        foreach (var report in reports)
+        {
+            var endpoint = $"{report.Endpoint}?format={format}&{report.Filter}={Uri.EscapeDataString(rows.Email)}";
+            if (scheme == "http")
+            {
+                await Expect(client, null, endpoint, HttpStatusCode.Unauthorized);
+                await Expect(client, "invalid-bearer", endpoint, HttpStatusCode.Unauthorized);
+                await Expect(client, actors.ViewOnly, endpoint, HttpStatusCode.Forbidden);
+                await Expect(client, actors.ExportOnly, endpoint, HttpStatusCode.Forbidden);
+            }
+
+            PhaseOneTestHelpers.UseToken(client, actors.Both);
+            using var response = await client.GetAsync(Base + endpoint, Ct);
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                $"{scheme} {environment} {report.Endpoint} returned {response.StatusCode}");
+            Assert.Null(response.Headers.Location);
+            Assert.True(response.Headers.CacheControl is { NoStore: true, Private: true });
+            Assert.Equal(excel ? BusinessExportFile.ExcelContentType : "text/csv", response.Content.Headers.ContentType?.MediaType);
+            var disposition = response.Content.Headers.ContentDisposition;
+            Assert.NotNull(disposition);
+            Assert.Equal("attachment", disposition.DispositionType);
+            var name = Assert.Single(response.Headers.GetValues(fileHeader));
+            Assert.Matches($@"^Avokatoo_{report.File}_[0-9]{{8}}_[0-9]{{6}}Z\.{format}$", name);
+            Assert.Equal(name, disposition.FileNameStar ?? disposition.FileName?.Trim('"'));
+            var bytes = await response.Content.ReadAsByteArrayAsync(Ct);
+            Assert.Equal(bytes.LongLength, response.Content.Headers.ContentLength);
+            Assert.Equal(bytes.LongLength.ToString(CultureInfo.InvariantCulture), Assert.Single(response.Headers.GetValues(sizeHeader)));
+            AssertReportContents(bytes, excel, report.FirstColumn, report.FirstValue);
+
+            var audit = await db.AdministrativeAuditLogs.AsNoTracking().SingleAsync(log =>
+                log.ActorUserId == actors.BothId && log.Action == report.Permission, Ct);
+            Assert.DoesNotContain(rows.Email, audit.NewValues!, StringComparison.OrdinalIgnoreCase);
+            using var auditJson = JsonDocument.Parse(audit.NewValues!);
+            Assert.Equal(1, auditJson.RootElement.GetProperty("rowCount").GetInt32());
+            Assert.Contains(auditJson.RootElement.GetProperty("appliedFilters").EnumerateArray(),
+                filter => string.Equals(report.Filter, filter.GetString(), StringComparison.OrdinalIgnoreCase));
+
+            var completed = Assert.Single(logs.Events, entry =>
+                entry.Properties.TryGetValue("RequestPath", out var path) && path.ToString().Contains(Base + report.Endpoint, StringComparison.Ordinal) &&
+                entry.Properties.TryGetValue("StatusCode", out var status) && status.ToString() == "200");
+            Assert.All(completed.Properties.Values, value =>
+                Assert.DoesNotContain(rows.Email, value.ToString(), StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(Uri.EscapeDataString(rows.Email), completed.RenderMessage(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static void AssertReportContents(byte[] bytes, bool excel, string firstColumn, string firstValue)
+    {
+        if (excel)
+        {
+            using var stream = new MemoryStream(bytes);
+            using var workbook = new XLWorkbook(stream);
+            var data = workbook.Worksheet(2);
+            Assert.Equal(firstColumn, data.Cell(3, 1).GetString());
+            Assert.Equal(firstValue, data.Cell(4, 1).GetString());
+            Assert.Equal(4, data.LastRowUsed()!.RowNumber());
+            return;
+        }
+
+        using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8);
+        Assert.StartsWith($"\"{firstColumn}\",", reader.ReadLine(), StringComparison.Ordinal);
+        Assert.StartsWith($"\"{firstValue}\",", reader.ReadLine(), StringComparison.Ordinal);
+        Assert.Null(reader.ReadLine());
+    }
+
+    private static async Task<(string Email, string LawyerName, string ClientName, string Reference)> SeedTransportRowsAsync(
+        LawyerPlatformDbContext db)
+    {
+        var suffix = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..10];
+        var now = DateTime.UtcNow;
+        var email = $"transport+{suffix}@example.test";
+        var lawyerName = "Matched lawyer " + suffix;
+        var clientName = "Matched client " + suffix;
+        var reference = "HTTP-" + suffix;
+        string Phone() => "011" + Random.Shared.Next(10_000_000, 100_000_000).ToString(CultureInfo.InvariantCulture);
+
+        var lawyer = LawyerProfile.Create(UserAccount.CreateLawyer("transport.lawyer." + suffix,
+            "TRANSPORT.LAWYER." + suffix.ToUpperInvariant(), "lawyer." + email, ("lawyer." + email).ToUpperInvariant(),
+            Phone(), "test-hash", now).Value, lawyerName).Value;
+        var client = ClientProfile.Create(UserAccount.CreateClient("transport.client." + suffix,
+            "TRANSPORT.CLIENT." + suffix.ToUpperInvariant(), "client." + email, ("client." + email).ToUpperInvariant(),
+            Phone(), "test-hash", now).Value, clientName).Value;
+        var otherLawyer = LawyerProfile.Create(UserAccount.CreateLawyer("other.lawyer." + suffix,
+            "OTHER.LAWYER." + suffix.ToUpperInvariant(), $"lawyer.other.{suffix}@example.test",
+            $"LAWYER.OTHER.{suffix.ToUpperInvariant()}@EXAMPLE.TEST", Phone(), "test-hash", now).Value, "Other lawyer " + suffix).Value;
+        var otherClient = ClientProfile.Create(UserAccount.CreateClient("other.client." + suffix,
+            "OTHER.CLIENT." + suffix.ToUpperInvariant(), $"client.other.{suffix}@example.test",
+            $"CLIENT.OTHER.{suffix.ToUpperInvariant()}@EXAMPLE.TEST", Phone(), "test-hash", now).Value, "Other client " + suffix).Value;
+        db.AddRange(lawyer, otherLawyer, client, otherClient);
+        db.ConsultationRequests.AddRange(
+            ConsultationRequest.CreateForGuest(reference, "Matched guest", Phone(), email,
+                lawyer.Id, ConsultationType.Onsite, null, "Export transport fixture", null, now).Value,
+            ConsultationRequest.CreateForGuest("OTHER-" + suffix, "Other guest", Phone(), $"guest.other.{suffix}@example.test",
+                otherLawyer.Id, ConsultationType.Onsite, null, "Export transport control", null, now).Value);
+        await db.SaveChangesAsync(Ct);
+        return (email, lawyerName, clientName, reference);
+    }
+
+    private sealed class RequestLogSink : ILogEventSink
+    {
+        private readonly ConcurrentQueue<LogEvent> _events = new();
+
+        public IReadOnlyCollection<LogEvent> Events => _events;
+
+        public void Emit(LogEvent logEvent) => _events.Enqueue(logEvent);
     }
 
     [Fact]

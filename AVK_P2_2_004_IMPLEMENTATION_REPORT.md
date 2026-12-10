@@ -1,5 +1,83 @@
 # AVK-P2.2-004 Digital Agreement Acceptance Implementation Report
 
+## PR #25 review follow-up
+
+The reviewed head was `714f153210e97c372e67f7c2eaecae2af11c1978` on the existing [PR #25](https://github.com/LoaiSaberC4r/LawyerPlatform/pull/25). The sections below this follow-up retain the original implementation evidence.
+
+### NuGet dependency
+
+`dotnet nuget why` traced the affected `Microsoft.Bcl.Cryptography` 10.0.2 through MediatR 14.2.0 and JWT Bearer 10.0.10 via IdentityModel Tokens 8.19.2. The graph also reaches the package through SqlClient 7.0.2. Updating a single direct dependency would leave other paths eligible to resolve the affected package. The existing central transitive pinning policy now selects 10.0.16 for the LawyerPlatform projects. Microsoft lists 10.0.0 through 10.0.15 as affected and 10.0.16 as the first patched 10.0.x release. [Microsoft advisory](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) · [NuGet package](https://www.nuget.org/packages/Microsoft.Bcl.Cryptography/10.0.16)
+
+The before/after restore graph comparison showed the following four changes. BuildingBlock's standalone projects still resolve their existing graph, where the SqlClient path uses 9.0.13. The other resolved package versions match the reviewed head.
+
+| Project | Package | Previous | Patched |
+|---|---|---:|---:|
+| LawyerPlatform.Infrastructure | Microsoft.Bcl.Cryptography | 10.0.2 | 10.0.16 |
+| LawyerPlatform.Api | Microsoft.Bcl.Cryptography | 10.0.2 | 10.0.16 |
+| LawyerPlatform.UnitTests | Microsoft.Bcl.Cryptography | 10.0.2 | 10.0.16 |
+| LawyerPlatform.IntegrationTests | Microsoft.Bcl.Cryptography | 10.0.2 | 10.0.16 |
+
+### Agreement enforcement verification
+
+The original integration suite exercised one representative protected write and checked the remaining endpoints structurally. The new SQL Server scenario sends valid requests to all eleven endpoints. Each endpoint returns 503 before the required publications and 403 before acceptance. Both accounts then accept all current agreements and retain their JWTs across a Privacy Policy replacement. The same eleven calls return 403 with the old JWTs. Every refusal checks the exact ProblemDetails code, a snapshot of affected SQL Server rows and rowversions including consultation history, evidence and outbox, and the media file inventory and hashes.
+
+After both accounts accept only the replacement version, every authorized route returns its expected success status and rejects a wrong-role session. The test also exercises stale rowversion and consultation ownership checks after acceptance. Login, password recovery and password change, public lawyer search and profile, public legal documents, personal status and history, Client and Lawyer reads, guest tracking and administrative reads are covered during incomplete compliance. The original architecture tests and SQL Server publication-race coverage remain part of verification.
+
+### Business Export transport
+
+The API previously branched by scheme and environment after parsing and redacting the export URL. The follow-up removes the module-specific rejection and both localized messages. The three export endpoints now accept HTTP and HTTPS with the same authenticated and authorized pipeline in Development and Production. The application retains the existing export exclusion from application HTTPS redirects so redacted URLs cannot lose filter values. Export privacy, localization, effective role checks, limits, auditing and file response contracts are used for both schemes.
+
+The eight transport cases exercise all three exports, for 24 authenticated downloads. The cases verify localized headers and filtered rows inside each XLSX or CSV, content type and filename, file size headers, cache controls and audit metadata. They capture actual request completion logs and check that the sensitive query marker is absent. HTTP cases also exercise missing and invalid tokens and accounts holding just one of the required grants.
+
+Production release should verify the patched .NET 10 runtime or IIS Hosting Bundle as well as restored packages. Set the production transport policy at the hosting layer and verify proxy, IIS, access-log and APM handling of export URLs. The test matrix exercises the application pipeline through TestServer and SQL Server.
+
+### Review verification commands
+
+```powershell
+dotnet nuget why LawyerPlatform.sln Microsoft.Bcl.Cryptography
+dotnet list LawyerPlatform.sln package --include-transitive --no-restore --format json
+dotnet restore LawyerPlatform.sln
+dotnet build LawyerPlatform.sln -c Release --no-restore
+dotnet test LawyerPlatform.sln -c Release --no-build --logger 'trx;LogFileName=avk-pr25-final.trx'
+dotnet list LawyerPlatform.sln package --vulnerable --include-transitive --no-restore
+dotnet test tests/LawyerPlatform.UnitTests/LawyerPlatform.UnitTests.csproj -c Release --no-build --filter 'FullyQualifiedName~LegalAgreementAcceptanceTests' --logger 'trx;LogFileName=avk-pr25-domain.trx'
+dotnet test tests/LawyerPlatform.IntegrationTests/LawyerPlatform.IntegrationTests.csproj -c Release --no-build --filter 'FullyQualifiedName~BusinessExportApiTests|FullyQualifiedName~BusinessExportSqlServerTests|FullyQualifiedName~LegalAgreementAcceptanceApiTests|FullyQualifiedName~LegalAgreementAcceptanceSqlServerTests|FullyQualifiedName~LegalAgreementProtectedWritesSqlServerTests|FullyQualifiedName~AdministrativeArchitectureTests|FullyQualifiedName~AdministrativeAccessSqlServerTests|FullyQualifiedName~LegalDocumentsAuthorizationTests' --logger 'trx;LogFileName=avk-pr25-final-focused.trx'
+dotnet ef migrations has-pending-model-changes --project src/LawyerPlatform/LawyerPlatform.Infrastructure --startup-project src/LawyerPlatform/LawyerPlatform.Api --configuration Release --no-build
+git diff --check
+git diff --exit-code 714f153210e97c372e67f7c2eaecae2af11c1978 HEAD -- src/BuildingBlock ':(glob)**/Migrations/**'
+```
+
+The EF model check used a design-only local connection string. Integration data and test mail were isolated in the existing disposable database and test sender fixtures. The package audit found zero advisories in the restored solution. Restore and the Release build ran with the repository's normal security-warning configuration. EF detected no pending model changes.
+
+### Review results
+
+Normal restore succeeded. The Release build completed with zero warnings and zero errors on .NET SDK 10.0.302. The full suite passed 891 of 898 tests with zero skips. A comparison of the TRX files at the reviewed head and the follow-up found the same seven failures by exact name, with no new or newly skipped failures. The focused integration run passed all 29 export, agreement and administrative tests. The focused domain run passed all four acceptance factory cases.
+
+| Suite | Reviewed head | Review follow-up |
+|---|---:|---:|
+| BuildingBlock | 317 / 323 | 317 / 323 |
+| LawyerPlatform unit tests | 402 / 403 | 402 / 403 |
+| LawyerPlatform integration tests | 164 / 164 | 172 / 172 |
+
+The unresolved failures are the five `Shipped_baseline_covers_exported_types_and_members` cases that look outside the repository's BuildingBlock project paths, `Global_json_pins_a_stable_dotnet10_feature_band_to_patch_roll_forward` and `ApprovedProfile_AllowsPublicEditsButProtectsIdentityFields`. The original verification section below gives the fully qualified test names. The local test run used Docker SQL Server 2022, and the production hosting check remains part of release verification.
+
+### Review changes by file
+
+| File | Change |
+|---|---|
+| `Directory.Packages.props` | Pins the patched cryptography dependency for LawyerPlatform through central package management. |
+| `src/LawyerPlatform/LawyerPlatform.Api/Program.cs` | Removes the scheme-based export rejection. |
+| `src/LawyerPlatform/LawyerPlatform.Api/OpenApi/AdministrationOperationFilter.cs` | Describes HTTP and HTTPS support for export downloads. |
+| `src/LawyerPlatform/LawyerPlatform.Domain/Resources/ErrorMessage.cs` | Removes the obsolete export resource accessor. |
+| `src/LawyerPlatform/LawyerPlatform.Domain/Resources/ErrorMessage.resx` | Removes its English resource entry. |
+| `src/LawyerPlatform/LawyerPlatform.Domain/Resources/ErrorMessage.ar.resx` | Removes its Arabic resource entry. |
+| `tests/LawyerPlatform.IntegrationTests/BusinessExportApiTests.cs` | Replaces the HTTP rejection test with the export matrix and privacy checks. |
+| `tests/LawyerPlatform.IntegrationTests/LegalAgreementProtectedWritesSqlServerTests.cs` | Covers the agreement gate and existing business behavior for every protected write. |
+| `AVK_P2_1_002_API_GUIDE.md` | Documents both schemes and the active error contract. |
+| `AVK_P2_1_002_IMPLEMENTATION_REPORT.md` | Records the subsequent owner decision in the export history. |
+| `LAWYER_PLATFORM_SOURCE_OF_TRUTH.md` | Records the approved transport policy. |
+| `AVK_P2_2_004_IMPLEMENTATION_REPORT.md` | Records the review changes and verification evidence. |
+
 ## Source and scope
 
 The implementation branch is `codex/avk-p2.2-004-digital-agreement-acceptance`. Implementation commit `734da2b071a4c2231131e3f6a911af29d06d53c0` includes the API guide and Source of Truth update. This report is its documentation follow-up. Local and fetched `master` matched the reviewed merge of PR #24, `d4c2cee006b6d21d3e76531a081b001688fb7177`. The handover roadmap is absent from the checkout. The supplied final implementation specification and checked-in Source of Truth govern this feature.
@@ -22,7 +100,7 @@ The [API guide](AVK_P2_2_004_API_GUIDE.md) lists all six new routes, three exten
 
 SQL Server 2022 tests exercise fresh migration and upgrade from `20261209164234_AddLegalDocumentsManagement` with existing accounts, profiles, consultations, current publications, outbox rows and RBAC data. The upgrade test asserts zero synthetic evidence and rejects invalid evidence rows, duplicates and a cascading request deletion.
 
-## Verification
+## Original implementation verification
 
 The baseline run used .NET SDK 10.0.302. It passed 871 of 878 tests. These seven failures predate this feature and were reproduced by name.
 

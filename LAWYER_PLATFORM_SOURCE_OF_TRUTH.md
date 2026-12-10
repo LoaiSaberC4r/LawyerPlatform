@@ -65,6 +65,7 @@
 
 - AVK-P2.1-002 covers independent Lawyers, Clients, and Consultation Requests reports. The fixed schemas have 30, 17, and 26 columns respectively. The three reports support English and Arabic, XLSX and CSV, and 46 optional filter dimensions across the routes.
 - Each report requires both its existing View permission and its dedicated Export permission. SuperAdmin uses the existing catalog bypass. Existing Admin role assignments require an explicit export grant.
+- The export API supports HTTP and HTTPS in all environments. The request scheme does not select a different export pipeline. Production transport encryption is managed by the hosting layer. Parsed filters reach model binding while downstream request logging and telemetry receive a redacted URL.
 - Exports run in the request, with a configurable row limit and bounded generation concurrency. The server persists an administrative audit entry before releasing an authorized file. Historical consultation requests preserve Client or Guest source and omit inaccessible deleted profile details.
 - The backend implementation is on the AVK-P2.1-002 working branch. The implementation report records verification and deployment prerequisites. See [API guide](AVK_P2_1_002_API_GUIDE.md) and [implementation report](AVK_P2_1_002_IMPLEMENTATION_REPORT.md).
 
