@@ -60,6 +60,12 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
 
         if (exception.InnerException is SqlException { Number: 2601 or 2627 } sql)
         {
+            if (sql.Message.Contains($"'{LawyerPlatformDatabaseObjectNames.LawyerDocumentVerificationHistoryDocumentIndex}'", StringComparison.Ordinal))
+            {
+                error = LawyerErrors.ConcurrencyConflict;
+                return true;
+            }
+
             if (sql.Message.Contains($"'{LawyerPlatformDatabaseObjectNames.AgreementUserVersionIndex}'", StringComparison.Ordinal) ||
                 sql.Message.Contains($"'{LawyerPlatformDatabaseObjectNames.AgreementGuestVersionIndex}'", StringComparison.Ordinal))
             {

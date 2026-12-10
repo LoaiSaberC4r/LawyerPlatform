@@ -110,6 +110,14 @@
   <data name="RequiredDocumentCannotBeRemoved" xml:space="preserve"><value>The required document cannot be removed from an approved profile.</value></data>
   <data name="DocumentRequirementsNotConfigured" xml:space="preserve"><value>Lawyer document requirements are not configured.</value></data>
   <data name="ProfileImageNotFound" xml:space="preserve"><value>Profile image was not found.</value></data>
+  <data name="LawyerDocumentReviewNotAllowed" xml:space="preserve"><value>The lawyer profile is not eligible for document review.</value></data>
+  <data name="LawyerDocumentAlreadyReviewed" xml:space="preserve"><value>A final review decision already exists for this document.</value></data>
+  <data name="LawyerDocumentInvalidVerificationStatus" xml:space="preserve"><value>The requested document verification transition is invalid.</value></data>
+  <data name="LawyerDocumentRejectionReasonRequired" xml:space="preserve"><value>Enter a reason for rejecting the document.</value></data>
+  <data name="LawyerDocumentRejectionReasonTooLong" xml:space="preserve"><value>The document rejection reason must be at most 1000 characters.</value></data>
+  <data name="LawyerDocumentFileUnavailable" xml:space="preserve"><value>The stored document is unavailable for verification.</value></data>
+  <data name="LawyerDocumentVerifiedReplacementRequired" xml:space="preserve"><value>Keep an available trusted replacement of the same type before removing this document.</value></data>
+  <data name="LawyerDocumentsNotFullyVerified" xml:space="preserve"><value>All active documents must be verified and available before approval.</value></data>
   <data name="LawyerConcurrencyConflict" xml:space="preserve"><value>The lawyer record was changed by another request.</value></data>
   <data name="ConsultationPriceInvalid" xml:space="preserve"><value>Online consultation price must be greater than zero, within the supported maximum, and contain at most two decimal places.</value></data>
   <data name="AvailabilityInvalid" xml:space="preserve"><value>Availability must contain at most one valid working period per day and start before end.</value></data>

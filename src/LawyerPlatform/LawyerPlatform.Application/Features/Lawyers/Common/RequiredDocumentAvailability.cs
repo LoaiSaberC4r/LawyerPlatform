@@ -15,12 +15,14 @@ internal static class RequiredDocumentAvailability
         var availableDocumentTypes = new List<string>();
         foreach (var requiredDocumentType in documentPolicy.RequiredDocumentTypes)
         {
-            var document = documents.FirstOrDefault(item =>
-                string.Equals(item.DocumentType, requiredDocumentType, StringComparison.OrdinalIgnoreCase));
-            if (document is not null &&
-                await storedFileAvailability.ExistsAsync(document.StorageKey, cancellationToken))
+            foreach (var document in documents.Where(item =>
+                         string.Equals(item.DocumentType, requiredDocumentType, StringComparison.OrdinalIgnoreCase)))
             {
-                availableDocumentTypes.Add(document.DocumentType);
+                if (await storedFileAvailability.ExistsAsync(document.StorageKey, cancellationToken))
+                {
+                    availableDocumentTypes.Add(document.DocumentType);
+                    break;
+                }
             }
         }
 

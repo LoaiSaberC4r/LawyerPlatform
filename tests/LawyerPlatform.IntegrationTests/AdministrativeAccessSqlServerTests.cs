@@ -193,6 +193,24 @@ public sealed class AdministrativeAccessSqlServerTests(LawyerPlatformSqlServerFi
         await ExpectAsync(admin, HttpMethod.Post, AdminPath + "/administrators", accountRequest, HttpStatusCode.Forbidden);
         await ExpectAsync(admin, HttpMethod.Get, AdminPath + "/audit-logs", null, HttpStatusCode.Forbidden);
         await ExpectAsync(admin, HttpMethod.Get, AdminPath + "/roles", null, HttpStatusCode.Forbidden);
+        var lawyerPath = AdminPath + $"/lawyers/{lawyerId}";
+        var details = await GetAsync(superAdmin, lawyerPath);
+        foreach (var document in details.GetProperty("documents").EnumerateArray())
+        {
+            var reviewed = await SendAsync(superAdmin, HttpMethod.Post, $"{lawyerPath}/documents/{Id(document)}/verify",
+                new { rowVersion = Version(document) }, HttpStatusCode.OK);
+            lawyerRowVersion = reviewed.GetProperty("lawyerRowVersion").GetString()!;
+        }
+
+        var viewOnlyDetails = await GetAsync(admin, lawyerPath);
+        Assert.True(viewOnlyDetails.GetProperty("documentVerification").GetProperty("isFullyVerified").GetBoolean());
+        Assert.All(viewOnlyDetails.GetProperty("documents").EnumerateArray(), document =>
+        {
+            Assert.Equal(JsonValueKind.Null, document.GetProperty("verificationStatus").ValueKind);
+            Assert.Equal(JsonValueKind.Null, document.GetProperty("reviewedOnUtc").ValueKind);
+            Assert.Equal(JsonValueKind.Null, document.GetProperty("rejectionReason").ValueKind);
+        });
+        await ExpectAsync(admin, HttpMethod.Get, lawyerPath + "/documents/verification-history", null, HttpStatusCode.Forbidden);
         var approved = await SendAsync(admin, HttpMethod.Post, AdminPath + $"/lawyers/{lawyerId}/approve",
             new { rowVersion = lawyerRowVersion }, HttpStatusCode.OK);
         Assert.Equal("Approved", approved.GetProperty("approvalStatus").GetString());

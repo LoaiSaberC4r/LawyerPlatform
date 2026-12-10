@@ -64,8 +64,22 @@ internal sealed class AdminLawyerDecisionService(
             return Result<AdminLawyerDecisionResponse>.Fail(rowVersion.Errors);
         }
 
+        if (decision == AdminLawyerDecision.Approve)
+        {
+            if (profile.ApprovalStatus != LawyerApprovalStatus.PendingApproval)
+            {
+                return Result<AdminLawyerDecisionResponse>.Fail(LawyerErrors.InvalidApprovalStatus);
+            }
+
+            if (!profile.RowVersion.AsSpan().SequenceEqual(rowVersion.Value))
+            {
+                return Result<AdminLawyerDecisionResponse>.Fail(LawyerErrors.ConcurrencyConflict);
+            }
+        }
+
         var requiresCompletion = decision is AdminLawyerDecision.Approve or AdminLawyerDecision.Reactivate;
         var complete = true;
+        LawyerDocumentAvailabilitySnapshot? documentAvailability = null;
         if (requiresCompletion)
         {
             if (documentPolicy.RequiredDocumentTypes.Count == 0)
@@ -73,14 +87,21 @@ internal sealed class AdminLawyerDecisionService(
                 return Result<AdminLawyerDecisionResponse>.Fail(LawyerErrors.DocumentRequirementsNotConfigured);
             }
 
-            complete = (await completionService.CalculateAsync(profile, cancellationToken)).ProfileIsComplete;
+            if (decision == AdminLawyerDecision.Approve)
+            {
+                documentAvailability = await completionService.CheckDocumentAvailabilityAsync(profile, cancellationToken);
+            }
+
+            complete = (await completionService.CalculateAsync(
+                profile, cancellationToken, documentAvailability?.AvailableTypes)).ProfileIsComplete;
         }
 
         concurrencyTokenManager.SetOriginalRowVersion(profile, rowVersion.Value);
         var nowUtc = clock.UtcNow;
         var transition = decision switch
         {
-            AdminLawyerDecision.Approve => profile.Approve(actorId, complete, nowUtc),
+            AdminLawyerDecision.Approve => profile.Approve(
+                actorId, complete, documentPolicy.RequiredDocumentTypes, documentAvailability!.AvailableIds, nowUtc),
             AdminLawyerDecision.Reject => profile.Reject(actorId, reason ?? string.Empty, nowUtc),
             AdminLawyerDecision.RequestChanges => profile.RequestChanges(actorId, reason ?? string.Empty, nowUtc),
             AdminLawyerDecision.Suspend => profile.Suspend(actorId, reason ?? string.Empty, nowUtc),

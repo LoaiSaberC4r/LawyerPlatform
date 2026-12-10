@@ -2,8 +2,12 @@ namespace LawyerPlatform.Infrastructure.Persistence;
 
 internal static class LawyerPlatformDatabaseObjectNames
 {
+    // The BuildingBlock model uses this name for its soft-delete filter.
+    public const string SoftDeleteQueryFilter = "BuildingBlock.SoftDelete";
+
     public const string AgreementUserVersionIndex = "UX_LegalAgreementAcceptances_User_Version";
     public const string AgreementGuestVersionIndex = "UX_LegalAgreementAcceptances_GuestRequest_Version";
+    public const string LawyerDocumentVerificationHistoryDocumentIndex = "UX_LawyerDocumentVerificationHistories_DocumentId";
 
     public const string Schema = "dbo";
 

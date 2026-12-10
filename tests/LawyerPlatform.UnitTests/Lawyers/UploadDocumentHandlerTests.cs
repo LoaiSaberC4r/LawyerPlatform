@@ -33,6 +33,7 @@ public sealed class UploadDocumentHandlerTests
         var repository = new FakeWriteRepository(profile);
         var unitOfWork = new FailingUnitOfWork(repository);
         var mediaService = new RecordingMediaService();
+        var concurrency = new RecordingConcurrencyTokenManager();
         var handler = new UploadDocumentCommandHandler(
             new FakeCurrentUser(account.Id),
             unitOfWork,
@@ -40,6 +41,7 @@ public sealed class UploadDocumentHandlerTests
             mediaService,
             new FixedClock(nowUtc),
             new RecordingAggregatePersistence(),
+            concurrency,
             NullLogger<UploadDocumentCommandHandler>.Instance);
         await using var stream = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
 
@@ -51,6 +53,18 @@ public sealed class UploadDocumentHandlerTests
 
         Assert.Equal("lawyers/generated/document.pdf", mediaService.DeletedKey);
         Assert.Equal(1, unitOfWork.SaveCalls);
+        Assert.Same(profile, concurrency.ModifiedEntity);
+    }
+
+    private sealed class RecordingConcurrencyTokenManager : IConcurrencyTokenManager
+    {
+        public object? ModifiedEntity { get; private set; }
+
+        public void SetOriginalRowVersion<TEntity>(TEntity entity, byte[] rowVersion) where TEntity : class
+            => throw new NotSupportedException();
+
+        public void MarkPropertyModified<TEntity, TProperty>(TEntity entity, Expression<Func<TEntity, TProperty>> propertyExpression)
+            where TEntity : class => ModifiedEntity = entity;
     }
 
     private sealed class FakeCurrentUser(Guid userId) : ICurrentUser

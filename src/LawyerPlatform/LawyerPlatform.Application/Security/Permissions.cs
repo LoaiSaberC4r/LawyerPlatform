@@ -11,6 +11,8 @@ public static class Permissions
     {
         public const string View = "Lawyers.View";
         public const string ViewDocuments = "Lawyers.ViewDocuments";
+        public const string VerifyDocuments = "Lawyers.VerifyDocuments";
+        public const string RejectDocuments = "Lawyers.RejectDocuments";
         public const string Approve = "Lawyers.Approve";
         public const string Reject = "Lawyers.Reject";
         public const string RequestChanges = "Lawyers.RequestChanges";

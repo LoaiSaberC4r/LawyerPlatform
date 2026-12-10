@@ -171,6 +171,7 @@ public static class DependencyInjection
         services.AddSingleton<IStoredFileReader>(provider => provider.GetRequiredService<StoredFileReader>());
         services.AddSingleton<IStoredFileAvailability>(provider => provider.GetRequiredService<StoredFileReader>());
         services.AddScoped<IConcurrencyTokenManager, ConcurrencyTokenManager>();
+        services.AddScoped<ILawyerDocumentVerificationHistoryReader, LawyerDocumentVerificationHistoryReader>();
         services.AddScoped<ILawyerAggregatePersistence, LawyerAggregatePersistence>();
         services.AddScoped<IEmailNotificationOutbox, EmailNotificationOutbox>();
         services.AddSingleton<IEmailBrandingProvider, EmailBrandingProvider>();

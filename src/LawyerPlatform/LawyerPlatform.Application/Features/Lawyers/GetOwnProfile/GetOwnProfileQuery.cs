@@ -30,7 +30,8 @@ public sealed record LawyerOwnProfileResponse(
     IReadOnlyList<LawyerSpecializationResponse> Specializations,
     int DocumentCount,
     LawyerProfileCompletionResponse Completion,
-    string RowVersion);
+    string RowVersion,
+    LawyerDocumentVerificationResponse DocumentVerification);
 
 internal sealed class GetOwnProfileQueryHandler(
     ICurrentUser currentUser,
@@ -53,14 +54,13 @@ internal sealed class GetOwnProfileQueryHandler(
             return Result<LawyerOwnProfileResponse>.Fail(LawyerErrors.NotFound);
         }
 
-        var availableDocumentTypes = await RequiredDocumentAvailability.GetAvailableTypesAsync(
+        var availability = await LawyerDocumentVerificationCalculator.CheckAvailabilityAsync(
             snapshot.ActiveDocuments,
-            documentPolicy,
             storedFileAvailability,
             cancellationToken);
         return Result<LawyerOwnProfileResponse>.Ok(OwnProfileMapper.Map(
             snapshot,
-            availableDocumentTypes,
+            availability,
             documentPolicy,
             profileImagePathResolver));
     }
@@ -70,7 +70,7 @@ internal static class OwnProfileMapper
 {
     public static LawyerOwnProfileResponse Map(
         OwnProfileSnapshot snapshot,
-        IReadOnlyCollection<string> availableDocumentTypes,
+        LawyerDocumentAvailabilitySnapshot availability,
         ILawyerDocumentPolicy documentPolicy,
         IProfileImagePathResolver profileImagePathResolver)
     {
@@ -82,7 +82,7 @@ internal static class OwnProfileMapper
             snapshot.ProfessionalRegistrationNumber,
             snapshot.OfficeComplete,
             snapshot.Specializations.Any(item => item.IsActive),
-            availableDocumentTypes,
+            availability.AvailableTypes,
             snapshot.AccountStatus == AccountStatus.Active,
             documentPolicy);
         var profileImagePath = profileImagePathResolver.Resolve(snapshot.ProfileImageStorageKey);
@@ -118,7 +118,8 @@ internal static class OwnProfileMapper
             snapshot.Specializations.Select(item => new LawyerSpecializationResponse(item.Id, item.NameAr, item.NameEn)).ToArray(),
             snapshot.DocumentCount,
             completion,
-            RowVersionCodec.Encode(snapshot.RowVersion));
+            RowVersionCodec.Encode(snapshot.RowVersion),
+            availability.CalculateVerification(documentPolicy.RequiredDocumentTypes));
     }
 }
 
@@ -175,7 +176,8 @@ internal sealed class OwnProfileSpecification : Specification<LawyerProfile, Own
                 .ToArray(),
             profile.Documents.Count(document => !document.IsDeleted),
             profile.Documents.Where(document => !document.IsDeleted)
-                .Select(document => new StoredDocumentReference(document.DocumentType, document.StorageKey))
+                .Select(document => new StoredVerificationDocument(
+                    document.Id, document.DocumentType, document.StorageKey, document.VerificationStatus))
                 .ToArray(),
             profile.RowVersion));
     }
@@ -196,7 +198,7 @@ internal sealed record OwnProfileSnapshot(
     bool OfficeComplete,
     IReadOnlyList<OwnSpecializationSnapshot> Specializations,
     int DocumentCount,
-    IReadOnlyList<StoredDocumentReference> ActiveDocuments,
+    IReadOnlyList<StoredVerificationDocument> ActiveDocuments,
     byte[] RowVersion);
 
 internal sealed record OwnOfficeSnapshot(

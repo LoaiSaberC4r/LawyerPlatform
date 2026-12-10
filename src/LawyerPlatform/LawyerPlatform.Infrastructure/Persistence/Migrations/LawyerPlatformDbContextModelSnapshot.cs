@@ -782,7 +782,17 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<DateTime?>("RestoredOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ReviewedOnUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<byte[]>("RowVersion")
@@ -799,12 +809,60 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UploadedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("VerificationStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
 
                     b.HasIndex("LawyerProfileId", "DocumentType", "IsDeleted")
                         .HasDatabaseName("IX_LawyerDocuments_LawyerProfileId_DocumentType_IsDeleted");
 
-                    b.ToTable("LawyerDocuments", (string)null);
+                    b.ToTable("LawyerDocuments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LawyerDocuments_Verification", "([VerificationStatus] IN (1, 4) AND [ReviewedByUserId] IS NULL AND [ReviewedOnUtc] IS NULL AND [RejectionReason] IS NULL)\r\nOR ([VerificationStatus] = 2 AND [ReviewedByUserId] IS NOT NULL AND [ReviewedOnUtc] IS NOT NULL AND [RejectionReason] IS NULL)\r\nOR ([VerificationStatus] = 3 AND [ReviewedByUserId] IS NOT NULL AND [ReviewedOnUtc] IS NOT NULL\r\n    AND [RejectionReason] IS NOT NULL AND DATALENGTH(TRIM(NCHAR(9) + NCHAR(10) + NCHAR(11) + NCHAR(12) + NCHAR(13) + NCHAR(32) + NCHAR(133) + NCHAR(160) + NCHAR(5760) + NCHAR(8192) + NCHAR(8193) + NCHAR(8194) + NCHAR(8195) + NCHAR(8196) + NCHAR(8197) + NCHAR(8198) + NCHAR(8199) + NCHAR(8200) + NCHAR(8201) + NCHAR(8202) + NCHAR(8232) + NCHAR(8233) + NCHAR(8239) + NCHAR(8287) + NCHAR(12288) FROM [RejectionReason] COLLATE Latin1_General_100_BIN2)) > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Lawyers.LawyerDocumentVerificationHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LawyerDocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReviewedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LawyerDocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LawyerDocumentVerificationHistories_DocumentId");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.ToTable("LawyerDocumentVerificationHistories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LawyerDocumentVerificationHistories_Transition", "[PreviousStatus] IN (1, 4) AND\n(([NewStatus] = 2 AND [RejectionReason] IS NULL)\n    OR ([NewStatus] = 3 AND [RejectionReason] IS NOT NULL AND DATALENGTH(TRIM(NCHAR(9) + NCHAR(10) + NCHAR(11) + NCHAR(12) + NCHAR(13) + NCHAR(32) + NCHAR(133) + NCHAR(160) + NCHAR(5760) + NCHAR(8192) + NCHAR(8193) + NCHAR(8194) + NCHAR(8195) + NCHAR(8196) + NCHAR(8197) + NCHAR(8198) + NCHAR(8199) + NCHAR(8200) + NCHAR(8201) + NCHAR(8202) + NCHAR(8232) + NCHAR(8233) + NCHAR(8239) + NCHAR(8287) + NCHAR(12288) FROM [RejectionReason] COLLATE Latin1_General_100_BIN2)) > 0))");
+                        });
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.Lawyers.LawyerOffice", b =>
@@ -1670,7 +1728,27 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("LawyerPlatform.Domain.Accounts.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("LawyerProfile");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Lawyers.LawyerDocumentVerificationHistory", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Lawyers.LawyerDocument", null)
+                        .WithMany()
+                        .HasForeignKey("LawyerDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.Accounts.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.Lawyers.LawyerOffice", b =>

@@ -100,14 +100,13 @@ internal sealed class UpdateOwnProfileCommandHandler(
             return Result<LawyerOwnProfileResponse>.Fail(LawyerErrors.NotFound);
         }
 
-        var availableDocumentTypes = await RequiredDocumentAvailability.GetAvailableTypesAsync(
+        var availability = await LawyerDocumentVerificationCalculator.CheckAvailabilityAsync(
             snapshot.ActiveDocuments,
-            documentPolicy,
             storedFileAvailability,
             cancellationToken);
         return Result<LawyerOwnProfileResponse>.Ok(OwnProfileMapper.Map(
             snapshot,
-            availableDocumentTypes,
+            availability,
             documentPolicy,
             profileImagePathResolver));
     }

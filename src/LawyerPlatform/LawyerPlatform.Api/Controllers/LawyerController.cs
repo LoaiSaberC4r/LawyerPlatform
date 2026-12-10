@@ -3,6 +3,8 @@ using LawyerPlatform.Api.OpenApi;
 using BuildingBlock.Api;
 using BuildingBlock.Application.Abstraction.Media;
 using LawyerPlatform.Api.Contracts.Lawyers;
+using LawyerPlatform.Api.Middleware;
+using LawyerPlatform.Application.Features.Lawyers.Common;
 using LawyerPlatform.Application.Features.Lawyers.DeleteDocument;
 using LawyerPlatform.Application.Features.Lawyers.Dashboard;
 using LawyerPlatform.Application.Features.Dashboards;
@@ -37,6 +39,8 @@ public sealed class LawyerController(ISender sender) : ControllerBase
         => (await sender.Send(new GetLawyerDashboardQuery(), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpGet("profile")]
+    [PrivateLawyerDocumentResponse]
+    [ProducesResponseType<LawyerOwnProfileResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetProfile(CancellationToken cancellationToken)
         => (await sender.Send(new GetOwnProfileQuery(), cancellationToken)).ToIActionResult(cancellationToken);
 
@@ -71,6 +75,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
 
     [HttpPut("profile")]
     [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
+    [PrivateLawyerDocumentResponse]
     public async Task<IActionResult> UpdateProfile(UpdateLawyerProfileRequest request, CancellationToken cancellationToken)
         => (await sender.Send(new UpdateOwnProfileCommand(
             request.FullName,
@@ -126,11 +131,15 @@ public sealed class LawyerController(ISender sender) : ControllerBase
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpGet("documents")]
+    [PrivateLawyerDocumentResponse]
+    [ProducesResponseType<IReadOnlyList<LawyerDocumentResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetDocuments(CancellationToken cancellationToken)
         => (await sender.Send(new GetOwnDocumentsQuery(), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("documents")]
     [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
+    [PrivateLawyerDocumentResponse]
+    [ProducesResponseType<LawyerDocumentResponse>(StatusCodes.Status201Created)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadDocument(
         [FromForm] UploadLawyerDocumentRequest request,
@@ -146,6 +155,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
     }
 
     [HttpGet("documents/{documentId:guid}/content")]
+    [PrivateLawyerDocumentResponse]
     public async Task<IActionResult> GetDocumentContent(Guid documentId, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetOwnDocumentContentQuery(documentId), cancellationToken);
@@ -156,6 +166,9 @@ public sealed class LawyerController(ISender sender) : ControllerBase
 
     [HttpDelete("documents/{documentId:guid}")]
     [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
+    [PrivateLawyerDocumentResponse]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteDocument(
         Guid documentId,
         [FromHeader(Name = "If-Match")] string rowVersion,

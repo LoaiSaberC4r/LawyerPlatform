@@ -139,6 +139,14 @@ public static class ErrorMessage
     public static string RequiredDocumentCannotBeRemoved => GetString(nameof(RequiredDocumentCannotBeRemoved));
     public static string DocumentRequirementsNotConfigured => GetString(nameof(DocumentRequirementsNotConfigured));
     public static string ProfileImageNotFound => GetString(nameof(ProfileImageNotFound));
+    public static string LawyerDocumentReviewNotAllowed => GetString(nameof(LawyerDocumentReviewNotAllowed));
+    public static string LawyerDocumentAlreadyReviewed => GetString(nameof(LawyerDocumentAlreadyReviewed));
+    public static string LawyerDocumentInvalidVerificationStatus => GetString(nameof(LawyerDocumentInvalidVerificationStatus));
+    public static string LawyerDocumentRejectionReasonRequired => GetString(nameof(LawyerDocumentRejectionReasonRequired));
+    public static string LawyerDocumentRejectionReasonTooLong => GetString(nameof(LawyerDocumentRejectionReasonTooLong));
+    public static string LawyerDocumentFileUnavailable => GetString(nameof(LawyerDocumentFileUnavailable));
+    public static string LawyerDocumentVerifiedReplacementRequired => GetString(nameof(LawyerDocumentVerifiedReplacementRequired));
+    public static string LawyerDocumentsNotFullyVerified => GetString(nameof(LawyerDocumentsNotFullyVerified));
     public static string LawyerConcurrencyConflict => GetString(nameof(LawyerConcurrencyConflict));
     public static string ConsultationPriceInvalid => GetString(nameof(ConsultationPriceInvalid));
     public static string AvailabilityInvalid => GetString(nameof(AvailabilityInvalid));

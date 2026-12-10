@@ -227,6 +227,8 @@ public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicatio
 
         var identityDocument = await UploadPdfAsync(client, "IdentityVerification", "identity.pdf", cancellationToken);
         Assert.False(identityDocument.TryGetProperty("storageKey", out _));
+        Assert.Equal("PendingReview", identityDocument.GetProperty("verificationStatus").GetString());
+        Assert.Equal(JsonValueKind.Null, identityDocument.GetProperty("rejectionReason").ValueKind);
         var membershipDocument = await UploadPdfAsync(client, "ProfessionalMembership", "membership.pdf", cancellationToken);
         Assert.False(membershipDocument.TryGetProperty("storageKey", out _));
 
@@ -331,6 +333,7 @@ public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicatio
 
         var completeProfile = await GetJsonAsync(client, "/api/v1/lawyer/profile", cancellationToken);
         Assert.True(completeProfile.GetProperty("completion").GetProperty("profileIsComplete").GetBoolean());
+        Assert.Equal("PendingReview", completeProfile.GetProperty("documentVerification").GetProperty("status").GetString());
         profileRowVersion = completeProfile.GetProperty("rowVersion").GetString()!;
 
         using var submitRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/lawyer/submit-for-approval");
@@ -346,14 +349,61 @@ public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicatio
 
         var adminToken = await LoginAndChangeAdminPasswordAsync(client, cancellationToken);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var adminLawyerPath = $"/api/v1/admin/lawyers/{lawyerId}";
+        using var identityReview = await client.PostAsJsonAsync($"{adminLawyerPath}/documents/{identityDocumentId}/verify",
+            new { rowVersion = identityDocument.GetProperty("rowVersion").GetString() }, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, identityReview.StatusCode);
+        AssertPrivateCache(identityReview);
+        var verifiedIdentity = await identityReview.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        Assert.Equal("Verified", verifiedIdentity.GetProperty("verificationStatus").GetString());
+        Assert.NotEqual(pendingRowVersion, verifiedIdentity.GetProperty("lawyerRowVersion").GetString());
+
+        var rejectedDocumentId = membershipDocumentId;
+        var membershipReviewPath = $"{adminLawyerPath}/documents/{rejectedDocumentId}";
+        var membershipToken = membershipDocument.GetProperty("rowVersion").GetString();
+        File.Delete(membershipDocumentPath);
+        using var unavailableReview = await client.PostAsJsonAsync($"{membershipReviewPath}/verify",
+            new { rowVersion = membershipToken }, cancellationToken);
+        Assert.Equal(HttpStatusCode.Conflict, unavailableReview.StatusCode);
+        await AssertProblemCodeAsync(unavailableReview, "LawyerDocument.FileUnavailable", cancellationToken);
+
+        const string rejectionReason = "The membership card image is unclear.";
+        using var membershipReview = await client.PostAsJsonAsync($"{membershipReviewPath}/reject",
+            new { rowVersion = membershipToken, reason = $"  {rejectionReason}  " }, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, membershipReview.StatusCode);
+        var rejectedMembership = await membershipReview.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        Assert.Equal(rejectionReason, rejectedMembership.GetProperty("rejectionReason").GetString());
+        var latestPendingVersion = rejectedMembership.GetProperty("lawyerRowVersion").GetString();
+        await File.WriteAllBytesAsync(membershipDocumentPath, PdfBytes, cancellationToken);
+
+        using var unverifiedApprove = await client.PostAsJsonAsync($"{adminLawyerPath}/approve",
+            new { rowVersion = latestPendingVersion }, cancellationToken);
+        Assert.Equal(HttpStatusCode.Conflict, unverifiedApprove.StatusCode);
+        await AssertProblemCodeAsync(unverifiedApprove, "Lawyer.DocumentsNotFullyVerified", cancellationToken);
+        using var staleApproval = await client.PostAsJsonAsync($"{adminLawyerPath}/approve",
+            new { rowVersion = pendingRowVersion }, cancellationToken);
+        Assert.Equal(HttpStatusCode.Conflict, staleApproval.StatusCode);
+        await AssertProblemCodeAsync(staleApproval, "Lawyer.ConcurrencyConflict", cancellationToken);
+
         var requestChanges = await client.PostAsJsonAsync($"/api/v1/admin/lawyers/{lawyerId}/request-changes", new
         {
             explanation = "Please clarify the biography.",
-            rowVersion = pendingRowVersion
+            rowVersion = latestPendingVersion
         }, cancellationToken);
         Assert.Equal(HttpStatusCode.OK, requestChanges.StatusCode);
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", lawyerToken);
+        using (var repair = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/lawyer/documents/{rejectedDocumentId}"))
+        {
+            repair.Headers.TryAddWithoutValidation("If-Match", rejectedMembership.GetProperty("rowVersion").GetString());
+            using var removed = await client.SendAsync(repair, cancellationToken);
+            Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        }
+
+        membershipDocument = await UploadPdfAsync(client, "ProfessionalMembership", "membership-replacement.pdf", cancellationToken);
+        membershipDocumentId = membershipDocument.GetProperty("id").GetGuid();
+        Assert.NotEqual(rejectedDocumentId, membershipDocumentId);
+        membershipDocumentPath = ResolvePhysicalMediaPath(await GetDocumentStorageKeyAsync(membershipDocumentId, cancellationToken));
         var changedProfile = await GetJsonAsync(client, "/api/v1/lawyer/profile", cancellationToken);
         var changesRowVersion = changedProfile.GetProperty("rowVersion").GetString()!;
         var clarification = await client.PutAsJsonAsync("/api/v1/lawyer/profile", new
@@ -387,15 +437,29 @@ public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicatio
         await AssertProblemCodeAsync(invalidApprove, "Lawyer.ProfileIncomplete", cancellationToken);
         await File.WriteAllBytesAsync(identityDocumentPath, PdfBytes, cancellationToken);
 
+        using var replacementReview = await client.PostAsJsonAsync($"{adminLawyerPath}/documents/{membershipDocumentId}/verify",
+            new { rowVersion = membershipDocument.GetProperty("rowVersion").GetString() }, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, replacementReview.StatusCode);
+        var verifiedReplacement = await replacementReview.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        var history = await GetJsonAsync(client,
+            $"{adminLawyerPath}/documents/verification-history?documentId={rejectedDocumentId}", cancellationToken);
+        var deletedEvidence = Assert.Single(history.GetProperty("items").EnumerateArray());
+        Assert.True(deletedEvidence.GetProperty("isDocumentDeleted").GetBoolean());
+        Assert.Equal(rejectionReason, deletedEvidence.GetProperty("rejectionReason").GetString());
+        using var archivedContent = await client.GetAsync($"{membershipReviewPath}/content", cancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, archivedContent.StatusCode);
+        AssertPrivateCache(archivedContent);
+
         var approve = await client.PostAsJsonAsync($"/api/v1/admin/lawyers/{lawyerId}/approve", new
         {
-            rowVersion = resubmitBody.GetProperty("rowVersion").GetString()
+            rowVersion = verifiedReplacement.GetProperty("lawyerRowVersion").GetString()
         }, cancellationToken);
         Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
         var approveBody = await approve.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
         Assert.Equal("Approved", approveBody.GetProperty("approvalStatus").GetString());
 
         var adminDetails = await GetJsonAsync(client, $"/api/v1/admin/lawyers/{lawyerId}", cancellationToken);
+        Assert.True(adminDetails.GetProperty("documentVerification").GetProperty("isFullyVerified").GetBoolean());
         var adminJson = adminDetails.GetRawText();
         var adminProfessionalProfile = adminDetails.GetProperty("professionalProfile");
         Assert.True(adminProfessionalProfile.GetProperty("hasProfileImage").GetBoolean());
@@ -482,17 +546,46 @@ public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicatio
             HttpMethod.Delete,
             $"/api/v1/lawyer/documents/{identityDocument.GetProperty("id").GetGuid()}"))
         {
-            protectedDeleteRequest.Headers.TryAddWithoutValidation("If-Match", identityDocument.GetProperty("rowVersion").GetString());
+            protectedDeleteRequest.Headers.TryAddWithoutValidation("If-Match", verifiedIdentity.GetProperty("rowVersion").GetString());
             var protectedDelete = await client.SendAsync(protectedDeleteRequest, cancellationToken);
             Assert.Equal(HttpStatusCode.UnprocessableEntity, protectedDelete.StatusCode);
             await AssertProblemCodeAsync(protectedDelete, "Lawyer.RequiredDocumentCannotBeRemoved", cancellationToken);
         }
 
+        var approvedReplacement = await UploadPdfAsync(client, "IdentityVerification", "approved-replacement.pdf", cancellationToken);
+        Assert.Equal("PendingReview", approvedReplacement.GetProperty("verificationStatus").GetString());
+        using (var pendingReplacement = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/lawyer/documents/{identityDocumentId}"))
+        {
+            pendingReplacement.Headers.TryAddWithoutValidation("If-Match", verifiedIdentity.GetProperty("rowVersion").GetString());
+            using var removal = await client.SendAsync(pendingReplacement, cancellationToken);
+            Assert.Equal(HttpStatusCode.Conflict, removal.StatusCode);
+            await AssertProblemCodeAsync(removal, "LawyerDocument.VerifiedReplacementRequired", cancellationToken);
+        }
+        client.DefaultRequestHeaders.Authorization = null;
+        Assert.True(await PublicSearchContainsAsync(client, lawyerId, cancellationToken));
+
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var approvedReplacementId = approvedReplacement.GetProperty("id").GetGuid();
+        using (var review = await client.PostAsJsonAsync($"{adminLawyerPath}/documents/{approvedReplacementId}/verify",
+                   new { rowVersion = approvedReplacement.GetProperty("rowVersion").GetString() }, cancellationToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, review.StatusCode);
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", lawyerToken);
+        using (var replace = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/lawyer/documents/{identityDocumentId}"))
+        {
+            replace.Headers.TryAddWithoutValidation("If-Match", verifiedIdentity.GetProperty("rowVersion").GetString());
+            using var removed = await client.SendAsync(replace, cancellationToken);
+            Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        }
+        Assert.True(File.Exists(identityDocumentPath));
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var currentApproved = await GetJsonAsync(client, adminLawyerPath, cancellationToken);
         var suspend = await client.PostAsJsonAsync($"/api/v1/admin/lawyers/{lawyerId}/suspend", new
         {
             reason = "Temporary compliance hold.",
-            rowVersion = approveBody.GetProperty("rowVersion").GetString()
+            rowVersion = currentApproved.GetProperty("rowVersion").GetString()
         }, cancellationToken);
         Assert.Equal(HttpStatusCode.OK, suspend.StatusCode);
         var suspendBody = await suspend.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
@@ -712,6 +805,12 @@ public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicatio
         var response = await client.PostAsync("/api/v1/lawyer/documents", content, cancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+    }
+
+    private static void AssertPrivateCache(HttpResponseMessage response)
+    {
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.True(response.Headers.CacheControl?.Private);
     }
 
     private async Task<string> GetDocumentStorageKeyAsync(

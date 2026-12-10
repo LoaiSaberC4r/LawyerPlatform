@@ -36,6 +36,15 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
                     ? error with { Code = error.Code[prefix.Length..] } : error).ToArray();
         }
 
+        var privateLawyerDocumentRequest = IsPrivateLawyerDocumentRequest(httpContext);
+        if (privateLawyerDocumentRequest)
+        {
+            const string prefix = "Validation.";
+            localizedErrors = localizedErrors.Select(error =>
+                error.Code.StartsWith(prefix + "LawyerDocument.", StringComparison.Ordinal)
+                    ? error with { Code = error.Code[prefix.Length..] } : error).ToArray();
+        }
+
         var agreementRequest = IsLegalAgreementRequest(httpContext);
         if (agreementRequest)
         {
@@ -59,12 +68,12 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = typeUri,
             Title = title,
             Status = (int)status,
-            Detail = GetSafeDetail(primary, agreementRequest),
+            Detail = GetSafeDetail(primary, agreementRequest || privateLawyerDocumentRequest),
             Instance = httpContext.Request.Path
         };
 
         AddCommonExtensions(problem, httpContext);
-        problem.Extensions["errors"] = localizedErrors.Select(error => ToErrorPayload(error, agreementRequest)).ToArray();
+        problem.Extensions["errors"] = localizedErrors.Select(error => ToErrorPayload(error, agreementRequest || privateLawyerDocumentRequest)).ToArray();
 
         if (status == HttpStatusCode.TooManyRequests && primary.RetryAfter is { } retryAfter)
         {
@@ -87,7 +96,8 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = "about:blank#unknown",
             Title = ErrorMessage.UnexpectedErrorTitle,
             Status = StatusCodes.Status500InternalServerError,
-            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) && !IsLegalDocumentRequest(httpContext) && !IsLegalAgreementRequest(httpContext)
+            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) &&
+                !IsLegalDocumentRequest(httpContext) && !IsLegalAgreementRequest(httpContext) && !IsPrivateLawyerDocumentRequest(httpContext)
                 ? Truncate(exception.ToString())
                 : ErrorMessage.UnexpectedErrorOccurred,
             Instance = httpContext.Request.Path
@@ -110,6 +120,9 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
 
     private static bool IsLegalAgreementRequest(HttpContext context) =>
         context.GetEndpoint()?.Metadata.GetMetadata<LegalAgreementEndpointAttribute>() is not null;
+
+    private static bool IsPrivateLawyerDocumentRequest(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<PrivateLawyerDocumentResponseAttribute>() is not null;
 
     private static Error LocalizeSharedError(Error error)
     {

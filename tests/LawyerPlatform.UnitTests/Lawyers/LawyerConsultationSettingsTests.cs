@@ -154,8 +154,14 @@ public sealed class LawyerConsultationSettingsTests
             "hash",
             NowUtc).Value;
         var lawyer = LawyerProfile.Create(account, "Settings Lawyer").Value;
+        var document = lawyer.AddDocument("IdentityVerification", "documents/identity.pdf", "identity.pdf",
+            "application/pdf", 100, NowUtc).Value;
         lawyer.SubmitForApproval(account.Id, true, true, NowUtc.AddMinutes(1));
-        lawyer.Approve(Guid.NewGuid(), true, NowUtc.AddMinutes(2));
+        var reviewerId = Guid.NewGuid();
+        Assert.True(lawyer.ReviewDocument(document.Id, LawyerDocumentVerificationStatus.Verified, reviewerId,
+            NowUtc.AddMinutes(2), fileIsAvailable: true).IsSuccess);
+        Assert.True(lawyer.Approve(reviewerId, true, ["IdentityVerification"], new HashSet<Guid> { document.Id },
+            NowUtc.AddMinutes(2)).IsSuccess);
         return lawyer;
     }
 }

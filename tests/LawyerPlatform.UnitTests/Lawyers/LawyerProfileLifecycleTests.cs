@@ -62,7 +62,7 @@ public sealed class LawyerProfileLifecycleTests
             profile.YearsOfExperience,
             profile.ProfessionalRegistrationNumber).IsSuccess);
         Assert.True(profile.SubmitForApproval(LawyerUserId, true, true, NowUtc.AddMinutes(2)).IsSuccess);
-        Assert.True(profile.Approve(AdminUserId, true, NowUtc.AddMinutes(3)).IsSuccess);
+        ApproveWithVerifiedDocuments(profile, NowUtc.AddMinutes(3));
         Assert.True(profile.Suspend(AdminUserId, "Compliance review", NowUtc.AddMinutes(4)).IsSuccess);
         Assert.True(profile.Reactivate(AdminUserId, true, NowUtc.AddMinutes(5)).IsSuccess);
 
@@ -120,7 +120,7 @@ public sealed class LawyerProfileLifecycleTests
         var profile = CreateApprovedProfile();
         var document = Assert.Single(profile.Documents);
 
-        var result = profile.RemoveDocument(document.Id, ["IdentityVerification"], NowUtc.AddMinutes(4));
+        var result = profile.RemoveDocument(document.Id, ["IdentityVerification"], new HashSet<Guid>(), NowUtc.AddMinutes(4));
 
         Assert.True(result.IsFailure);
         Assert.Contains(result.Errors, error => error.Code == "Lawyer.RequiredDocumentCannotBeRemoved");
@@ -217,8 +217,21 @@ public sealed class LawyerProfileLifecycleTests
     {
         var profile = CreateCompleteProfile();
         profile.SubmitForApproval(LawyerUserId, true, true, NowUtc);
-        profile.Approve(AdminUserId, true, NowUtc.AddMinutes(1));
+        ApproveWithVerifiedDocuments(profile, NowUtc.AddMinutes(1));
         return profile;
+    }
+
+    private static void ApproveWithVerifiedDocuments(LawyerProfile profile, DateTime nowUtc)
+    {
+        var available = new HashSet<Guid>();
+        foreach (var document in profile.Documents)
+        {
+            Assert.True(profile.ReviewDocument(document.Id, LawyerDocumentVerificationStatus.Verified,
+                AdminUserId, nowUtc, fileIsAvailable: true).IsSuccess);
+            available.Add(document.Id);
+        }
+
+        Assert.True(profile.Approve(AdminUserId, true, ["IdentityVerification"], available, nowUtc).IsSuccess);
     }
 
     private static LawyerProfile CreateCompleteProfile()

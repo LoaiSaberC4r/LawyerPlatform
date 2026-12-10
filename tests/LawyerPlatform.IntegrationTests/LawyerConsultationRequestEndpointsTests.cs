@@ -313,7 +313,7 @@ public sealed class LawyerConsultationRequestEndpointsTests
             profile.AddDocument("IdentityVerification", $"docs/{userName}-id.pdf", "id.pdf", "application/pdf", 100, nowUtc);
             profile.AddDocument("ProfessionalMembership", $"docs/{userName}-member.pdf", "member.pdf", "application/pdf", 100, nowUtc);
             profile.SubmitForApproval(userAccountId, true, true, nowUtc.AddMinutes(1));
-            profile.Approve(Guid.Parse("11111111-1111-1111-1111-111111111111"), true, nowUtc.AddMinutes(2));
+            LegacyLawyerFixture.Approve(profile, Guid.Parse("11111111-1111-1111-1111-111111111111"), nowUtc.AddMinutes(2));
             context.LawyerOffices.AddRange(profile.Offices);
             context.LawyerSpecializations.AddRange(profile.Specializations);
             context.LawyerDocuments.AddRange(profile.Documents);

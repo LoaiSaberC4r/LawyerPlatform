@@ -247,10 +247,7 @@ public sealed class ConsultationAvailabilityAndPriceSnapshotTests
         Assert.True(profile.AddDocument(
             "ProfessionalMembership", $"docs/{userName}-member.pdf", "member.pdf", "application/pdf", 100, nowUtc).IsSuccess);
         Assert.True(profile.SubmitForApproval(profile.UserAccountId, true, true, nowUtc.AddMinutes(1)).IsSuccess);
-        Assert.True(profile.Approve(
-            Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            true,
-            nowUtc.AddMinutes(2)).IsSuccess);
+        LegacyLawyerFixture.Approve(profile, Guid.Parse("11111111-1111-1111-1111-111111111111"), nowUtc.AddMinutes(2));
 
         if (configureSettings)
         {

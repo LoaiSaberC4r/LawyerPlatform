@@ -390,6 +390,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseMiddleware<PrivateLawyerDocumentResponseMiddleware>();
 app.UseMiddleware<LegalDocumentsResponseMiddleware>();
 
 app.UseCors(CorsPolicyNames.Default);

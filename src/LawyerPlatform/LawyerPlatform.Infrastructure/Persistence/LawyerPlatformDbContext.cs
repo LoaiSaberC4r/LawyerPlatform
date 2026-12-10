@@ -38,6 +38,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<LegalDocumentVersion> LegalDocumentVersions => Set<LegalDocumentVersion>();
     public DbSet<LegalAgreementAcceptance> LegalAgreementAcceptances => Set<LegalAgreementAcceptance>();
     public DbSet<LawyerDocument> LawyerDocuments => Set<LawyerDocument>();
+    public DbSet<LawyerDocumentVerificationHistory> LawyerDocumentVerificationHistories => Set<LawyerDocumentVerificationHistory>();
     public DbSet<LawyerApprovalStatusHistory> LawyerApprovalStatusHistory => Set<LawyerApprovalStatusHistory>();
     public DbSet<LawyerConsultationSettings> LawyerConsultationSettings => Set<LawyerConsultationSettings>();
     public DbSet<LawyerAvailability> LawyerAvailabilities => Set<LawyerAvailability>();
@@ -91,6 +92,8 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
         if (sqlite)
         {
             LegalAgreementAcceptanceConfiguration.ConfigureSqlite(modelBuilder.Entity<LegalAgreementAcceptance>());
+            LawyerDocumentConfiguration.ConfigureSqlite(modelBuilder.Entity<LawyerDocument>());
+            LawyerDocumentVerificationHistoryConfiguration.ConfigureSqlite(modelBuilder.Entity<LawyerDocumentVerificationHistory>());
             ConfigureSqliteConcurrencyFallback(modelBuilder);
         }
     }
@@ -130,6 +133,11 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
         if (ChangeTracker.Entries<LegalAgreementAcceptance>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
         {
             throw new InvalidOperationException("Legal agreement evidence is append-only.");
+        }
+
+        if (ChangeTracker.Entries<LawyerDocumentVerificationHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Lawyer document review evidence is append-only.");
         }
     }
 

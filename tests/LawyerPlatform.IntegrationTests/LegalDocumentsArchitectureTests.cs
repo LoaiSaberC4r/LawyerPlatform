@@ -58,7 +58,7 @@ public sealed class LegalDocumentsArchitectureTests
 
         var catalog = PermissionCatalog.Definitions.Where(permission => permission.Module == "LegalDocuments")
             .OrderBy(permission => permission.DisplayOrder).ToArray();
-        Assert.Equal(44, PermissionCatalog.ActiveCodes.Count);
+        Assert.Equal(46, PermissionCatalog.ActiveCodes.Count);
         Assert.Equal(declared.Select(entry => entry.AdditionalPermission ?? view).Distinct(), catalog.Select(item => item.Code));
         Assert.All(catalog, permission =>
         {

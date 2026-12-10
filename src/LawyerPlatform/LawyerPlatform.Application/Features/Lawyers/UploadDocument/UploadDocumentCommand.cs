@@ -37,6 +37,7 @@ internal sealed class UploadDocumentCommandHandler(
     IMediaService mediaService,
     IDateTimeProvider clock,
     ILawyerAggregatePersistence aggregatePersistence,
+    IConcurrencyTokenManager concurrencyTokenManager,
     ILogger<UploadDocumentCommandHandler> logger)
     : ICommandHandler<UploadDocumentCommand, LawyerDocumentResponse>
 {
@@ -65,6 +66,12 @@ internal sealed class UploadDocumentCommandHandler(
             return Result<LawyerDocumentResponse>.Fail(LawyerErrors.NotFound);
         }
 
+        var editable = profile.EnsureDocumentEditAllowed();
+        if (editable.IsFailure)
+        {
+            return Result<LawyerDocumentResponse>.Fail(editable.Errors);
+        }
+
         var stored = await mediaService.SaveAsync(
             command.File,
             new MediaStorageRequest($"lawyers/{profile.Id:N}/documents"),
@@ -78,19 +85,20 @@ internal sealed class UploadDocumentCommandHandler(
             clock.UtcNow);
         if (added.IsFailure)
         {
-            await TryCompensateAsync(stored.Key, cancellationToken);
+            await TryCompensateAsync(stored.Key, CancellationToken.None);
             return Result<LawyerDocumentResponse>.Fail(added.Errors);
         }
 
-        aggregatePersistence.Add(added.Value);
-
-        profile.ModifiedOnUtc = clock.UtcNow;
         try
         {
+            aggregatePersistence.Add(added.Value);
+            profile.ModifiedOnUtc = clock.UtcNow;
+            concurrencyTokenManager.MarkPropertyModified(profile, item => item.ApprovalStatus);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch
         {
+            // The transactional behavior commits after a successful handler return.
             await TryCompensateAsync(stored.Key, CancellationToken.None);
             throw;
         }
@@ -103,7 +111,10 @@ internal sealed class UploadDocumentCommandHandler(
             document.ContentType,
             document.FileSize,
             document.UploadedOnUtc,
-            document.RowVersion)));
+            document.RowVersion,
+            document.VerificationStatus,
+            document.ReviewedOnUtc,
+            document.RejectionReason)));
     }
 
     private async Task TryCompensateAsync(string storageKey, CancellationToken cancellationToken)

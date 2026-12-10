@@ -57,28 +57,32 @@ public sealed record AdminLawyerDetailsResponse(
     DateTime? SuspendedOnUtc,
     string? SuspensionReason,
     IReadOnlyList<LawyerApprovalHistoryResponse> StatusHistory,
-    string RowVersion);
+    string RowVersion,
+    LawyerDocumentVerificationResponse DocumentVerification);
 
 internal sealed class GetLawyerDetailsQueryHandler(
     IReadRepository<LawyerProfile, LawyerPlatformReadPersistence> repository,
     ILawyerDocumentPolicy documentPolicy,
     IStoredFileAvailability storedFileAvailability,
+    IPermissionChecker permissionChecker,
     IProfileImagePathResolver profileImagePathResolver)
     : IQueryHandler<GetLawyerDetailsQuery, AdminLawyerDetailsResponse>
 {
     public async Task<Result<AdminLawyerDetailsResponse>> Handle(GetLawyerDetailsQuery query, CancellationToken cancellationToken)
     {
-        var item = await repository.FirstOrDefaultAsync(new AdminLawyerDetailsSpecification(query.LawyerId), cancellationToken);
+        var canViewPrivateDocuments = await permissionChecker.CheckAsync(Permissions.Lawyers.ViewDocuments, cancellationToken) is null;
+        var item = await repository.FirstOrDefaultAsync(
+            new AdminLawyerDetailsSpecification(query.LawyerId, canViewPrivateDocuments), cancellationToken);
         if (item is null)
         {
             return Result<AdminLawyerDetailsResponse>.Fail(LawyerErrors.NotFound);
         }
 
-        var availableDocumentTypes = await RequiredDocumentAvailability.GetAvailableTypesAsync(
+        var availability = await LawyerDocumentVerificationCalculator.CheckAvailabilityAsync(
             item.Documents
-                .Select(document => new StoredDocumentReference(document.DocumentType, document.StorageKey))
+                .Select(document => new StoredVerificationDocument(
+                    document.Id, document.DocumentType, document.StorageKey, document.VerificationStatus))
                 .ToArray(),
-            documentPolicy,
             storedFileAvailability,
             cancellationToken);
         var completion = LawyerProfileCompletionCalculator.Calculate(
@@ -89,7 +93,7 @@ internal sealed class GetLawyerDetailsQueryHandler(
             item.ProfessionalRegistrationNumber,
             item.OfficeComplete,
             item.Specializations.Any(specialization => specialization.IsActive),
-            availableDocumentTypes,
+            availability.AvailableTypes,
             item.AccountStatus == AccountStatus.Active,
             documentPolicy);
         var profileImagePath = profileImagePathResolver.Resolve(item.ProfileImageStorageKey);
@@ -118,7 +122,10 @@ internal sealed class GetLawyerDetailsQueryHandler(
                 document.FileSize,
                 document.UploadedOnUtc,
                 $"/api/v1/admin/lawyers/{item.Id}/documents/{document.Id}/content",
-                RowVersionCodec.Encode(document.RowVersion))).ToArray(),
+                RowVersionCodec.Encode(document.RowVersion),
+                canViewPrivateDocuments ? document.VerificationStatus.ToString() : null,
+                document.ReviewedOnUtc,
+                document.RejectionReason)).ToArray(),
             completion,
             item.ApprovalStatus.ToString(),
             item.ApprovalReason,
@@ -133,13 +140,14 @@ internal sealed class GetLawyerDetailsQueryHandler(
                 history.ChangedByUserId,
                 history.Reason,
                 history.ChangedOnUtc)).ToArray(),
-            RowVersionCodec.Encode(item.RowVersion)));
+            RowVersionCodec.Encode(item.RowVersion),
+            availability.CalculateVerification(documentPolicy.RequiredDocumentTypes)));
     }
 }
 
 internal sealed class AdminLawyerDetailsSpecification : Specification<LawyerProfile, AdminLawyerDetailsSnapshot>
 {
-    public AdminLawyerDetailsSpecification(Guid lawyerId)
+    public AdminLawyerDetailsSpecification(Guid lawyerId, bool canViewPrivateDocuments)
     {
         AddCriteria(profile => profile.Id == lawyerId);
         UseNoTracking();
@@ -193,7 +201,10 @@ internal sealed class AdminLawyerDetailsSpecification : Specification<LawyerProf
                     document.ContentType,
                     document.FileSize,
                     document.UploadedOnUtc,
-                    document.RowVersion)).ToArray(),
+                    document.RowVersion,
+                    document.VerificationStatus,
+                    canViewPrivateDocuments ? document.ReviewedOnUtc : null,
+                    canViewPrivateDocuments ? document.RejectionReason : null)).ToArray(),
             profile.ApprovalStatus,
             profile.ApprovalReason,
             profile.SubmittedOnUtc,
@@ -271,7 +282,10 @@ internal sealed record AdminDocumentSnapshot(
     string ContentType,
     long FileSize,
     DateTime UploadedOnUtc,
-    byte[] RowVersion);
+    byte[] RowVersion,
+    LawyerDocumentVerificationStatus VerificationStatus,
+    DateTime? ReviewedOnUtc,
+    string? RejectionReason);
 
 internal sealed record AdminHistorySnapshot(
     Guid Id,

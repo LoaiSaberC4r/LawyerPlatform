@@ -40,7 +40,10 @@ internal static class DocumentMapper
         document.FileSize,
         document.UploadedOnUtc,
         $"/api/v1/lawyer/documents/{document.Id}/content",
-        RowVersionCodec.Encode(document.RowVersion));
+        RowVersionCodec.Encode(document.RowVersion),
+        document.VerificationStatus.ToString(),
+        document.ReviewedOnUtc,
+        document.RejectionReason);
 }
 
 internal sealed class OwnDocumentsSpecification : Specification<LawyerProfile, IReadOnlyList<DocumentMetadataSnapshot>>
@@ -60,7 +63,10 @@ internal sealed class OwnDocumentsSpecification : Specification<LawyerProfile, I
                 document.ContentType,
                 document.FileSize,
                 document.UploadedOnUtc,
-                document.RowVersion))
+                document.RowVersion,
+                document.VerificationStatus,
+                document.ReviewedOnUtc,
+                document.RejectionReason))
             .ToArray());
     }
 }
@@ -72,4 +78,7 @@ internal sealed record DocumentMetadataSnapshot(
     string ContentType,
     long FileSize,
     DateTime UploadedOnUtc,
-    byte[] RowVersion);
+    byte[] RowVersion,
+    LawyerDocumentVerificationStatus VerificationStatus,
+    DateTime? ReviewedOnUtc,
+    string? RejectionReason);

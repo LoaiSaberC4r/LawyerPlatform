@@ -26,6 +26,27 @@ public sealed class RequiredDocumentAvailabilityTests
         Assert.Equal(["IdentityVerification"], result);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task SameTypeUsesAnyAvailableFile(bool reverse, bool allMissing)
+    {
+        StoredDocumentReference[] identity = [new("IdentityVerification", "missing"), new("identityverification", "present")];
+        if (reverse)
+        {
+            Array.Reverse(identity);
+        }
+
+        var availability = new TestStoredFileAvailability(allMissing ? ["membership"] : ["present", "membership"]);
+        var types = await RequiredDocumentAvailability.GetAvailableTypesAsync(
+            [.. identity, new("ProfessionalMembership", "membership")], new RequiredDocumentPolicy(), availability,
+            TestContext.Current.CancellationToken);
+
+        Assert.Contains("ProfessionalMembership", types);
+        Assert.Equal(!allMissing, types.Contains("IdentityVerification", StringComparer.OrdinalIgnoreCase));
+    }
+
     private sealed class RequiredDocumentPolicy : ILawyerDocumentPolicy
     {
         public IReadOnlyList<string> RequiredDocumentTypes =>

@@ -436,11 +436,11 @@ public sealed class DashboardEndpointsTests(AgreementEnabledWebApplicationFactor
         Assert.True(representativeLawyers[2].Profile.SubmitForApproval(actorId, true, true, nowUtc).IsSuccess);
         Assert.True(representativeLawyers[2].Profile.RequestChanges(actorId, "Complete the profile", nowUtc).IsSuccess);
         Assert.True(representativeLawyers[3].Profile.SubmitForApproval(actorId, true, true, nowUtc).IsSuccess);
-        Assert.True(representativeLawyers[3].Profile.Approve(actorId, true, nowUtc).IsSuccess);
+        LegacyLawyerFixture.Approve(representativeLawyers[3].Profile, actorId, nowUtc);
         Assert.True(representativeLawyers[4].Profile.SubmitForApproval(actorId, true, true, nowUtc).IsSuccess);
         Assert.True(representativeLawyers[4].Profile.Reject(actorId, "Application rejected", nowUtc).IsSuccess);
         Assert.True(representativeLawyers[5].Profile.SubmitForApproval(actorId, true, true, nowUtc).IsSuccess);
-        Assert.True(representativeLawyers[5].Profile.Approve(actorId, true, nowUtc).IsSuccess);
+        LegacyLawyerFixture.Approve(representativeLawyers[5].Profile, actorId, nowUtc);
         Assert.True(representativeLawyers[5].Profile.Suspend(actorId, "Temporarily suspended", nowUtc).IsSuccess);
 
         var deletedLawyerAccount = UserAccount.CreateLawyer(

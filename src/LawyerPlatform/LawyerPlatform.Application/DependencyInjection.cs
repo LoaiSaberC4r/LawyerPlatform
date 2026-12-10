@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddLegalAgreementEnforcement<UpdateLawyerConsultationStatusCommand, UpdateLawyerConsultationStatusResponse>();
         services.AddScoped<LawyerAggregateCompletionService>();
         services.AddScoped<AdminLawyerDecisionService>();
+        services.AddScoped<LawyerDocumentReviewService>();
         services.AddScoped<ConsultationRequestCreationService>();
         services.AddScoped<AdminClientLifecycleService>();
         services.AddScoped<AdministrativeAuditWriter>();

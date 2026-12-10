@@ -396,7 +396,7 @@ public sealed class BusinessExportSqlServerTests(LawyerPlatformSqlServerFixture 
         deletedLawyer.IsDeleted = true;
         Assert.True(lawyer.ReplaceSpecializations([Location, HistoricalSpecialization]).IsSuccess);
         Assert.True(lawyer.SubmitForApproval(lawyer.UserAccountId, true, true, Utc).IsSuccess);
-        Assert.True(lawyer.Approve(lawyer.UserAccountId, true, Utc).IsSuccess);
+        LegacyLawyerFixture.Approve(lawyer, lawyer.UserAccountId, Utc);
         Assert.True(lawyer.UserAccount.Suspend(Utc).IsSuccess);
         var settings = LawyerConsultationSettings.Create(lawyer.Id, 30m,
             [new LawyerAvailabilityPeriod(ConsultationType.Online, DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(10, 0))], Utc).Value;

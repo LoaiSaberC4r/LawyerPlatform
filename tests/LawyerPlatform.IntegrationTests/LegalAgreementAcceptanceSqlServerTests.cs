@@ -241,7 +241,8 @@ public sealed class LegalAgreementAcceptanceSqlServerTests(LawyerPlatformSqlServ
             .UseSqlServer(connection).Options);
         try
         {
-            await db.GetService<IMigrator>().MigrateAsync(previousMigration, Ct);
+            // The fixture builders use the current EF model, including the new document columns.
+            await db.Database.MigrateAsync(Ct);
             AgreementTestData.PublishFixtureVersions(db);
             await using var host = new CustomWebApplicationFactory(Path.Combine(Path.GetTempPath(),
                 "AgreementUpgradeTests", Guid.NewGuid().ToString("N")), connection);
@@ -266,6 +267,7 @@ public sealed class LegalAgreementAcceptanceSqlServerTests(LawyerPlatformSqlServ
 
             var permissionCount = await db.Permissions.CountAsync(Ct);
             var outboxBefore = await db.EmailOutboxMessages.CountAsync(Ct);
+            await db.GetService<IMigrator>().MigrateAsync(previousMigration, Ct);
             await db.Database.MigrateAsync(Ct);
             Assert.False(db.Database.HasPendingModelChanges());
             Assert.True(await db.ClientProfiles.AnyAsync(item => item.Id == profileId, Ct));

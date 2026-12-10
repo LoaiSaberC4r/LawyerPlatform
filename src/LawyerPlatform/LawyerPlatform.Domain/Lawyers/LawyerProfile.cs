@@ -242,7 +242,27 @@ public sealed class LawyerProfile : AggregateRoot<Guid>, IAuditableEntity, ISoft
         return Result<LawyerDocument>.Ok(document);
     }
 
-    public Result RemoveDocument(Guid documentId, IReadOnlyCollection<string> requiredDocumentTypes, DateTime nowUtc)
+    public Result EnsureDocumentEditAllowed() => EnsureEditable();
+
+    public IEnumerable<LawyerDocument> GetTrustedReplacementCandidates(
+        Guid documentId, IReadOnlyCollection<string> requiredDocumentTypes)
+    {
+        var removed = _documents.SingleOrDefault(item => item.Id == documentId && !item.IsDeleted);
+        if (ApprovalStatus != LawyerApprovalStatus.Approved || removed is null ||
+            removed.VerificationStatus is not (LawyerDocumentVerificationStatus.Verified or LawyerDocumentVerificationStatus.LegacyUnreviewed) ||
+            !requiredDocumentTypes.Contains(removed.DocumentType, StringComparer.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        return _documents.Where(candidate => LawyerDocumentVerificationRules.IsTrustedReplacementFor(candidate, removed));
+    }
+
+    public Result RemoveDocument(
+        Guid documentId,
+        IReadOnlyCollection<string> requiredDocumentTypes,
+        IReadOnlySet<Guid> availableDocumentIds,
+        DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(requiredDocumentTypes);
 
@@ -258,6 +278,11 @@ public sealed class LawyerProfile : AggregateRoot<Guid>, IAuditableEntity, ISoft
             return Result.Fail(LawyerErrors.DocumentNotFound);
         }
 
+        if (ApprovalStatus == LawyerApprovalStatus.Approved && requiredDocumentTypes.Count == 0)
+        {
+            return Result.Fail(LawyerErrors.DocumentRequirementsNotConfigured);
+        }
+
         if (ApprovalStatus == LawyerApprovalStatus.Approved &&
             requiredDocumentTypes.Contains(document.DocumentType, StringComparer.OrdinalIgnoreCase) &&
             _documents.Count(item => !item.IsDeleted && string.Equals(item.DocumentType, document.DocumentType, StringComparison.OrdinalIgnoreCase)) <= 1)
@@ -265,8 +290,68 @@ public sealed class LawyerProfile : AggregateRoot<Guid>, IAuditableEntity, ISoft
             return Result.Fail(LawyerErrors.RequiredDocumentCannotBeRemoved);
         }
 
+        if (ApprovalStatus == LawyerApprovalStatus.Approved &&
+            requiredDocumentTypes.Contains(document.DocumentType, StringComparer.OrdinalIgnoreCase) &&
+            document.VerificationStatus is LawyerDocumentVerificationStatus.Verified or LawyerDocumentVerificationStatus.LegacyUnreviewed &&
+            !GetTrustedReplacementCandidates(documentId, requiredDocumentTypes).Any(candidate => availableDocumentIds.Contains(candidate.Id)))
+        {
+            return Result.Fail(LawyerDocumentVerificationErrors.VerifiedReplacementRequired);
+        }
+
         document.SoftDelete(RequireUtc(nowUtc));
         return Result.Ok();
+    }
+
+    public Result<LawyerDocument> GetReviewableDocument(Guid documentId)
+    {
+        var document = _documents.SingleOrDefault(item => item.Id == documentId && item.LawyerProfileId == Id && !item.IsDeleted);
+        if (document is null || IsDeleted)
+        {
+            return Result<LawyerDocument>.Fail(LawyerErrors.DocumentNotFound);
+        }
+
+        if (ApprovalStatus is not (LawyerApprovalStatus.PendingApproval or LawyerApprovalStatus.Approved or LawyerApprovalStatus.Suspended))
+        {
+            return Result<LawyerDocument>.Fail(LawyerDocumentVerificationErrors.ReviewNotAllowed);
+        }
+
+        var check = document.EnsureReviewable();
+        return check.IsFailure
+            ? Result<LawyerDocument>.Fail(check.Errors)
+            : Result<LawyerDocument>.Ok(document);
+    }
+
+    public Result<LawyerDocumentVerificationHistory> ReviewDocument(
+        Guid documentId,
+        LawyerDocumentVerificationStatus decision,
+        Guid reviewerId,
+        DateTime reviewedOnUtc,
+        bool fileIsAvailable,
+        string? reason = null)
+    {
+        var target = GetReviewableDocument(documentId);
+        if (target.IsFailure)
+        {
+            return Result<LawyerDocumentVerificationHistory>.Fail(target.Errors);
+        }
+
+        if (reviewerId == UserAccountId)
+        {
+            return Result<LawyerDocumentVerificationHistory>.Fail(LawyerDocumentVerificationErrors.ReviewNotAllowed);
+        }
+
+        if (decision == LawyerDocumentVerificationStatus.Verified && !fileIsAvailable)
+        {
+            return Result<LawyerDocumentVerificationHistory>.Fail(LawyerDocumentVerificationErrors.FileUnavailable);
+        }
+
+        var review = target.Value.Review(decision, reviewerId, reviewedOnUtc, reason);
+        if (review.IsSuccess)
+        {
+            ModifiedOnUtc = reviewedOnUtc;
+        }
+
+        return review;
     }
 
     public Result SubmitForApproval(Guid changedByUserId, bool accountIsActive, bool profileIsComplete, DateTime nowUtc)
@@ -309,7 +394,12 @@ public sealed class LawyerProfile : AggregateRoot<Guid>, IAuditableEntity, ISoft
         return Result.Ok();
     }
 
-    public Result Approve(Guid changedByUserId, bool profileIsComplete, DateTime nowUtc)
+    public Result Approve(
+        Guid changedByUserId,
+        bool profileIsComplete,
+        IReadOnlyCollection<string> requiredDocumentTypes,
+        IReadOnlySet<Guid> availableDocumentIds,
+        DateTime nowUtc)
     {
         if (ApprovalStatus != LawyerApprovalStatus.PendingApproval)
         {
@@ -319,6 +409,16 @@ public sealed class LawyerProfile : AggregateRoot<Guid>, IAuditableEntity, ISoft
         if (!profileIsComplete)
         {
             return Result.Fail(LawyerErrors.ProfileIncomplete);
+        }
+
+        if (!LawyerDocumentVerificationRules.IsFullyVerified(
+                requiredDocumentTypes,
+                _documents.Where(document => !document.IsDeleted)
+                    .Select(document => new LawyerDocumentVerificationEvidence(
+                        document.DocumentType, document.VerificationStatus, availableDocumentIds.Contains(document.Id)))
+                    .ToArray()))
+        {
+            return Result.Fail(LawyerDocumentVerificationErrors.DocumentsNotFullyVerified);
         }
 
         ApprovalReason = null;

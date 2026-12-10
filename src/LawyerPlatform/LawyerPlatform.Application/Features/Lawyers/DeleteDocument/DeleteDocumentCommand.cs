@@ -32,6 +32,7 @@ internal sealed class DeleteDocumentCommandHandler(
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
     IConcurrencyTokenManager concurrencyTokenManager,
     ILawyerDocumentPolicy documentPolicy,
+    IStoredFileAvailability storedFileAvailability,
     IDateTimeProvider clock)
     : ICommandHandler<DeleteDocumentCommand>
 {
@@ -61,14 +62,31 @@ internal sealed class DeleteDocumentCommandHandler(
             return Result.Fail(rowVersion.Errors);
         }
 
-        concurrencyTokenManager.SetOriginalRowVersion(document, rowVersion.Value);
-        var remove = profile.RemoveDocument(command.DocumentId, documentPolicy.RequiredDocumentTypes, clock.UtcNow);
+        if (!document.RowVersion.AsSpan().SequenceEqual(rowVersion.Value))
+        {
+            return Result.Fail(LawyerErrors.ConcurrencyConflict);
+        }
+
+        var availableReplacements = new HashSet<Guid>();
+        foreach (var candidate in profile.GetTrustedReplacementCandidates(document.Id, documentPolicy.RequiredDocumentTypes))
+        {
+            if (await storedFileAvailability.ExistsAsync(candidate.StorageKey, cancellationToken))
+            {
+                availableReplacements.Add(candidate.Id);
+                break;
+            }
+        }
+
+        var nowUtc = clock.UtcNow;
+        var remove = profile.RemoveDocument(document.Id, documentPolicy.RequiredDocumentTypes, availableReplacements, nowUtc);
         if (remove.IsFailure)
         {
             return remove;
         }
 
-        profile.ModifiedOnUtc = clock.UtcNow;
+        concurrencyTokenManager.SetOriginalRowVersion(document, rowVersion.Value);
+        profile.ModifiedOnUtc = nowUtc;
+        concurrencyTokenManager.MarkPropertyModified(profile, item => item.ApprovalStatus);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Ok();
     }

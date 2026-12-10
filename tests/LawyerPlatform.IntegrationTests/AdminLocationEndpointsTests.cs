@@ -390,7 +390,7 @@ public sealed class AdminLocationEndpointsTests
         profile.AddDocument("IdentityVerification", "docs/hierarchy-id.pdf", "id.pdf", "application/pdf", 100, nowUtc);
         profile.AddDocument("ProfessionalMembership", "docs/hierarchy-member.pdf", "member.pdf", "application/pdf", 100, nowUtc);
         profile.SubmitForApproval(account.Id, true, true, nowUtc.AddMinutes(1));
-        profile.Approve(Guid.Parse("11111111-1111-1111-1111-111111111111"), true, nowUtc.AddMinutes(2));
+        LegacyLawyerFixture.Approve(profile, Guid.Parse("11111111-1111-1111-1111-111111111111"), nowUtc.AddMinutes(2));
         await using var scope = factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LawyerPlatformDbContext>();
         context.LawyerProfiles.Add(profile);

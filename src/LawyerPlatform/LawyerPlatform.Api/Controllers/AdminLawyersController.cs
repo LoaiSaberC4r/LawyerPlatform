@@ -6,16 +6,22 @@ using System.Globalization;
 using Asp.Versioning;
 using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 using BuildingBlock.Api;
+using BuildingBlock.Domain.SharedDto;
 using LawyerPlatform.Api.Contracts.Lawyers;
+using LawyerPlatform.Api.Middleware;
 using LawyerPlatform.Application.Features.AdminLawyers.ApproveLawyer;
+using LawyerPlatform.Application.Features.AdminLawyers.Common;
+using LawyerPlatform.Application.Features.AdminLawyers.GetDocumentVerificationHistory;
 using LawyerPlatform.Application.Features.AdminLawyers.GetLawyerDetails;
 using LawyerPlatform.Application.Features.AdminLawyers.GetLawyerDocumentContent;
 using LawyerPlatform.Application.Features.AdminLawyers.GetLawyerProfileImage;
 using LawyerPlatform.Application.Features.AdminLawyers.GetLawyers;
 using LawyerPlatform.Application.Features.AdminLawyers.ReactivateLawyer;
+using LawyerPlatform.Application.Features.AdminLawyers.RejectDocument;
 using LawyerPlatform.Application.Features.AdminLawyers.RejectLawyer;
 using LawyerPlatform.Application.Features.AdminLawyers.RequestLawyerChanges;
 using LawyerPlatform.Application.Features.AdminLawyers.SuspendLawyer;
+using LawyerPlatform.Application.Features.AdminLawyers.VerifyDocument;
 using LawyerPlatform.Domain.Lawyers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -73,6 +79,8 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
 
     [HttpGet("{lawyerId:guid}")]
     [RequirePermission(Permissions.Lawyers.View)]
+    [PrivateLawyerDocumentResponse]
+    [ProducesResponseType<AdminLawyerDetailsResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLawyer(Guid lawyerId, CancellationToken cancellationToken)
         => (await sender.Send(new GetLawyerDetailsQuery(lawyerId), cancellationToken)).ToIActionResult(cancellationToken);
 
@@ -88,6 +96,7 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
 
     [HttpGet("{lawyerId:guid}/documents/{documentId:guid}/content")]
     [RequirePermission(Permissions.Lawyers.ViewDocuments)]
+    [PrivateLawyerDocumentResponse]
     public async Task<IActionResult> GetDocumentContent(
         Guid lawyerId,
         Guid documentId,
@@ -99,8 +108,65 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             : result.ToIActionResult(cancellationToken);
     }
 
+    [HttpPost("{lawyerId:guid}/documents/{documentId:guid}/verify")]
+    [RequirePermission(Permissions.Lawyers.View)]
+    [RequirePermission(Permissions.Lawyers.ViewDocuments)]
+    [RequirePermission(Permissions.Lawyers.VerifyDocuments)]
+    [PrivateLawyerDocumentResponse]
+    [EndpointDescription("Verify an available private document using its eight-byte Base64 row version. Requires Lawyers.View, Lawyers.ViewDocuments and Lawyers.VerifyDocuments.")]
+    [ProducesResponseType<LawyerDocumentReviewResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> VerifyDocument(
+        Guid lawyerId, Guid documentId, VerifyLawyerDocumentRequest request, CancellationToken cancellationToken)
+        => (await sender.Send(new VerifyLawyerDocumentCommand(lawyerId, documentId, request.RowVersion), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
+    [HttpPost("{lawyerId:guid}/documents/{documentId:guid}/reject")]
+    [RequirePermission(Permissions.Lawyers.View)]
+    [RequirePermission(Permissions.Lawyers.ViewDocuments)]
+    [RequirePermission(Permissions.Lawyers.RejectDocuments)]
+    [PrivateLawyerDocumentResponse]
+    [EndpointDescription("Reject a private document with a nonblank reason and its eight-byte Base64 row version. Requires Lawyers.View, Lawyers.ViewDocuments and Lawyers.RejectDocuments.")]
+    [ProducesResponseType<LawyerDocumentReviewResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> RejectDocument(
+        Guid lawyerId, Guid documentId, RejectLawyerDocumentRequest request, CancellationToken cancellationToken)
+        => (await sender.Send(new RejectLawyerDocumentCommand(lawyerId, documentId, request.Reason, request.RowVersion), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
+    [HttpGet("{lawyerId:guid}/documents/verification-history")]
+    [RequirePermission(Permissions.Lawyers.View)]
+    [RequirePermission(Permissions.Lawyers.ViewDocuments)]
+    [PrivateLawyerDocumentResponse]
+    [EndpointDescription("Read paginated review evidence, including evidence from soft-deleted documents. Requires Lawyers.View and Lawyers.ViewDocuments.")]
+    [ProducesResponseType<PagedResult<LawyerDocumentVerificationHistoryItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> GetDocumentVerificationHistory(
+        Guid lawyerId, [FromQuery] Guid? documentId, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => (await sender.Send(new GetLawyerDocumentVerificationHistoryQuery(lawyerId, documentId, pageNumber, pageSize), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
     [HttpPost("{lawyerId:guid}/approve")]
     [RequirePermission(Permissions.Lawyers.Approve)]
+    [ProducesResponseType<AdminLawyerDecisionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Approve(
         Guid lawyerId,
         LawyerDecisionRequest request,

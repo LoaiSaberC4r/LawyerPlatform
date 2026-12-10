@@ -34,6 +34,8 @@ public static class PermissionCatalog
         Define(Permissions.Lawyers.Suspend, nameof(Permissions.Lawyers), "تعليق المحامين", "Suspend lawyers", 6),
         Define(Permissions.Lawyers.Reactivate, nameof(Permissions.Lawyers), "إعادة تنشيط المحامين", "Reactivate lawyers", 7),
         Define(Permissions.Lawyers.Export, nameof(Permissions.Lawyers), "تصدير بيانات المحامين", "Export lawyer data", 8),
+        Define(Permissions.Lawyers.VerifyDocuments, nameof(Permissions.Lawyers), "التحقق من مستندات المحامين", "Verify lawyer documents", 9),
+        Define(Permissions.Lawyers.RejectDocuments, nameof(Permissions.Lawyers), "رفض مستندات المحامين", "Reject lawyer documents", 10),
 
         Define(Permissions.Clients.View, nameof(Permissions.Clients), "عرض العملاء", "View clients", 1),
         Define(Permissions.Clients.Suspend, nameof(Permissions.Clients), "تعليق العملاء", "Suspend clients", 2),

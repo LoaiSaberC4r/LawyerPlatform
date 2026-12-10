@@ -6,6 +6,14 @@ internal static class RowVersionCodec
 {
     public static string Encode(byte[] rowVersion) => Convert.ToBase64String(rowVersion);
 
+    public static byte[]? DecodeDocumentReviewToken(string? value)
+    {
+        Span<byte> buffer = stackalloc byte[8];
+        return value is not null && Convert.TryFromBase64String(value, buffer, out var written) && written == buffer.Length
+            ? buffer.ToArray()
+            : null;
+    }
+
     public static bool TryDecode(string? value, out byte[] rowVersion)
     {
         rowVersion = [];

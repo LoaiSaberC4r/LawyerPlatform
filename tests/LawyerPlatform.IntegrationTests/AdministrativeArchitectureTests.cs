@@ -74,6 +74,20 @@ public sealed class AdministrativeArchitectureTests
                         Assert.Equal(2, required.Length);
                         Assert.Contains(Permissions.LegalDocuments.View, required);
                     }
+                    else if (controller == typeof(AdminLawyersController) && action.Name is
+                             nameof(AdminLawyersController.VerifyDocument) or nameof(AdminLawyersController.RejectDocument) or
+                             nameof(AdminLawyersController.GetDocumentVerificationHistory))
+                    {
+                        string[] expected = action.Name switch
+                        {
+                            nameof(AdminLawyersController.VerifyDocument) =>
+                                [Permissions.Lawyers.View, Permissions.Lawyers.ViewDocuments, Permissions.Lawyers.VerifyDocuments],
+                            nameof(AdminLawyersController.RejectDocument) =>
+                                [Permissions.Lawyers.View, Permissions.Lawyers.ViewDocuments, Permissions.Lawyers.RejectDocuments],
+                            _ => [Permissions.Lawyers.View, Permissions.Lawyers.ViewDocuments]
+                        };
+                        Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
+                    }
                     else
                     {
                         Assert.Single(required);
@@ -85,7 +99,7 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(68, permissions.Count);
+        Assert.Equal(76, permissions.Count);
         Assert.Equal(22, management);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
             permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));

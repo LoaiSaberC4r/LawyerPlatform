@@ -15,7 +15,8 @@ internal sealed class LawyerAggregateCompletionService(
 {
     public async Task<LawyerProfileCompletionResponse> CalculateAsync(
         LawyerProfile profile,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? availableDocumentTypes = null)
     {
         var office = profile.Offices.SingleOrDefault(item => item.IsPrimary && item.IsActive);
         var officeComplete = false;
@@ -35,7 +36,7 @@ internal sealed class LawyerAggregateCompletionService(
                 specialization => specializationIds.Contains(specialization.Id) && specialization.IsActive,
                 cancellationToken);
 
-        var availableDocumentTypes = await RequiredDocumentAvailability.GetAvailableTypesAsync(
+        availableDocumentTypes ??= await RequiredDocumentAvailability.GetAvailableTypesAsync(
             profile.Documents
                 .Where(document => !document.IsDeleted)
                 .Select(document => new StoredDocumentReference(document.DocumentType, document.StorageKey))
@@ -56,6 +57,17 @@ internal sealed class LawyerAggregateCompletionService(
             profile.UserAccount.Status == LawyerPlatform.Domain.Accounts.AccountStatus.Active,
             documentPolicy);
     }
+
+    public Task<LawyerDocumentAvailabilitySnapshot> CheckDocumentAvailabilityAsync(
+        LawyerProfile profile,
+        CancellationToken cancellationToken)
+        => LawyerDocumentVerificationCalculator.CheckAvailabilityAsync(
+            profile.Documents.Where(document => !document.IsDeleted)
+                .Select(document => new StoredVerificationDocument(
+                    document.Id, document.DocumentType, document.StorageKey, document.VerificationStatus))
+                .ToArray(),
+            storedFileAvailability,
+            cancellationToken);
 }
 
 internal sealed class LocationHierarchySpecification : Specification<Area, LocationHierarchySnapshot>

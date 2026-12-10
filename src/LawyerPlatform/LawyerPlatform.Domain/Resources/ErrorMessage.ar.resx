@@ -110,6 +110,14 @@
   <data name="RequiredDocumentCannotBeRemoved" xml:space="preserve"><value>لا يمكن حذف المستند المطلوب من ملف معتمد.</value></data>
   <data name="DocumentRequirementsNotConfigured" xml:space="preserve"><value>متطلبات مستندات المحامي غير مُعدة.</value></data>
   <data name="ProfileImageNotFound" xml:space="preserve"><value>صورة الملف الشخصي غير موجودة.</value></data>
+  <data name="LawyerDocumentReviewNotAllowed" xml:space="preserve"><value>ملف المحامي غير مؤهل لمراجعة المستندات.</value></data>
+  <data name="LawyerDocumentAlreadyReviewed" xml:space="preserve"><value>يوجد بالفعل قرار مراجعة نهائي لهذا المستند.</value></data>
+  <data name="LawyerDocumentInvalidVerificationStatus" xml:space="preserve"><value>انتقال حالة التحقق المطلوب للمستند غير صالح.</value></data>
+  <data name="LawyerDocumentRejectionReasonRequired" xml:space="preserve"><value>أدخل سبب رفض المستند.</value></data>
+  <data name="LawyerDocumentRejectionReasonTooLong" xml:space="preserve"><value>يجب ألا يتجاوز سبب رفض المستند 1000 حرف.</value></data>
+  <data name="LawyerDocumentFileUnavailable" xml:space="preserve"><value>المستند المخزن غير متاح للتحقق.</value></data>
+  <data name="LawyerDocumentVerifiedReplacementRequired" xml:space="preserve"><value>احتفظ بمستند بديل موثوق ومتاح من النوع نفسه قبل إزالة هذا المستند.</value></data>
+  <data name="LawyerDocumentsNotFullyVerified" xml:space="preserve"><value>يجب التحقق من جميع المستندات النشطة وتوفرها قبل الموافقة.</value></data>
   <data name="LawyerConcurrencyConflict" xml:space="preserve"><value>تم تغيير سجل المحامي بواسطة طلب آخر.</value></data>
   <data name="ConsultationPriceInvalid" xml:space="preserve"><value>يجب أن يكون سعر الاستشارة عن بُعد أكبر من صفر وضمن الحد الأقصى المدعوم وبمنزلتين عشريتين كحد أقصى.</value></data>
   <data name="AvailabilityInvalid" xml:space="preserve"><value>يجب أن يتضمن التوفر فترة عمل صالحة واحدة كحد أقصى لكل يوم وأن يكون وقت البدء قبل وقت الانتهاء.</value></data>

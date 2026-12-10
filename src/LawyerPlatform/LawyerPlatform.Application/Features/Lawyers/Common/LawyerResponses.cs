@@ -39,7 +39,31 @@ public sealed record LawyerDocumentResponse(
     long FileSize,
     DateTime UploadedOnUtc,
     string ContentUrl,
-    string RowVersion);
+    string RowVersion,
+    string? VerificationStatus,
+    DateTime? ReviewedOnUtc,
+    string? RejectionReason);
+
+public sealed record LawyerDocumentVerificationResponse(
+    string Status,
+    bool IsFullyVerified,
+    int TotalDocuments,
+    int VerifiedDocuments,
+    int PendingDocuments,
+    int RejectedDocuments,
+    int LegacyUnreviewedDocuments,
+    int UnavailableDocuments,
+    IReadOnlyList<string> MissingDocumentTypes,
+    IReadOnlyList<LawyerDocumentVerificationRequirementResponse> Requirements);
+
+public sealed record LawyerDocumentVerificationRequirementResponse(
+    string DocumentType,
+    int UploadedCount,
+    int VerifiedCount,
+    int PendingCount,
+    int RejectedCount,
+    int LegacyUnreviewedCount,
+    bool IsSatisfied);
 
 public sealed record StoredFileResponse(
     Stream Content,

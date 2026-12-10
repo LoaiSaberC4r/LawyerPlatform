@@ -516,7 +516,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
         if (approved)
         {
             profile.SubmitForApproval(account.Id, true, true, nowUtc.AddMinutes(1));
-            profile.Approve(Guid.Parse("11111111-1111-1111-1111-111111111111"), true, nowUtc.AddMinutes(2));
+            LegacyLawyerFixture.Approve(profile, Guid.Parse("11111111-1111-1111-1111-111111111111"), nowUtc.AddMinutes(2));
         }
 
         if (!accountActive)
