@@ -36,6 +36,15 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
                     ? error with { Code = error.Code[prefix.Length..] } : error).ToArray();
         }
 
+        var agreementRequest = IsLegalAgreementRequest(httpContext);
+        if (agreementRequest)
+        {
+            const string prefix = "Validation.LegalAgreement.";
+            localizedErrors = localizedErrors.Select(error =>
+                error.Code.StartsWith(prefix, StringComparison.Ordinal)
+                    ? error with { Code = error.Code["Validation.".Length..] } : error).ToArray();
+        }
+
         var primary = SelectPrimaryError(localizedErrors);
         var (status, typeUri, title) = Map(primary);
         if (primary.Type == ErrorType.Validation &&
@@ -50,12 +59,12 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = typeUri,
             Title = title,
             Status = (int)status,
-            Detail = GetSafeDetail(primary),
+            Detail = GetSafeDetail(primary, agreementRequest),
             Instance = httpContext.Request.Path
         };
 
         AddCommonExtensions(problem, httpContext);
-        problem.Extensions["errors"] = localizedErrors.Select(ToErrorPayload).ToArray();
+        problem.Extensions["errors"] = localizedErrors.Select(error => ToErrorPayload(error, agreementRequest)).ToArray();
 
         if (status == HttpStatusCode.TooManyRequests && primary.RetryAfter is { } retryAfter)
         {
@@ -78,7 +87,7 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = "about:blank#unknown",
             Title = ErrorMessage.UnexpectedErrorTitle,
             Status = StatusCodes.Status500InternalServerError,
-            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) && !IsLegalDocumentRequest(httpContext)
+            Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) && !IsLegalDocumentRequest(httpContext) && !IsLegalAgreementRequest(httpContext)
                 ? Truncate(exception.ToString())
                 : ErrorMessage.UnexpectedErrorOccurred,
             Instance = httpContext.Request.Path
@@ -98,6 +107,9 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
 
     private static bool IsLegalDocumentRequest(HttpContext context) =>
         context.GetEndpoint()?.Metadata.GetMetadata<LegalDocumentsEndpointAttribute>() is not null;
+
+    private static bool IsLegalAgreementRequest(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<LegalAgreementEndpointAttribute>() is not null;
 
     private static Error LocalizeSharedError(Error error)
     {
@@ -175,9 +187,9 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
         }
     }
 
-    private LocalizedProblemDetailsErrorPayload ToErrorPayload(Error error)
+    private LocalizedProblemDetailsErrorPayload ToErrorPayload(Error error, bool agreementRequest = false)
     {
-        var expose = ShouldExpose(error);
+        var expose = ShouldExpose(error, agreementRequest);
         return new LocalizedProblemDetailsErrorPayload(
             error.Code,
             expose ? Truncate(error.Message) : ErrorMessage.RequestCouldNotBeCompleted,
@@ -187,14 +199,14 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             error.RetryAfter?.TotalSeconds);
     }
 
-    private string GetSafeDetail(Error error)
-        => ShouldExpose(error)
+    private string GetSafeDetail(Error error, bool agreementRequest)
+        => ShouldExpose(error, agreementRequest)
             ? Truncate(error.Message)
             : ErrorMessage.RequestCouldNotBeCompleted;
 
-    private bool ShouldExpose(Error error)
+    private bool ShouldExpose(Error error, bool agreementRequest)
         => error.Type is not (ErrorType.Infrastructure or ErrorType.Unknown) ||
-           environment.IsDevelopment();
+           (environment.IsDevelopment() && (!agreementRequest || error.Code.StartsWith("LegalAgreement.", StringComparison.Ordinal)));
 
     private static string Truncate(string value)
         => value.Length <= MaxDetailLength ? value : value[..MaxDetailLength];

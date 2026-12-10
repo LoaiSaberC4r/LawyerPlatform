@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using LawyerPlatform.Api.OpenApi;
 using BuildingBlock.Api;
 using BuildingBlock.Application.Abstraction.Media;
 using LawyerPlatform.Api.Contracts.Lawyers;
@@ -45,6 +46,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
             .ToIActionResult(cancellationToken);
 
     [HttpPut("consultation-settings")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> UpdateConsultationSettings(
         UpdateLawyerConsultationSettingsRequest request,
         CancellationToken cancellationToken)
@@ -68,6 +70,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
             item.EndTime)).ToArray();
 
     [HttpPut("profile")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> UpdateProfile(UpdateLawyerProfileRequest request, CancellationToken cancellationToken)
         => (await sender.Send(new UpdateOwnProfileCommand(
             request.FullName,
@@ -78,6 +81,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPut("profile/image")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UpdateProfileImage(
         [FromForm] UpdateLawyerProfileImageRequest request,
@@ -100,6 +104,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
     }
 
     [HttpPut("office")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> UpsertOffice(UpsertLawyerOfficeRequest request, CancellationToken cancellationToken)
         => (await sender.Send(new UpsertPrimaryOfficeCommand(
             request.GovernorateId,
@@ -112,6 +117,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPut("specializations")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> ReplaceSpecializations(
         ReplaceLawyerSpecializationsRequest request,
         CancellationToken cancellationToken)
@@ -124,6 +130,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
         => (await sender.Send(new GetOwnDocumentsQuery(), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("documents")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadDocument(
         [FromForm] UploadLawyerDocumentRequest request,
@@ -148,6 +155,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
     }
 
     [HttpDelete("documents/{documentId:guid}")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> DeleteDocument(
         Guid documentId,
         [FromHeader(Name = "If-Match")] string rowVersion,
@@ -162,6 +170,7 @@ public sealed class LawyerController(ISender sender) : ControllerBase
         => (await sender.Send(new GetApprovalStatusQuery(), cancellationToken)).ToIActionResult(cancellationToken);
 
     [HttpPost("submit-for-approval")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> SubmitForApproval(
         [FromHeader(Name = "If-Match")] string rowVersion,
         CancellationToken cancellationToken)

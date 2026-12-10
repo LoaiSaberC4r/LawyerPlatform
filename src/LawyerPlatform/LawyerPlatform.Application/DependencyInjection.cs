@@ -12,6 +12,21 @@ using LawyerPlatform.Application.Features.AdminClients.Common;
 using LawyerPlatform.Application.Notifications.Email;
 using LawyerPlatform.Application.Common.Validation;
 using LawyerPlatform.Application.Features.BusinessExports;
+using LawyerPlatform.Application.Behaviors;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
+using LawyerPlatform.Application.Features.Clients.Profile;
+using LawyerPlatform.Application.Features.ConsultationRequests.CreateClient;
+using LawyerPlatform.Application.Features.Lawyers.ConsultationSettings.Update;
+using LawyerPlatform.Application.Features.Lawyers.ConsultationSettings.Common;
+using LawyerPlatform.Application.Features.Lawyers.GetOwnProfile;
+using LawyerPlatform.Application.Features.Lawyers.UpdateOwnProfile;
+using LawyerPlatform.Application.Features.Lawyers.UpdateProfileImage;
+using LawyerPlatform.Application.Features.Lawyers.UpsertPrimaryOffice;
+using LawyerPlatform.Application.Features.Lawyers.ReplaceSpecializations;
+using LawyerPlatform.Application.Features.Lawyers.UploadDocument;
+using LawyerPlatform.Application.Features.Lawyers.DeleteDocument;
+using LawyerPlatform.Application.Features.Lawyers.SubmitForApproval;
+using LawyerPlatform.Application.Features.ConsultationRequests.Lawyer.UpdateStatus;
 
 namespace LawyerPlatform.Application;
 
@@ -30,6 +45,18 @@ public static class DependencyInjection
 
         services.AddAdministrativeAuthorization();
         services.AddBuildingBlockApplicationBehaviors();
+        services.AddScoped<LegalAgreementAcceptanceService>();
+        services.AddLegalAgreementEnforcement<UpdateOwnClientProfileCommand, ClientOwnProfileResponse>();
+        services.AddLegalAgreementEnforcement<CreateClientConsultationRequestCommand, CreateConsultationRequestResponse>();
+        services.AddLegalAgreementEnforcement<UpdateLawyerConsultationSettingsCommand, LawyerConsultationSettingsResponse>();
+        services.AddLegalAgreementEnforcement<UpdateOwnProfileCommand, LawyerOwnProfileResponse>();
+        services.AddLegalAgreementEnforcement<UpdateProfileImageCommand, UpdateProfileImageResponse>();
+        services.AddLegalAgreementEnforcement<UpsertPrimaryOfficeCommand, LawyerOfficeResponse>();
+        services.AddLegalAgreementEnforcement<ReplaceSpecializationsCommand, ReplaceSpecializationsResponse>();
+        services.AddLegalAgreementEnforcement<UploadDocumentCommand, LawyerDocumentResponse>();
+        services.AddLegalAgreementEnforcement<DeleteDocumentCommand>();
+        services.AddLegalAgreementEnforcement<SubmitForApprovalCommand, SubmitForApprovalResponse>();
+        services.AddLegalAgreementEnforcement<UpdateLawyerConsultationStatusCommand, UpdateLawyerConsultationStatusResponse>();
         services.AddScoped<LawyerAggregateCompletionService>();
         services.AddScoped<AdminLawyerDecisionService>();
         services.AddScoped<ConsultationRequestCreationService>();

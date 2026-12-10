@@ -15,8 +15,8 @@ using LawyerPlatform.Application.Abstractions.Dashboards;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class ClientProfileAndAdminClientManagementEndpointsTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class ClientProfileAndAdminClientManagementEndpointsTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task ClientProfileAndAdminLifecycle_EnforceIdentityConcurrencyTransitionsAndLoginStatus()
@@ -288,8 +288,8 @@ public sealed class ClientProfileAndAdminClientManagementEndpointsTests(CustomWe
     }
 }
 
-public sealed class DashboardEndpointsTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class DashboardEndpointsTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task Dashboards_CountOnlyTheApprovedScopesAndExcludeSoftDeletedProfiles()
@@ -545,8 +545,8 @@ public sealed class DashboardEndpointsTests(CustomWebApplicationFactory factory)
     }
 }
 
-public sealed class PhaseOneAuthorizationSwaggerAndCatalogRemovalTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class PhaseOneAuthorizationSwaggerAndCatalogRemovalTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task SwaggerContainsNineRoutesCatalogIsGoneAndAuthorizationMatrixIsEnforced()
@@ -711,6 +711,7 @@ internal static class PhaseOneTestHelpers
         client.DefaultRequestHeaders.Authorization = null;
         var response = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName,
             userName,
             email,
@@ -735,6 +736,7 @@ internal static class PhaseOneTestHelpers
         client.DefaultRequestHeaders.Authorization = null;
         var response = await client.PostAsJsonAsync("/api/v1/auth/lawyers/register", new
         {
+            agreements = AgreementTestData.Lawyer,
             fullName,
             userName,
             email,

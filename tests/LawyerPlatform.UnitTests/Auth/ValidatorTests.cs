@@ -54,7 +54,8 @@ public sealed class ValidatorTests
     {
         var validator = new RegisterLawyerCommandValidator(_passwordService);
         var result = validator.Validate(new RegisterLawyerCommand(
-            "Lawyer One", "lawyer.one", "lawyer@example.test", "01000000001", "StrongPassword1"));
+            "Lawyer One", "lawyer.one", "lawyer@example.test", "01000000001", "StrongPassword1",
+            [new(Guid.NewGuid(), "ar"), new(Guid.NewGuid(), "en"), new(Guid.NewGuid(), "ar")]));
 
         Assert.True(result.IsValid);
     }
@@ -128,7 +129,8 @@ public sealed class ValidatorTests
     }
 
     private static RegisterClientCommand ValidClient()
-        => new("Client One", "client.one", "client@example.test", "01000000001", "StrongPassword1");
+        => new("Client One", "client.one", "client@example.test", "01000000001", "StrongPassword1",
+            [new(Guid.NewGuid(), "ar"), new(Guid.NewGuid(), "en")]);
 
     private sealed class TestPasswordService : IPasswordService
     {

@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -15,7 +16,7 @@ using LawyerPlatform.Application.Notifications.Email;
 namespace LawyerPlatform.Application.Features.Lawyers.SubmitForApproval;
 
 public sealed record SubmitForApprovalCommand(string RowVersion)
-    : ICommand<SubmitForApprovalResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<SubmitForApprovalResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 public sealed record SubmitForApprovalResponse(string ApprovalStatus, DateTime SubmittedOnUtc, string RowVersion);
 

@@ -6,6 +6,7 @@ using LawyerPlatform.Application.Common.Validation;
 using LawyerPlatform.Application.Features.ConsultationRequests.Create;
 using LawyerPlatform.Application.Persistence;
 using LawyerPlatform.Domain.Consultations;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 
 namespace LawyerPlatform.Application.Features.ConsultationRequests.CreateGuest;
 
@@ -17,7 +18,8 @@ public sealed record CreateGuestConsultationRequestCommand(
     string PhoneNumber,
     string? Email,
     string Description,
-    DateTime? PreferredAppointmentOnUtc)
+    DateTime? PreferredAppointmentOnUtc,
+    IReadOnlyList<LegalAgreementAcceptanceInput?>? Agreements = null)
     : ICommand<CreateConsultationRequestResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
 
 internal sealed class CreateGuestConsultationRequestCommandValidator
@@ -25,6 +27,8 @@ internal sealed class CreateGuestConsultationRequestCommandValidator
 {
     public CreateGuestConsultationRequestCommandValidator()
     {
+        RuleFor(command => command.Agreements).Custom((items, context) =>
+            LegalAgreementInputValidation.Validate(context, items, 2, 2));
         RuleFor(command => command.LawyerId).NotEmpty();
         RuleFor(command => command.ConsultationType)
             .NotNull()
@@ -73,6 +77,7 @@ internal sealed class CreateGuestConsultationRequestCommandHandler(
             command.Email,
             command.Description,
             command.PreferredAppointmentOnUtc,
+            command.Agreements,
             cancellationToken);
     }
 }

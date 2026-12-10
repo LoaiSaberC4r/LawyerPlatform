@@ -198,7 +198,7 @@ public sealed class AdminLegalSpecializationEndpointsTests
 
     private static async Task<CustomWebApplicationFactory> CreateFactoryAsync()
     {
-        var factory = new CustomWebApplicationFactory();
+        var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         return factory;
     }
@@ -213,6 +213,7 @@ public sealed class AdminLegalSpecializationEndpointsTests
     {
         var response = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Specialization Client",
             userName = "specialization.client",
             email = "specialization.client@example.test",

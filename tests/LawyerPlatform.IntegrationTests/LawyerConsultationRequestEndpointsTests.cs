@@ -20,7 +20,7 @@ public sealed class LawyerConsultationRequestEndpointsTests
     [Fact]
     public async Task LawyerCanOnlyViewAndTransitionOwnRequestsWithContactHistoryAndConcurrency()
     {
-        await using var factory = new CustomWebApplicationFactory();
+        await using var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -270,7 +270,7 @@ public sealed class LawyerConsultationRequestEndpointsTests
     }
 
     private static async Task<(Guid ProfileId, Guid UserAccountId, string Token)> RegisterApproveAndLoginLawyerAsync(
-        CustomWebApplicationFactory factory,
+        AgreementEnabledWebApplicationFactory factory,
         HttpClient client,
         string userName,
         string phoneNumber,
@@ -280,6 +280,7 @@ public sealed class LawyerConsultationRequestEndpointsTests
         client.DefaultRequestHeaders.Authorization = null;
         var register = await client.PostAsJsonAsync("/api/v1/auth/lawyers/register", new
         {
+            agreements = AgreementTestData.Lawyer,
             fullName = $"{userName} Full Name",
             userName,
             email = $"{userName}@example.test",
@@ -339,6 +340,7 @@ public sealed class LawyerConsultationRequestEndpointsTests
         client.DefaultRequestHeaders.Authorization = null;
         var response = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId,
             consultationType = "Onsite",
             fullName,
@@ -358,6 +360,7 @@ public sealed class LawyerConsultationRequestEndpointsTests
         const string password = "ClientPassword1";
         var register = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Request Client",
             userName = "request.client",
             email = "request.client@example.test",

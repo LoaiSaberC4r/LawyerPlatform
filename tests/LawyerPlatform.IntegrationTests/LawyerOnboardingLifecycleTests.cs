@@ -15,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class LawyerOnboardingLifecycleTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class LawyerOnboardingLifecycleTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     private static readonly byte[] PdfBytes = Encoding.ASCII.GetBytes(
         "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF");
@@ -38,6 +38,7 @@ public sealed class LawyerOnboardingLifecycleTests(CustomWebApplicationFactory f
 
         var registration = await client.PostAsJsonAsync("/api/v1/auth/lawyers/register", new
         {
+            agreements = AgreementTestData.Lawyer,
             fullName = "Ahmed Mohamed Ali",
             userName = "ahmed.lifecycle",
             email = "ahmed.lifecycle@example.test",
@@ -605,6 +606,7 @@ public sealed class LawyerOnboardingLifecycleTests(CustomWebApplicationFactory f
 
         await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Client Authorization",
             userName = "client.authorization",
             email = "client.authorization@example.test",
@@ -619,6 +621,7 @@ public sealed class LawyerOnboardingLifecycleTests(CustomWebApplicationFactory f
         client.DefaultRequestHeaders.Authorization = null;
         await client.PostAsJsonAsync("/api/v1/auth/lawyers/register", new
         {
+            agreements = AgreementTestData.Lawyer,
             fullName = "Lawyer Authorization",
             userName = "lawyer.authorization",
             email = "lawyer.authorization@example.test",

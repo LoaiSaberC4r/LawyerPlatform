@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -31,7 +32,7 @@ public sealed record UpdateLawyerConsultationSettingsCommand(
     UpdateLawyerOnsiteConsultationSettings? Onsite,
     string? RowVersion)
     : ICommand<LawyerConsultationSettingsResponse>,
-      ITransactionalCommand<LawyerPlatformWritePersistence>;
+      ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 internal sealed class UpdateLawyerConsultationSettingsCommandValidator
     : AbstractValidator<UpdateLawyerConsultationSettingsCommand>

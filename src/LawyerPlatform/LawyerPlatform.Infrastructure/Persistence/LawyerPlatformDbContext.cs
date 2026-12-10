@@ -36,6 +36,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<LawyerSpecialization> LawyerSpecializations => Set<LawyerSpecialization>();
     public DbSet<LegalDocument> LegalDocuments => Set<LegalDocument>();
     public DbSet<LegalDocumentVersion> LegalDocumentVersions => Set<LegalDocumentVersion>();
+    public DbSet<LegalAgreementAcceptance> LegalAgreementAcceptances => Set<LegalAgreementAcceptance>();
     public DbSet<LawyerDocument> LawyerDocuments => Set<LawyerDocument>();
     public DbSet<LawyerApprovalStatusHistory> LawyerApprovalStatusHistory => Set<LawyerApprovalStatusHistory>();
     public DbSet<LawyerConsultationSettings> LawyerConsultationSettings => Set<LawyerConsultationSettings>();
@@ -47,12 +48,14 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        EnsureAppendOnlyEvidence();
         PrepareSqliteRowVersions();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        EnsureAppendOnlyEvidence();
         PrepareSqliteRowVersions();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -87,6 +90,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
         LegalDocumentConfiguration.Seed(modelBuilder.Entity<LegalDocument>(), sqlite);
         if (sqlite)
         {
+            LegalAgreementAcceptanceConfiguration.ConfigureSqlite(modelBuilder.Entity<LegalAgreementAcceptance>());
             ConfigureSqliteConcurrencyFallback(modelBuilder);
         }
     }
@@ -117,6 +121,15 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
             rowVersion.ValueGenerated = ValueGenerated.Never;
             rowVersion.SetBeforeSaveBehavior(PropertySaveBehavior.Save);
             rowVersion.SetAfterSaveBehavior(PropertySaveBehavior.Save);
+        }
+    }
+
+    private void EnsureAppendOnlyEvidence()
+    {
+        ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<LegalAgreementAcceptance>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Legal agreement evidence is append-only.");
         }
     }
 

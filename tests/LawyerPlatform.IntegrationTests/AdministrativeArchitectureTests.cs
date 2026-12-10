@@ -54,6 +54,20 @@ public sealed class AdministrativeArchitectureTests
                         };
                         Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
                     }
+                    else if (action.GetCustomAttributes<HttpGetAttribute>()
+                             .Any(attribute => attribute.Template?.EndsWith("/agreement-acceptances", StringComparison.Ordinal) == true))
+                    {
+                        var moduleView = controller.Name switch
+                        {
+                            nameof(AdminLawyersController) => Permissions.Lawyers.View,
+                            nameof(AdminClientsController) => Permissions.Clients.View,
+                            nameof(AdminConsultationRequestsController) => Permissions.Consultations.View,
+                            _ => throw new InvalidOperationException("Unrecognized agreement evidence route.")
+                        };
+                        Assert.Equal(2, required.Length);
+                        Assert.Contains(Permissions.AgreementAcceptances.View, required);
+                        Assert.Contains(moduleView, required);
+                    }
                     else if (controller == typeof(AdminLegalDocumentsController) &&
                              !action.GetCustomAttributes<HttpGetAttribute>().Any())
                     {
@@ -71,7 +85,7 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(62, permissions.Count);
+        Assert.Equal(68, permissions.Count);
         Assert.Equal(22, management);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
             permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));

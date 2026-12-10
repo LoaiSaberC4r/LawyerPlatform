@@ -1,6 +1,7 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Media;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -16,7 +17,7 @@ using Microsoft.Extensions.Logging;
 namespace LawyerPlatform.Application.Features.Lawyers.UpdateProfileImage;
 
 public sealed record UpdateProfileImageCommand(MediaUpload Image, string RowVersion)
-    : ICommand<UpdateProfileImageResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<UpdateProfileImageResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 public sealed record UpdateProfileImageResponse(bool HasProfileImage, string? ProfileImagePath, string RowVersion);
 

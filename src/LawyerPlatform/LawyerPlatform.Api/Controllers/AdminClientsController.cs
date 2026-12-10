@@ -1,7 +1,9 @@
 using LawyerPlatform.Application.Features.BusinessExports;
 using LawyerPlatform.Api.Authorization;
 using LawyerPlatform.Application.Security;
+using System.Globalization;
 using Asp.Versioning;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 using BuildingBlock.Api;
 using BuildingBlock.Domain.SharedDto;
 using LawyerPlatform.Api.Contracts.Clients;
@@ -45,6 +47,18 @@ public sealed class AdminClientsController(ISender sender) : ControllerBase
         => (await sender.Send(
             new GetAdminClientsQuery(pageNumber, pageSize),
             cancellationToken)).ToIActionResult(cancellationToken);
+
+    [HttpGet("{clientId:guid}/agreement-acceptances")]
+    [RequirePermission(Permissions.Clients.View)]
+    [RequirePermission(Permissions.AgreementAcceptances.View)]
+    [LegalAgreementEndpoint(LegalAgreementOperation.Read)]
+    [ProducesResponseType<AdminAccountAgreementAcceptances>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAgreementAcceptances(Guid clientId,
+        [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default) =>
+        (await sender.Send(new GetClientAgreementAcceptancesQuery(clientId,
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, pageNumber, pageSize), cancellationToken))
+            .ToIActionResult(cancellationToken);
 
     [HttpGet("{clientId:guid}")]
     [RequirePermission(Permissions.Clients.View)]

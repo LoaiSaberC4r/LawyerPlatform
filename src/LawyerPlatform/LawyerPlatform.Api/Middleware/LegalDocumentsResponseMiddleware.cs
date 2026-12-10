@@ -1,4 +1,6 @@
+using System.Data.Common;
 using BuildingBlock.Api.ProblemDetails;
+using LawyerPlatform.Domain.LegalDocuments;
 using LawyerPlatform.Api.OpenApi;
 
 namespace LawyerPlatform.Api.Middleware;
@@ -9,7 +11,8 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
     public async Task InvokeAsync(HttpContext context, IProblemDetailsMapper mapper)
     {
         var endpoint = context.GetEndpoint()?.Metadata.GetMetadata<LegalDocumentsEndpointAttribute>();
-        if (endpoint is null)
+        var agreement = context.GetEndpoint()?.Metadata.GetMetadata<LegalAgreementEndpointAttribute>();
+        if (endpoint is null && agreement is null)
         {
             await next(context);
             return;
@@ -17,8 +20,15 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
 
         context.Response.OnStarting(() =>
         {
-            context.Response.Headers.CacheControl = "no-store";
-            if (endpoint.IsPublic)
+            if (agreement?.PrivateResponse == true)
+            {
+                context.Response.Headers.CacheControl = "no-store, private";
+            }
+            else if (endpoint is not null)
+            {
+                context.Response.Headers.CacheControl = "no-store";
+            }
+            if (endpoint?.IsPublic == true || agreement?.PrivateResponse == true)
             {
                 context.Response.Headers.AppendCommaSeparatedValues("Vary", "Accept-Language");
             }
@@ -33,7 +43,11 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
         {
             // Parser, provider and serialization exceptions can contain submitted or stored text.
             RequestFailed(logger, exception.GetType().Name, context.TraceIdentifier);
-            var problem = mapper.MapException(context, exception);
+            var unavailable = agreement is not null && exception.GetBaseException() is DbException database &&
+                (database.IsTransient || agreement.Operation == LegalAgreementOperation.Read);
+            var problem = unavailable
+                ? mapper.Map(context, [LegalAgreementAcceptanceErrors.TemporarilyUnavailable])
+                : mapper.MapException(context, exception);
             context.Response.Clear();
             if (exception is BadHttpRequestException badRequest)
             {
@@ -43,6 +57,6 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Legal document request failed ({ExceptionType}). Trace identifier {TraceIdentifier}.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Legal document or agreement request failed ({ExceptionType}). Trace identifier {TraceIdentifier}.")]
     private static partial void RequestFailed(ILogger logger, string exceptionType, string traceIdentifier);
 }

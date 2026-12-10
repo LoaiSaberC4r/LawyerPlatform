@@ -34,7 +34,7 @@ The query uses the deployment database's normal read isolation. Summaries share 
 
 The persisted action is the report permission code. The audit includes actor ID, administrative role, UTC time, correlation ID, a generated operation GUID, report, format, locale, row and byte counts, and applied dimension names. Filter values, reference numbers, record IDs and spreadsheet contents are excluded. The record documents authorized file generation and release. It cannot establish that the browser received the file.
 
-The API preserves parsed query parameters for binding, strips the raw export query before downstream app request logging, clears URL tags on the application activity, and supplies `Cache-Control: no-store, private` even on export errors. It rejects plain HTTP outside Development. This avoids redirecting to a URL that has lost its filters and could produce a broader report. Application diagnostics use static query tags and low-cardinality report, format and outcome labels. Existing app settings suppress framework request-start logs at Information. Export filters can contain personal data. Before traffic is enabled, verify Kestrel/IIS access logs, reverse-proxy logs, ingress analytics and APM at request start, and confirm that URL query strings and request or response bodies are excluded for these paths. Also verify HTTPS scheme forwarding and allowed-origin header exposure through the production ingress.
+The API preserves parsed query parameters for binding, strips the raw export query before downstream app request logging, clears URL tags on the application activity, and supplies `Cache-Control: no-store, private` even on export errors. The original implementation rejected plain HTTP outside Development. The owner subsequently removed that restriction in PR #25. The export routes now support HTTP and HTTPS in every environment and proceed directly through the existing authenticated export pipeline. Application diagnostics use static query tags and low-cardinality report, format and outcome labels. Existing app settings suppress framework request-start logs at Information. Export filters can contain personal data. Before traffic is enabled, verify Kestrel/IIS access logs, reverse-proxy logs, ingress analytics and APM at request start, and confirm that URL query strings and request or response bodies are excluded for these paths. Also verify production transport encryption and allowed-origin header exposure at the ingress.
 
 ## Configuration and deployment
 
@@ -113,7 +113,7 @@ Peak before writing was 181,350,400 bytes. The cumulative peak exceeded 512 MiB 
 
 ### Outstanding acceptance
 
-Target catalog synchronization, production HTTPS and request-log verification, and production load and response-time checks remain deployment acceptance steps. The repository contains the updated project source of truth and Phase 2.1 administration notes. The externally supplied `AVOKATOO_PHASE_2_BACKEND_ROADMAP(1).md` was absent from the checkout. Update its export scope and implementation status to include Consultation Requests.
+Target catalog synchronization, production ingress transport and request-log verification, and production load and response-time checks remain deployment acceptance steps. The repository contains the updated project source of truth and Phase 2.1 administration notes. The externally supplied `AVOKATOO_PHASE_2_BACKEND_ROADMAP(1).md` was absent from the checkout. Update its export scope and implementation status to include Consultation Requests.
 
 ## Files changed
 

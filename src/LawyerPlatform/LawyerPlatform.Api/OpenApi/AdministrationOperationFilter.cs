@@ -80,7 +80,7 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
 
         if (metadata.OfType<BusinessExportEndpointAttribute>().Any())
         {
-            notes.Add("Returns an attachment. Choose xlsx (default) or csv. Use Accept-Language for ar or en (default). " +
+            notes.Add("Returns an attachment over HTTP or HTTPS. Choose xlsx (default) or csv. Use Accept-Language for ar or en (default). " +
                       "Date filters use yyyy-MM-dd, inclusive UTC days. Repeat a query key for multiple selections. " +
                       "The configured record limit applies to all matching rows.");
             foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])

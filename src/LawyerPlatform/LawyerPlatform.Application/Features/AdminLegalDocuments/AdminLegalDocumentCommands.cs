@@ -19,7 +19,8 @@ internal sealed class AdminLegalDocumentCommands(
     IDateTimeProvider clock,
     IConcurrencyTokenManager concurrency,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
-    AdministrativeAuditWriter audit)
+    AdministrativeAuditWriter audit,
+    ILegalAgreementPublicationGuard publicationGuard)
     : ICommandHandler<CreateLegalDocumentVersionCommand, AdminLegalDocumentVersionResponse>,
         ICommandHandler<UpdateLegalDocumentDraftCommand, AdminLegalDocumentVersionResponse>,
         ICommandHandler<PublishLegalDocumentVersionCommand, AdminLegalDocumentVersionResponse>,
@@ -104,7 +105,7 @@ internal sealed class AdminLegalDocumentCommands(
     public async Task<Result<AdminLegalDocumentVersionResponse>> Handle(
         PublishLegalDocumentVersionCommand request, CancellationToken cancellationToken)
     {
-        var loaded = await LoadAsync(request.DocumentType, request.VersionId, request.RowVersion, true, cancellationToken);
+        var loaded = await LoadAsync(request.DocumentType, request.VersionId, request.RowVersion, true, cancellationToken, lockPublication: true);
         if (loaded.IsFailure)
         {
             return Result<AdminLegalDocumentVersionResponse>.Fail(loaded.Errors);
@@ -138,7 +139,7 @@ internal sealed class AdminLegalDocumentCommands(
     public async Task<Result<AdminLegalDocumentVersionResponse>> Handle(
         DeactivateLegalDocumentVersionCommand request, CancellationToken cancellationToken)
     {
-        var loaded = await LoadAsync(request.DocumentType, request.VersionId, request.RowVersion, false, cancellationToken);
+        var loaded = await LoadAsync(request.DocumentType, request.VersionId, request.RowVersion, false, cancellationToken, lockPublication: true);
         if (loaded.IsFailure)
         {
             return Result<AdminLegalDocumentVersionResponse>.Fail(loaded.Errors);
@@ -177,7 +178,8 @@ internal sealed class AdminLegalDocumentCommands(
     }
 
     private async Task<Result<(LegalDocument Document, LegalDocumentVersion Version, LegalDocumentVersion? Current)>> LoadAsync(
-        string documentType, Guid versionId, string? token, bool includeCurrent, CancellationToken cancellationToken)
+        string documentType, Guid versionId, string? token, bool includeCurrent, CancellationToken cancellationToken,
+        bool lockPublication = false)
     {
         if (!LegalDocumentInput.TryParse<LegalDocumentType>(documentType, out var type))
         {
@@ -186,6 +188,11 @@ internal sealed class AdminLegalDocumentCommands(
         if (!LegalDocumentInput.TryDecode(token, out var rowVersion))
         {
             return MutationFailure(LegalDocumentErrors.InvalidRowVersion);
+        }
+
+        if (lockPublication && await publicationGuard.AcquireExclusiveAsync(type, cancellationToken) is { } error)
+        {
+            return MutationFailure(error);
         }
 
         var loaded = await store.LoadForMutationAsync(type, versionId, includeCurrent, cancellationToken);

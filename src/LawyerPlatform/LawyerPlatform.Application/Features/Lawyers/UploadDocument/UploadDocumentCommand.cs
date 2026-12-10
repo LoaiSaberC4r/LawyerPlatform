@@ -1,6 +1,7 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Media;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -16,7 +17,7 @@ using Microsoft.Extensions.Logging;
 namespace LawyerPlatform.Application.Features.Lawyers.UploadDocument;
 
 public sealed record UploadDocumentCommand(string DocumentType, MediaUpload File)
-    : ICommand<LawyerDocumentResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<LawyerDocumentResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 internal sealed class UploadDocumentCommandValidator : AbstractValidator<UploadDocumentCommand>
 {

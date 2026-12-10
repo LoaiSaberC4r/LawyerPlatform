@@ -373,7 +373,7 @@ public sealed class LawyerConsultationSettingsEndpointsTests
 
     private static async Task<CustomWebApplicationFactory> CreateFactoryAsync()
     {
-        var factory = new CustomWebApplicationFactory();
+        var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         return factory;
     }
@@ -393,6 +393,7 @@ public sealed class LawyerConsultationSettingsEndpointsTests
         const string password = "LawyerPassword1";
         var registration = await client.PostAsJsonAsync("/api/v1/auth/lawyers/register", new
         {
+            agreements = AgreementTestData.Lawyer,
             fullName = "Settings Lawyer",
             userName,
             email = $"{userName}@example.test",
@@ -412,6 +413,7 @@ public sealed class LawyerConsultationSettingsEndpointsTests
         const string password = "ClientPassword1";
         var registration = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Settings Client",
             userName,
             email = $"{userName}@example.test",

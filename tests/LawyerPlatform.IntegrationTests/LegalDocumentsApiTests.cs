@@ -18,16 +18,14 @@ public sealed class LegalDocumentsApiTests
     internal static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task FixedTypesRegistrationAndBilingualLifecycleWorkThroughExactRoutes()
+    public async Task FixedTypesAndBilingualLifecycleWorkThroughExactRoutes()
     {
         await using var factory = new CustomWebApplicationFactory();
         using var anonymous = PhaseOneTestHelpers.CreateClient(factory);
         using var client = PhaseOneTestHelpers.CreateClient(factory);
         await factory.SeedDatabaseAsync(Ct);
 
-        var registration = await PhaseOneTestHelpers.RegisterClientAsync(anonymous, "legal-regression", "legal@example.test",
-            "01012347777", "Legal Regression", Ct);
-        Assert.NotEqual(Guid.Empty, registration.UserAccountId);
+        await LegalAgreementAcceptanceApiTests.SeedLegacyClientAsync(factory.Services, "legal-regression", "01012347777");
         PhaseOneTestHelpers.UseToken(anonymous, await PhaseOneTestHelpers.LoginAndReadTokenAsync(
             anonymous, "legal-regression", PhaseOneTestHelpers.ClientPassword, Ct));
         await ProblemAsync(await anonymous.GetAsync(Admin, Ct), HttpStatusCode.Forbidden);

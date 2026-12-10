@@ -18,6 +18,7 @@ public static class PermissionCatalog
         new(nameof(Permissions.Areas), "المناطق", "Areas"),
         new(nameof(Permissions.LegalSpecializations), "التخصصات القانونية", "Legal specializations"),
         new(nameof(Permissions.LegalDocuments), "المستندات القانونية", "Legal documents"),
+        new(nameof(Permissions.AgreementAcceptances), "قبول الاتفاقيات", "Agreement acceptances"),
         new(nameof(Permissions.ContactInquiries), "استفسارات التواصل", "Contact inquiries"),
     });
 
@@ -67,6 +68,7 @@ public static class PermissionCatalog
         Define(Permissions.LegalSpecializations.Activate, nameof(Permissions.LegalSpecializations), "تفعيل التخصصات القانونية", "Activate legal specializations", 4),
         Define(Permissions.LegalSpecializations.Deactivate, nameof(Permissions.LegalSpecializations), "إلغاء تفعيل التخصصات القانونية", "Deactivate legal specializations", 5),
 
+        Define(Permissions.AgreementAcceptances.View, nameof(Permissions.AgreementAcceptances), "عرض سجلات قبول الاتفاقيات", "View agreement acceptances", 1),
         Define(Permissions.LegalDocuments.View, nameof(Permissions.LegalDocuments), "عرض المستندات القانونية", "View legal documents", 1),
         Define(Permissions.LegalDocuments.Create, nameof(Permissions.LegalDocuments), "إنشاء إصدارات المستندات القانونية", "Create legal document versions", 2),
         Define(Permissions.LegalDocuments.Update, nameof(Permissions.LegalDocuments), "تعديل مسودات المستندات القانونية", "Update legal document drafts", 3),

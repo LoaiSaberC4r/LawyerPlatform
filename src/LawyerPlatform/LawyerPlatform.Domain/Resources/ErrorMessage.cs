@@ -222,7 +222,6 @@ public static class ErrorMessage
     public static string BusinessExportAuditFailed => GetString(nameof(BusinessExportAuditFailed));
     public static string BusinessExportBusy => GetString(nameof(BusinessExportBusy));
     public static string BusinessExportGenerationFailed => GetString(nameof(BusinessExportGenerationFailed));
-    public static string BusinessExportHttpsRequired => GetString(nameof(BusinessExportHttpsRequired));
     public static string BusinessExportInvalidDateRange => GetString(nameof(BusinessExportInvalidDateRange));
     public static string BusinessExportInvalidFilter => GetString(nameof(BusinessExportInvalidFilter));
     public static string BusinessExportInvalidFormat => GetString(nameof(BusinessExportInvalidFormat));
@@ -248,4 +247,13 @@ public static class ErrorMessage
     public static string LegalDocumentInvalidHtmlContent => GetString(nameof(LegalDocumentInvalidHtmlContent));
     public static string LegalDocumentContentTooLarge => GetString(nameof(LegalDocumentContentTooLarge));
     public static string LegalDocumentVersionLimitReached => GetString(nameof(LegalDocumentVersionLimitReached));
+    public static string LegalAgreementAcceptanceRequired => GetString(nameof(LegalAgreementAcceptanceRequired));
+    public static string LegalAgreementAcceptanceSetInvalid => GetString(nameof(LegalAgreementAcceptanceSetInvalid));
+    public static string LegalAgreementInvalidLanguage => GetString(nameof(LegalAgreementInvalidLanguage));
+    public static string LegalAgreementVersionOutdated => GetString(nameof(LegalAgreementVersionOutdated));
+    public static string LegalAgreementRequiredDocumentUnavailable => GetString(nameof(LegalAgreementRequiredDocumentUnavailable));
+    public static string LegalAgreementInvalidActor => GetString(nameof(LegalAgreementInvalidActor));
+    public static string LegalAgreementGuestRequestNotFound => GetString(nameof(LegalAgreementGuestRequestNotFound));
+    public static string LegalAgreementConcurrencyConflict => GetString(nameof(LegalAgreementConcurrencyConflict));
+    public static string LegalAgreementTemporarilyUnavailable => GetString(nameof(LegalAgreementTemporarilyUnavailable));
 }

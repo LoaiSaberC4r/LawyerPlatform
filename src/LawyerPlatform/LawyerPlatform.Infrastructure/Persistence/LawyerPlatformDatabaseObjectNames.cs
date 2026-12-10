@@ -2,6 +2,9 @@ namespace LawyerPlatform.Infrastructure.Persistence;
 
 internal static class LawyerPlatformDatabaseObjectNames
 {
+    public const string AgreementUserVersionIndex = "UX_LegalAgreementAcceptances_User_Version";
+    public const string AgreementGuestVersionIndex = "UX_LegalAgreementAcceptances_GuestRequest_Version";
+
     public const string Schema = "dbo";
 
     public const string ConsultationRequestReferenceNumberUniqueIndex =

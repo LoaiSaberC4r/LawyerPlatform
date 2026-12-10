@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction.Encryption;
 using FluentValidation;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 using LawyerPlatform.Application.Common.Validation;
 using LawyerPlatform.Application.Features.Auth.Common;
 
@@ -9,6 +10,9 @@ internal sealed class RegisterLawyerCommandValidator : AbstractValidator<Registe
 {
     public RegisterLawyerCommandValidator(IPasswordService passwordService)
     {
+        RuleFor(command => command.Agreements).Custom((items, context) =>
+            LegalAgreementInputValidation.Validate(context, items, 3, 3));
+
         RuleFor(command => command.FullName)
             .NotEmpty().WithErrorCode("Account.FullNameRequired")
             .MaximumLength(200).WithErrorCode("Account.FullNameTooLong");

@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -14,7 +15,7 @@ using LawyerPlatform.Domain.ReferenceData;
 namespace LawyerPlatform.Application.Features.Lawyers.ReplaceSpecializations;
 
 public sealed record ReplaceSpecializationsCommand(IReadOnlyList<int> SpecializationIds, string RowVersion)
-    : ICommand<ReplaceSpecializationsResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<ReplaceSpecializationsResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 public sealed record ReplaceSpecializationsResponse(
     IReadOnlyList<LawyerSpecializationResponse> Specializations,

@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -13,7 +14,7 @@ using LawyerPlatform.Domain.Lawyers;
 namespace LawyerPlatform.Application.Features.Lawyers.DeleteDocument;
 
 public sealed record DeleteDocumentCommand(Guid DocumentId, string RowVersion)
-    : ICommand, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 internal sealed class DeleteDocumentCommandValidator : AbstractValidator<DeleteDocumentCommand>
 {

@@ -6,7 +6,7 @@
 | `/api/v1/admin/clients/export` | `Clients.View` and `Clients.Export` | 17 |
 | `/api/v1/admin/consultation-requests/export` | `Consultations.View` and `Consultations.Export` | 26 |
 
-Send an active bearer token over HTTPS. An Admin can receive the two permissions through separate active roles. SuperAdmin can download all three reports. Session and mandatory password-change rules apply to both.
+Send an active bearer token. The API serves these exports over HTTP and HTTPS in Development and Production. An Admin can receive the two permissions through separate active roles. SuperAdmin can download all three reports. Session and mandatory password-change rules apply to both. Configure production transport encryption at the hosting layer.
 
 ## Query options
 
@@ -146,7 +146,7 @@ this.http.get(exportUrl, {
 
 | HTTP | Common codes or reason |
 | ---: | --- |
-| 400 | `BusinessExport.HttpsRequired`, `BusinessExport.InvalidFormat`, `BusinessExport.InvalidFilter`, `BusinessExport.InvalidReference`, `BusinessExport.InvalidLocationHierarchy`, `BusinessExport.RecordLimitExceeded`, `Validation.BusinessExport.InvalidDateRange`, `Validation.BusinessExport.InvalidFilter`, or model-binding validation |
+| 400 | `BusinessExport.InvalidFormat`, `BusinessExport.InvalidFilter`, `BusinessExport.InvalidReference`, `BusinessExport.InvalidLocationHierarchy`, `BusinessExport.RecordLimitExceeded`, `Validation.BusinessExport.InvalidDateRange`, `Validation.BusinessExport.InvalidFilter`, or model-binding validation |
 | 401 | Missing, invalid, expired or revoked session |
 | 403 | Both effective permissions are required for Admin, with an eligible administrative session. Mandatory password change also returns 403. |
 | 429 | `BusinessExport.Busy`. Use `Retry-After` to schedule a retry. |

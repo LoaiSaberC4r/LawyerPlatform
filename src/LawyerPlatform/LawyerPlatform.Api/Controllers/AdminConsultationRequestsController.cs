@@ -3,6 +3,7 @@ using LawyerPlatform.Api.OpenApi;
 using LawyerPlatform.Api.Authorization;
 using LawyerPlatform.Application.Security;
 using Asp.Versioning;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Consultations;
 using LawyerPlatform.Application.Features.ConsultationRequests.Admin.GetRequest;
@@ -49,6 +50,16 @@ public sealed class AdminConsultationRequestsController(ISender sender) : Contro
         => (await sender.Send(new GetAdminConsultationRequestsQuery(
             searchText, status, lawyerId, clientProfileId, requesterType,
             createdFromUtc, createdToUtc, pageNumber, pageSize), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
+    [HttpGet("{requestId:guid}/agreement-acceptances")]
+    [RequirePermission(Permissions.Consultations.View)]
+    [RequirePermission(Permissions.AgreementAcceptances.View)]
+    [LegalAgreementEndpoint(LegalAgreementOperation.Read)]
+    [ProducesResponseType<AdminGuestAgreementAcceptances>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAgreementAcceptances(Guid requestId,
+        CancellationToken cancellationToken = default) =>
+        (await sender.Send(new GetGuestAgreementAcceptancesQuery(requestId), cancellationToken))
             .ToIActionResult(cancellationToken);
 
     [HttpGet("{requestId:guid}")]

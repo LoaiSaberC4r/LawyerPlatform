@@ -126,7 +126,8 @@ public sealed class EgyptianMobileNumberValidationTests
                 "client.one",
                 "client@example.test",
                 phoneNumber,
-                "StrongPassword1"));
+                "StrongPassword1",
+                [new(Guid.NewGuid(), "ar"), new(Guid.NewGuid(), "en")]));
 
     private ValidationResult ValidateLawyerRegistration(string phoneNumber)
         => new RegisterLawyerCommandValidator(_passwordService).Validate(
@@ -135,7 +136,8 @@ public sealed class EgyptianMobileNumberValidationTests
                 "lawyer.one",
                 "lawyer@example.test",
                 phoneNumber,
-                "StrongPassword1"));
+                "StrongPassword1",
+                [new(Guid.NewGuid(), "ar"), new(Guid.NewGuid(), "en"), new(Guid.NewGuid(), "ar")]));
 
     private static ValidationResult ValidateGuestCreation(string phoneNumber)
         => new CreateGuestConsultationRequestCommandValidator().Validate(
@@ -147,7 +149,8 @@ public sealed class EgyptianMobileNumberValidationTests
                 phoneNumber,
                 "guest@example.test",
                 "Consultation description",
-                null));
+                null,
+                [new(Guid.NewGuid(), "ar"), new(Guid.NewGuid(), "en")]));
 
     private static ValidationResult ValidateConsultationTracking(string phoneNumber)
         => new TrackConsultationRequestQueryValidator().Validate(

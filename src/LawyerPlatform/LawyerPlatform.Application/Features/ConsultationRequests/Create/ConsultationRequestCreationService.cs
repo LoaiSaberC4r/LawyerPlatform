@@ -7,6 +7,8 @@ using LawyerPlatform.Application.Abstractions.Lawyers;
 using LawyerPlatform.Application.Features.PublicLawyers.Common;
 using LawyerPlatform.Application.Persistence;
 using LawyerPlatform.Domain.Consultations;
+using LawyerPlatform.Domain.LegalDocuments;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Domain.ReferenceData;
 using LawyerPlatform.Application.Notifications.Email;
@@ -31,7 +33,8 @@ internal sealed class ConsultationRequestCreationService(
     IConsultationSchedulingTimeZone schedulingTimeZone,
     EmailNotificationCoordinator emailNotifications,
     IFrontendUrlsProvider frontendUrls,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    LegalAgreementAcceptanceService agreements)
 {
     private const int MaximumReferenceNumberAttempts = 5;
 
@@ -44,8 +47,16 @@ internal sealed class ConsultationRequestCreationService(
         string? email,
         string description,
         DateTime? preferredAppointmentOnUtc,
+        IReadOnlyList<LegalAgreementAcceptanceInput?>? inputs,
         CancellationToken cancellationToken)
-        => await CreateAsync(
+    {
+        var submission = await agreements.ValidateSubmissionAsync(LegalAgreementActorType.Guest, null, inputs, cancellationToken);
+        if (submission.IsFailure)
+        {
+            return Result<CreateConsultationRequestResponse>.Fail(submission.Errors);
+        }
+
+        return await CreateAsync(
             null,
             lawyerId,
             consultationType,
@@ -59,7 +70,9 @@ internal sealed class ConsultationRequestCreationService(
             null,
             null,
             null,
+            submission.Value,
             cancellationToken);
+    }
 
     public async Task<Result<CreateConsultationRequestResponse>> CreateClientAsync(
         Guid clientProfileId,
@@ -86,6 +99,7 @@ internal sealed class ConsultationRequestCreationService(
             requesterEmail,
             requesterPhoneNumber,
             clientProfileId.ToString("N"),
+            null,
             cancellationToken);
 
     private async Task<Result<CreateConsultationRequestResponse>> CreateAsync(
@@ -102,6 +116,7 @@ internal sealed class ConsultationRequestCreationService(
         string? persistedRequesterEmail,
         string? persistedRequesterPhoneNumber,
         string? requesterIdentity,
+        IReadOnlyList<LegalAgreementAcceptanceInput>? guestAgreements,
         CancellationToken cancellationToken)
     {
         var specializationNameAr = "غير محدد";
@@ -221,6 +236,11 @@ internal sealed class ConsultationRequestCreationService(
             if (!await creationPersistence.TryAddAsync(request, cancellationToken))
             {
                 continue;
+            }
+
+            if (guestAgreements is not null && agreements.StageGuest(request, guestAgreements) is { } error)
+            {
+                return Result<CreateConsultationRequestResponse>.Fail(error);
             }
 
             await emailNotifications.QueueConsultationCreatedAsync(

@@ -25,7 +25,7 @@ public sealed class AdminConsultationRequestEndpointsTests
     [Fact]
     public async Task SuperAdminCanFilterInspectAndTransitionAllRequestsWithConcurrencyAndTerminalRules()
     {
-        await using var factory = new CustomWebApplicationFactory();
+        await using var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -238,6 +238,7 @@ public sealed class AdminConsultationRequestEndpointsTests
         client.DefaultRequestHeaders.Authorization = null;
         var response = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId,
             consultationType = "Onsite",
             legalSpecializationId = 1,
@@ -256,6 +257,7 @@ public sealed class AdminConsultationRequestEndpointsTests
         const string password = "ClientPassword1";
         var register = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Unauthorized Client",
             userName = "admin.denied.client",
             email = "admin.denied.client@example.test",
@@ -294,7 +296,7 @@ public sealed class AdminConsultationRequestEndpointsTests
         return body.GetProperty("accessToken").GetString()!;
     }
 
-    private static async Task<Guid> CreateEligibleLawyerAsync(CustomWebApplicationFactory factory)
+    private static async Task<Guid> CreateEligibleLawyerAsync(AgreementEnabledWebApplicationFactory factory)
     {
         var nowUtc = DateTime.UtcNow;
         var account = UserAccount.CreateLawyer(
