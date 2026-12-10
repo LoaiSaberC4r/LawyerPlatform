@@ -8,6 +8,8 @@ using LawyerPlatform.Application.Features.Auth.Common;
 using LawyerPlatform.Application.Notifications.Email;
 using LawyerPlatform.Application.Persistence;
 using LawyerPlatform.Domain.Accounts;
+using LawyerPlatform.Domain.LegalDocuments;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 using LawyerPlatform.Domain.Lawyers;
 
 namespace LawyerPlatform.Application.Features.Auth.RegisterLawyer;
@@ -18,7 +20,8 @@ internal sealed class RegisterLawyerCommandHandler(
     IPasswordService passwordService,
     IAccountIdentifierNormalizer normalizer,
     IDateTimeProvider clock,
-    EmailNotificationCoordinator emailNotifications)
+    EmailNotificationCoordinator emailNotifications,
+    LegalAgreementAcceptanceService agreements)
     : ICommandHandler<RegisterLawyerCommand, RegisterLawyerResponse>
 {
     public async Task<Result<RegisterLawyerResponse>> Handle(RegisterLawyerCommand command, CancellationToken cancellationToken)
@@ -64,6 +67,18 @@ internal sealed class RegisterLawyerCommandHandler(
         if (profileResult.IsFailure)
         {
             return Result<RegisterLawyerResponse>.Fail(profileResult.Errors);
+        }
+
+        var submission = await agreements.ValidateSubmissionAsync(LegalAgreementActorType.Lawyer, null,
+            command.Agreements, cancellationToken);
+        if (submission.IsFailure)
+        {
+            return Result<RegisterLawyerResponse>.Fail(submission.Errors);
+        }
+
+        if (agreements.StageAccount(accountResult.Value, LegalAgreementAcceptanceSource.Registration, submission.Value) is { } error)
+        {
+            return Result<RegisterLawyerResponse>.Fail(error);
         }
 
         await unitOfWork.WriteRepository<UserAccount>().AddAsync(accountResult.Value, cancellationToken);

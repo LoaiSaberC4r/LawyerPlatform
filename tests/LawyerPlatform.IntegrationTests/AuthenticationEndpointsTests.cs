@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class AuthenticationEndpointsTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task Swagger_ContainsIdentityAndReferenceDataEndpoints()
@@ -90,6 +90,7 @@ public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory fac
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = clientFullName,
                 userName = clientUserName,
                 email = clientEmail,
@@ -110,6 +111,7 @@ public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory fac
             "/api/v1/auth/lawyers/register",
             new
             {
+                agreements = AgreementTestData.Lawyer,
                 fullName = lawyerFullName,
                 userName = lawyerUserName,
                 email = lawyerEmail,
@@ -131,6 +133,7 @@ public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory fac
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Duplicate Registration Email Client",
                 userName = clientUserName.ToUpperInvariant(),
                 email = duplicateEmail,
@@ -221,6 +224,7 @@ public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory fac
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Client One",
                 userName = "client.one",
                 email = "client.one@example.test",
@@ -234,6 +238,7 @@ public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory fac
             "/api/v1/auth/lawyers/register",
             new
             {
+                agreements = AgreementTestData.Lawyer,
                 fullName = "Lawyer One",
                 userName = "lawyer.one",
                 email = "lawyer.one@example.test",
@@ -249,6 +254,7 @@ public sealed class AuthenticationEndpointsTests(CustomWebApplicationFactory fac
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Duplicate",
                 userName = "CLIENT.ONE",
                 email = "other@example.test",

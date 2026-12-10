@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
@@ -19,7 +20,7 @@ public sealed record CreateClientConsultationRequestCommand(
     int? LegalSpecializationId,
     string Description,
     DateTime? PreferredAppointmentOnUtc)
-    : ICommand<CreateConsultationRequestResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<CreateConsultationRequestResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentClientAgreements;
 
 internal sealed class CreateClientConsultationRequestCommandValidator
     : AbstractValidator<CreateClientConsultationRequestCommand>

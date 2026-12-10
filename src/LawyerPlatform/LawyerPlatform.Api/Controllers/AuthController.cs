@@ -2,6 +2,8 @@ using Asp.Versioning;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Authorization;
 using LawyerPlatform.Api.Contracts.Auth;
+using LawyerPlatform.Api.Contracts.LegalDocuments;
+using LawyerPlatform.Api.OpenApi;
 using LawyerPlatform.Application.Features.Auth.ChangePassword;
 using LawyerPlatform.Application.Features.Administration;
 using LawyerPlatform.Application.Features.Auth.Common;
@@ -25,6 +27,8 @@ namespace LawyerPlatform.Api.Controllers;
 public sealed class AuthController(ISender sender) : ControllerBase
 {
     [HttpPost("clients/register")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ClientOrGuestSubmission)]
+    [ProducesResponseType<RegisterClientResponse>(StatusCodes.Status201Created)]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> RegisterClient(RegisterAccountRequest request, CancellationToken cancellationToken)
@@ -34,7 +38,8 @@ public sealed class AuthController(ISender sender) : ControllerBase
             request.UserName,
             request.Email,
             request.PhoneNumber,
-            request.Password), cancellationToken);
+            request.Password,
+            LegalAgreementAcceptanceContract.Map(request.Agreements)), cancellationToken);
 
         return result.IsSuccess
             ? StatusCode(StatusCodes.Status201Created, result.Value)
@@ -42,6 +47,8 @@ public sealed class AuthController(ISender sender) : ControllerBase
     }
 
     [HttpPost("lawyers/register")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.LawyerSubmission)]
+    [ProducesResponseType<RegisterLawyerResponse>(StatusCodes.Status201Created)]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> RegisterLawyer(RegisterAccountRequest request, CancellationToken cancellationToken)
@@ -51,7 +58,8 @@ public sealed class AuthController(ISender sender) : ControllerBase
             request.UserName,
             request.Email,
             request.PhoneNumber,
-            request.Password), cancellationToken);
+            request.Password,
+            LegalAgreementAcceptanceContract.Map(request.Agreements)), cancellationToken);
 
         return result.IsSuccess
             ? StatusCode(StatusCodes.Status201Created, result.Value)

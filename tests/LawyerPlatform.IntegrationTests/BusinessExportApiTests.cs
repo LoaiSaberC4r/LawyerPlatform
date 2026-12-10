@@ -61,7 +61,7 @@ public sealed class BusinessExportApiTests(LawyerPlatformSqlServerFixture fixtur
         await factory.Services.SynchronizePermissionCatalogAsync(Ct);
         var actors = await SeedActors(factory.Services);
         await using var db = fixture.CreateContext();
-        Assert.Equal(43, await db.Permissions.CountAsync(p => p.IsActive, Ct));
+        Assert.Equal(44, await db.Permissions.CountAsync(p => p.IsActive, Ct));
         PhaseOneTestHelpers.UseToken(client, actors.SuperAdmin);
         var catalog = await client.GetFromJsonAsync<JsonElement>(Base + "permissions", Ct);
         var published = catalog.EnumerateArray().SelectMany(group => group.GetProperty("permissions").EnumerateArray())

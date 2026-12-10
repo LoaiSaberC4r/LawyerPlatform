@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using LawyerPlatform.Api.OpenApi;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Consultations;
 using LawyerPlatform.Application.Features.ConsultationRequests.CreateClient;
@@ -34,6 +35,7 @@ public sealed class ClientConsultationRequestsController(ISender sender) : Contr
             .ToIActionResult(cancellationToken);
 
     [HttpPost]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> Create(
         CreateClientConsultationRequest request,
         CancellationToken cancellationToken)

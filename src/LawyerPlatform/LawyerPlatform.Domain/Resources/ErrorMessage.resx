@@ -263,4 +263,31 @@
   <data name="LegalDocumentInvalidHtmlContent" xml:space="preserve"><value>The document HTML could not be processed.</value></data>
   <data name="LegalDocumentContentTooLarge" xml:space="preserve"><value>The document content exceeds its allowed size.</value></data>
   <data name="LegalDocumentVersionLimitReached" xml:space="preserve"><value>The document has reached its version limit.</value></data>
+  <data name="LegalAgreementAcceptanceRequired" xml:space="preserve">
+    <value>Review and accept the current required agreements to continue.</value>
+  </data>
+  <data name="LegalAgreementAcceptanceSetInvalid" xml:space="preserve">
+    <value>Submit the exact versions of all outstanding required agreements.</value>
+  </data>
+  <data name="LegalAgreementInvalidLanguage" xml:space="preserve">
+    <value>Select the language in which you reviewed the agreement.</value>
+  </data>
+  <data name="LegalAgreementVersionOutdated" xml:space="preserve">
+    <value>A required agreement has changed. Review the current version and accept it again.</value>
+  </data>
+  <data name="LegalAgreementRequiredDocumentUnavailable" xml:space="preserve">
+    <value>A required agreement is currently unavailable.</value>
+  </data>
+  <data name="LegalAgreementInvalidActor" xml:space="preserve">
+    <value>This account cannot perform the requested agreement operation.</value>
+  </data>
+  <data name="LegalAgreementGuestRequestNotFound" xml:space="preserve">
+    <value>Guest consultation request not found.</value>
+  </data>
+  <data name="LegalAgreementConcurrencyConflict" xml:space="preserve">
+    <value>Agreement evidence changed concurrently. Refresh your status and try again.</value>
+  </data>
+  <data name="LegalAgreementTemporarilyUnavailable" xml:space="preserve">
+    <value>The agreement operation is temporarily unavailable.</value>
+  </data>
 </root>

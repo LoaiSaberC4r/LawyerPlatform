@@ -75,6 +75,11 @@ public static class Permissions
         public const string View = "ContactInquiries.View";
     }
 
+    public static class AgreementAcceptances
+    {
+        public const string View = "AgreementAcceptances.View";
+    }
+
     public static class LegalDocuments
     {
         public const string View = "LegalDocuments.View";

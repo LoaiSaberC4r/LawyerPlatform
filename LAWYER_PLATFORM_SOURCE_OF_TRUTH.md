@@ -77,4 +77,16 @@
 - Soft deletion is limited to live, never-published drafts and keeps the version number consumed. Version rowversion and root revision guard each mutation. Published history and actor IDs are retained.
 - Existing Admin RBAC protects all administrative reads and writes. Writes require View and the matching action grant. Every successful mutation writes allowlisted metadata to the administrative audit log in the business transaction.
 - Public reads show only current published versions in the requested Arabic or English language, with Arabic fallback, using fresh current-pointer selection. Public metadata lists omit HTML.
-- Agreement acceptance and enforcement belong to AVK-P2.2-004. The version IDs, immutable text, and effective intervals support that later work. Registration and sign-in continue with their current contracts.
+- The immutable version IDs and effective intervals are the publication authority for AVK-P2.2-004.
+
+## Approved Phase 2.2 Feature 04 — Digital Agreement Acceptance
+
+- Client registration and each Guest consultation require the current Terms and Conditions and Privacy Policy versions. Lawyer registration also requires the current Lawyer Agreement. Privacy Policy is an acknowledgment of reading. Terms and Conditions and Lawyer Agreement require explicit agreement. Admin and SuperAdmin are exempt. Refund Policy is optional.
+- Each affirmative action creates immutable evidence for the exact version and displayed language with actor, source, server UTC time and server correlation identifier. Registration evidence belongs to the account. Guest evidence belongs to the server-created request. The API collects no IP address or User-Agent for evidence.
+- Registration commits account, profile, evidence and outbox together. Guest creation commits the winning consultation request, its evidence and outbox together. Evidence is retained without automatic deletion or historic backfill. Legal review and feature 006 own account deletion and retention policy.
+- Client and Lawyer compliance is derived from current publications and existing evidence. A changed or previously unaccepted current version requires new action. A retry for already-accepted current versions preserves the original records. Missing required publications block applicable submissions and protected business writes.
+- Publication and deactivation synchronize with compliance checks through transaction commit. Protected writes check live compliance, including when an existing token predates a publication. Login, password lifecycle, permitted reads, public browsing and Guest tracking remain available. Lawyer approval, public eligibility and receipt of consultations follow the existing lifecycle.
+- Clients and Lawyers can read their own status and paginated metadata history. Administrative reads for selected Lawyer, Client and Guest consultation evidence require both the module View permission and `AgreementAcceptances.View`. No administrative action can accept on behalf of a user.
+- Release requires approved bilingual essential publications, controlled migration and permission synchronization, followed by coordinated backend and frontend activation. The checkout records the implementation and its verification.
+
+[API integration guide](AVK_P2_2_004_API_GUIDE.md) · [Implementation report](AVK_P2_2_004_IMPLEMENTATION_REPORT.md)

@@ -146,7 +146,7 @@ public sealed class ClientAndGuestConsultationReadEndpointsTests
 
     private static async Task<CustomWebApplicationFactory> CreateFactoryAsync()
     {
-        var factory = new CustomWebApplicationFactory();
+        var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         return factory;
     }
@@ -164,6 +164,7 @@ public sealed class ClientAndGuestConsultationReadEndpointsTests
         client.DefaultRequestHeaders.Authorization = null;
         var register = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = $"{userName} Full Name",
             userName,
             email,
@@ -209,6 +210,7 @@ public sealed class ClientAndGuestConsultationReadEndpointsTests
     {
         var response = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId,
             consultationType = "Onsite",
             legalSpecializationId = 1,

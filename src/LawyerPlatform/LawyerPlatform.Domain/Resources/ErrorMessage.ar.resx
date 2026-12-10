@@ -263,4 +263,31 @@
   <data name="LegalDocumentInvalidHtmlContent" xml:space="preserve"><value>تعذرت معالجة محتوى المستند.</value></data>
   <data name="LegalDocumentContentTooLarge" xml:space="preserve"><value>يتجاوز محتوى المستند الحجم المسموح به.</value></data>
   <data name="LegalDocumentVersionLimitReached" xml:space="preserve"><value>وصل المستند إلى الحد الأقصى للإصدارات.</value></data>
+  <data name="LegalAgreementAcceptanceRequired" xml:space="preserve">
+    <value>يرجى مراجعة الاتفاقيات المطلوبة الحالية والموافقة عليها للمتابعة.</value>
+  </data>
+  <data name="LegalAgreementAcceptanceSetInvalid" xml:space="preserve">
+    <value>أرسل الإصدارات المحددة لجميع الاتفاقيات المطلوبة التي لم تقبلها بعد.</value>
+  </data>
+  <data name="LegalAgreementInvalidLanguage" xml:space="preserve">
+    <value>حدد اللغة التي راجعت بها الاتفاقية.</value>
+  </data>
+  <data name="LegalAgreementVersionOutdated" xml:space="preserve">
+    <value>تغيرت إحدى الاتفاقيات المطلوبة. راجع الإصدار الحالي ووافق عليه مجدداً.</value>
+  </data>
+  <data name="LegalAgreementRequiredDocumentUnavailable" xml:space="preserve">
+    <value>إحدى الاتفاقيات المطلوبة غير متاحة حالياً.</value>
+  </data>
+  <data name="LegalAgreementInvalidActor" xml:space="preserve">
+    <value>لا يمكن لهذا الحساب تنفيذ العملية المطلوبة الخاصة بالاتفاقيات.</value>
+  </data>
+  <data name="LegalAgreementGuestRequestNotFound" xml:space="preserve">
+    <value>لم يتم العثور على طلب استشارة للضيف.</value>
+  </data>
+  <data name="LegalAgreementConcurrencyConflict" xml:space="preserve">
+    <value>تغير سجل الموافقة بالتزامن. حدّث الحالة وحاول مرة أخرى.</value>
+  </data>
+  <data name="LegalAgreementTemporarilyUnavailable" xml:space="preserve">
+    <value>العملية الخاصة بالاتفاقيات غير متاحة مؤقتاً.</value>
+  </data>
 </root>

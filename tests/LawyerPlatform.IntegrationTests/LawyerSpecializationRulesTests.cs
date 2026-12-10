@@ -10,8 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class LawyerSpecializationRulesTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>, IAsyncLifetime
+public sealed class LawyerSpecializationRulesTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>, IAsyncLifetime
 {
     public async ValueTask InitializeAsync()
         => await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
@@ -96,6 +96,7 @@ public sealed class LawyerSpecializationRulesTests(CustomWebApplicationFactory f
         const string password = "LawyerPassword1";
         var register = await client.PostAsJsonAsync("/api/v1/auth/lawyers/register", new
         {
+            agreements = AgreementTestData.Lawyer,
             fullName = "Specialization Test Lawyer",
             userName,
             email = $"{userName}@example.test",

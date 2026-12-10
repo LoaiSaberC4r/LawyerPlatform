@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using LawyerPlatform.Api.OpenApi;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Clients;
 using LawyerPlatform.Application.Features.Clients.Dashboard;
@@ -23,6 +24,7 @@ public sealed class ClientController(ISender sender) : ControllerBase
             .ToIActionResult(cancellationToken);
 
     [HttpPut("profile")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     [ProducesResponseType(typeof(ClientOwnProfileResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateProfile(
         UpdateClientProfileRequest request,

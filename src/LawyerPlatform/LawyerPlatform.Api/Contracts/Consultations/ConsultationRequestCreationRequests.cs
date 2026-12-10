@@ -1,3 +1,5 @@
+using LawyerPlatform.Api.Contracts.LegalDocuments;
+
 namespace LawyerPlatform.Api.Contracts.Consultations;
 
 public sealed record CreateGuestConsultationRequest(
@@ -8,7 +10,8 @@ public sealed record CreateGuestConsultationRequest(
     string PhoneNumber,
     string? Email,
     string Description,
-    DateTime? PreferredAppointmentOnUtc);
+    DateTime? PreferredAppointmentOnUtc,
+    IReadOnlyList<LegalAgreementAcceptanceItem?>? Agreements = null);
 
 public sealed record CreateClientConsultationRequest(
     Guid LawyerId,

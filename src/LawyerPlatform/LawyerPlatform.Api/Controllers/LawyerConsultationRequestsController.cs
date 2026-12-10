@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using LawyerPlatform.Api.OpenApi;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Consultations;
 using LawyerPlatform.Application.Features.ConsultationRequests.Lawyer.GetRequest;
@@ -34,6 +35,7 @@ public sealed class LawyerConsultationRequestsController(ISender sender) : Contr
             .ToIActionResult(cancellationToken);
 
     [HttpPut("{requestId:guid}/status")]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ProtectedWrite)]
     public async Task<IActionResult> UpdateStatus(
         Guid requestId,
         UpdateConsultationStatusRequest request,

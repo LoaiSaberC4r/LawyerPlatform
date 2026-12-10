@@ -159,8 +159,13 @@ public sealed class LegalDocumentsSqlServerTests(LawyerPlatformSqlServerFixture 
         Assert.NotEqual(created.RowVersion, saved.RowVersion);
         Assert.Equal(saved, await client.GetFromJsonAsync<AdminLegalDocumentVersionResponse>(PathFor(saved), Ct));
 
-        var published = await RaceAsync(gate,
-            () => PublishAsync(client, saved), () => PublishAsync(client, saved), HttpStatusCode.OK);
+        var publishRace = await RaceBehindGuardedWriterAsync(gate,
+            () => PublishAsync(client, saved), () => PublishAsync(client, saved));
+        var published = await VersionAsync(publishRace[0]);
+        using (var blockedPublisher = publishRace[1])
+        {
+            await ConflictAsync(blockedPublisher);
+        }
         Assert.Equal("Published", published.Status);
 
         var draft = await SaveAsync(client, await CreateAsync(client, type), "Replacement", "New terms");
@@ -317,9 +322,9 @@ public sealed class LegalDocumentsSqlServerTests(LawyerPlatformSqlServerFixture 
 
         var current = (await client.GetFromJsonAsync<AdminLegalDocumentVersionResponse>(PathFor(second), Ct))!;
         var third = await SaveAsync(client, await CreateAsync(client, type), "Third refund", "Updated again");
-        gate.Arm();
-        var responses = await Task.WhenAll(PublishAsync(client, third), client.PostAsJsonAsync(
-            PathFor(second) + "/deactivate", new { current.RowVersion, reason = "Protected note" }, Ct));
+        var responses = await RaceBehindGuardedWriterAsync(gate, () => PublishAsync(client, third),
+            () => client.PostAsJsonAsync(PathFor(second) + "/deactivate",
+                new { current.RowVersion, reason = "Protected note" }, Ct));
         using var publishedRace = responses[0];
         using var deactivatedRace = responses[1];
         Assert.Single(responses, response => response.IsSuccessStatusCode);
@@ -467,6 +472,25 @@ public sealed class LegalDocumentsSqlServerTests(LawyerPlatformSqlServerFixture 
         titleAr = "عنوان", titleEn = title, contentAr = "<p>محتوى</p>", contentEn = "<p>Content</p>",
         changeSummary = "Changes", version.RowVersion
     }, Ct);
+
+    private static async Task<HttpResponseMessage[]> RaceBehindGuardedWriterAsync(LegalSaveGate gate,
+        Func<Task<HttpResponseMessage>> first, Func<Task<HttpResponseMessage>> second)
+    {
+        gate.Arm();
+        var writer = first();
+        Task<HttpResponseMessage> contender;
+        try
+        {
+            await gate.Arrived.Task.WaitAsync(TimeSpan.FromSeconds(20), Ct);
+            contender = second();
+        }
+        finally
+        {
+            // A second pointer writer now waits on the publication lock before it can reach SaveChanges.
+            gate.Release();
+        }
+        return await Task.WhenAll(writer, contender);
+    }
 
     private static async Task<AdminLegalDocumentVersionResponse> RaceAsync(LegalSaveGate gate,
         Func<Task<HttpResponseMessage>> first, Func<Task<HttpResponseMessage>> second, HttpStatusCode success)

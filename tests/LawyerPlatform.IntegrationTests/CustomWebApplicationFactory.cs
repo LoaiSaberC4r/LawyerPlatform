@@ -17,10 +17,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
+public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _webRootPath;
     private readonly string? _sqlServerConnectionString;
+    protected virtual bool PublishFixtureAgreements => false;
 
     public CustomWebApplicationFactory()
         : this(Path.Combine(
@@ -165,10 +166,12 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             using var provider = services.BuildServiceProvider();
             using var scope = provider.CreateScope();
-            scope.ServiceProvider
-                .GetRequiredService<LawyerPlatformDbContext>()
-                .Database
-                .EnsureCreated();
+            var db = scope.ServiceProvider.GetRequiredService<LawyerPlatformDbContext>();
+            db.Database.EnsureCreated();
+            if (PublishFixtureAgreements)
+            {
+                AgreementTestData.PublishFixtureVersions(db);
+            }
         });
     }
 }

@@ -104,6 +104,8 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<ILegalDocumentWriteStore, LegalDocumentWriteStore>();
         services.AddScoped<ILegalDocumentReadStore, LegalDocumentReadStore>();
+        services.AddScoped<ILegalAgreementAcceptanceStore, LegalAgreementAcceptanceStore>();
+        services.AddScoped<ILegalAgreementPublicationGuard, LegalAgreementPublicationGuard>();
         services.AddScoped<ILegalDocumentHtmlSanitizer, LegalDocumentHtmlSanitizer>();
         services.AddScoped<IBusinessExportDataReader, BusinessExportDataReader>();
         services.AddSingleton<IBusinessExportWriter, BusinessExportWriter>();

@@ -14,7 +14,7 @@ internal sealed class LegalDocumentReadStore(LawyerPlatformDbContext db) : ILega
     {
         var query =
             from document in db.LegalDocuments.AsNoTracking()
-            join version in OpenPublications()
+            join version in OpenPublications(db)
                 on new { Root = document.Id, Version = document.CurrentPublishedVersionId }
                 equals new { Root = version.LegalDocumentId, Version = (Guid?)version.Id } into published
             from current in published.DefaultIfEmpty()
@@ -129,7 +129,7 @@ internal sealed class LegalDocumentReadStore(LawyerPlatformDbContext db) : ILega
                     ? LegalDocumentVersionStatus.Published : null
         };
 
-    private IQueryable<LegalDocumentVersion> OpenPublications() =>
+    internal static IQueryable<LegalDocumentVersion> OpenPublications(LawyerPlatformDbContext db) =>
         db.LegalDocumentVersions.AsNoTracking().Where(version =>
             version.PublishedOnUtc != null && version.PublishedByUserId != null &&
             version.PublishedOnUtc == version.EffectiveFromUtc && version.EffectiveToUtc == null &&
@@ -137,7 +137,7 @@ internal sealed class LegalDocumentReadStore(LawyerPlatformDbContext db) : ILega
 
     private IQueryable<PublicMetadata> PublishedMetadata(string language) =>
         from document in db.LegalDocuments.AsNoTracking()
-        join version in OpenPublications()
+        join version in OpenPublications(db)
             on new { Root = document.Id, Version = document.CurrentPublishedVersionId }
             equals new { Root = version.LegalDocumentId, Version = (Guid?)version.Id }
         select new PublicMetadata

@@ -78,6 +78,8 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<AdministrationOperationFilter>();
     options.OperationFilter<LegalDocumentsOperationFilter>();
+    options.OperationFilter<LegalAgreementOperationFilter>();
+    options.SchemaFilter<LegalAgreementSchemaFilter>();
     options.SchemaFilter<LegalDocumentsSchemaFilter>();
 });
 
@@ -177,6 +179,9 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("LawyerOnly", policy =>
         policy.RequireRole(AccountRole.Lawyer.ToString()));
+
+    options.AddPolicy("LegalAgreementAccount", policy =>
+        policy.RequireRole(nameof(AccountRole.Client), nameof(AccountRole.Lawyer)));
 
     options.AddPolicy("ClientOnly", policy =>
         policy.RequireRole(AccountRole.Client.ToString()));

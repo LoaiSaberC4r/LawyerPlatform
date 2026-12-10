@@ -15,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class ContactInquiryEndpointsTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class ContactInquiryEndpointsTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task PublicCreatePersistsInquiryAndTwoOutboxRowsWhileAdminReadsAreRoleProtectedAndProjected()

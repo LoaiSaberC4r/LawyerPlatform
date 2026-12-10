@@ -36,7 +36,7 @@ public sealed class LegalDocumentsAuthorizationTests
         var issuer = scope.ServiceProvider.GetRequiredService<IJwtProvider>();
         var actor = Guid.NewGuid();
         var now = DateTime.UtcNow;
-        Assert.Equal(43, await db.Permissions.CountAsync(item => item.IsActive, Ct));
+        Assert.Equal(44, await db.Permissions.CountAsync(item => item.IsActive, Ct));
         var legalPermissions = await db.Permissions.Where(item => item.Code.StartsWith("LegalDocuments.")).ToListAsync(Ct);
         Assert.Equal(6, legalPermissions.Count);
         Assert.Empty(await db.AdministrativeRolePermissions.ToListAsync(Ct));

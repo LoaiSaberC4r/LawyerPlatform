@@ -264,7 +264,7 @@ public sealed class AdminLocationEndpointsTests
 
     private static async Task<CustomWebApplicationFactory> CreateFactoryAsync()
     {
-        var factory = new CustomWebApplicationFactory();
+        var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         return factory;
     }
@@ -314,6 +314,7 @@ public sealed class AdminLocationEndpointsTests
         const string password = "ClientPassword1";
         var response = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Location Client", userName = "location.client",
             email = "location.client@example.test", phoneNumber = "01089111111", password
         }, TestContext.Current.CancellationToken);

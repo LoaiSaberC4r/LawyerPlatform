@@ -265,6 +265,7 @@ public sealed class ConsultationAvailabilityAndPriceSnapshotTests
         }
 
         context.LawyerProfiles.Add(profile);
+        AgreementTestData.AddLawyerEvidence(context, account.Id, nowUtc);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var token = scope.ServiceProvider.GetRequiredService<IJwtProvider>().GenerateToken(
             account,
@@ -286,6 +287,7 @@ public sealed class ConsultationAvailabilityAndPriceSnapshotTests
         SetToken(client, null);
         return client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId,
             consultationType,
             legalSpecializationId = 1,
@@ -353,6 +355,7 @@ public sealed class ConsultationAvailabilityAndPriceSnapshotTests
         const string password = "ClientPassword1";
         var registration = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Availability Client",
             userName,
             email = "availability.client@example.test",
@@ -405,7 +408,7 @@ public sealed class ConsultationAvailabilityAndPriceSnapshotTests
 
     private static async Task<CustomWebApplicationFactory> CreateFactoryAsync()
     {
-        var factory = new CustomWebApplicationFactory();
+        var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         return factory;
     }

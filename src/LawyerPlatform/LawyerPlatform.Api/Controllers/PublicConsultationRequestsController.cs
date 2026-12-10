@@ -1,6 +1,9 @@
 using Asp.Versioning;
 using BuildingBlock.Api;
 using LawyerPlatform.Api.Contracts.Consultations;
+using LawyerPlatform.Api.Contracts.LegalDocuments;
+using LawyerPlatform.Api.OpenApi;
+using LawyerPlatform.Application.Features.ConsultationRequests.Create;
 using LawyerPlatform.Application.Features.ConsultationRequests.CreateGuest;
 using LawyerPlatform.Application.Features.ConsultationRequests.PublicTracking;
 using MediatR;
@@ -17,6 +20,8 @@ namespace LawyerPlatform.Api.Controllers;
 public sealed class PublicConsultationRequestsController(ISender sender) : ControllerBase
 {
     [HttpPost]
+    [LegalAgreementEndpoint(LegalAgreementOperation.ClientOrGuestSubmission)]
+    [ProducesResponseType<CreateConsultationRequestResponse>(StatusCodes.Status201Created)]
     [EnableRateLimiting("consultation-guest")]
     public async Task<IActionResult> Create(
         CreateGuestConsultationRequest request,
@@ -30,7 +35,8 @@ public sealed class PublicConsultationRequestsController(ISender sender) : Contr
             request.PhoneNumber,
             request.Email,
             request.Description,
-            request.PreferredAppointmentOnUtc), cancellationToken);
+            request.PreferredAppointmentOnUtc,
+            LegalAgreementAcceptanceContract.Map(request.Agreements)), cancellationToken);
         return result.IsSuccess
             ? StatusCode(StatusCodes.Status201Created, result.Value)
             : result.ToIActionResult(cancellationToken);

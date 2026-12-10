@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -21,7 +22,7 @@ public sealed record UpdateOwnProfileCommand(
     int? YearsOfExperience,
     string? ProfessionalRegistrationNumber,
     string RowVersion)
-    : ICommand<LawyerOwnProfileResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<LawyerOwnProfileResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 internal sealed class UpdateOwnProfileCommandValidator : AbstractValidator<UpdateOwnProfileCommand>
 {

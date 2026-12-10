@@ -17,8 +17,8 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace LawyerPlatform.IntegrationTests;
 
-public sealed class PasswordResetEndpointsTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class PasswordResetEndpointsTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task PasswordReset_EndToEnd_RevokesOldJwtAndDoesNotPersistPlaintextSecrets()
@@ -291,6 +291,7 @@ public sealed class PasswordResetEndpointsTests(CustomWebApplicationFactory fact
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Password Reset Client",
                 userName,
                 email,
@@ -342,8 +343,8 @@ public sealed class PasswordResetEndpointsTests(CustomWebApplicationFactory fact
     }
 }
 
-public sealed class PasswordResetAccountStatusTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class PasswordResetAccountStatusTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task SuspendedLawyer_CanResetWithoutChangingAccountOrApprovalStatus()
@@ -357,6 +358,7 @@ public sealed class PasswordResetAccountStatusTests(CustomWebApplicationFactory 
             "/api/v1/auth/lawyers/register",
             new
             {
+                agreements = AgreementTestData.Lawyer,
                 fullName = "Suspended Reset Lawyer",
                 userName = "password.reset.suspended.lawyer",
                 email,
@@ -408,6 +410,7 @@ public sealed class PasswordResetAccountStatusTests(CustomWebApplicationFactory 
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Inactive Reset Client",
                 userName = "password.reset.inactive.client",
                 email,
@@ -526,8 +529,8 @@ public sealed class PasswordResetRateLimitTests
     }
 }
 
-public sealed class PasswordResetCooldownTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class PasswordResetCooldownTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task ResendBeforeCooldown_IsSafelyThrottledWithoutSendingOrReplacingOtp()
@@ -542,6 +545,7 @@ public sealed class PasswordResetCooldownTests(CustomWebApplicationFactory facto
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Password Cooldown Client",
                 userName = "password.cooldown.client",
                 email,
@@ -588,8 +592,8 @@ public sealed class PasswordResetCooldownTests(CustomWebApplicationFactory facto
     }
 }
 
-public sealed class PasswordResetFailureTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class PasswordResetFailureTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     [Fact]
     public async Task WeakAndCurrentPasswordsFailWithoutConsumingChallengeThenDifferentPasswordSucceeds()
@@ -712,7 +716,7 @@ public sealed class PasswordResetFailureTests(CustomWebApplicationFactory factor
     {
         var response = await client.PostAsJsonAsync(
             "/api/v1/auth/clients/register",
-            new { fullName = "Password Failure Client", userName, email, phoneNumber, password },
+            new { agreements = AgreementTestData.Client, fullName = "Password Failure Client", userName, email, phoneNumber, password },
             cancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -762,8 +766,8 @@ public sealed class PasswordResetFailureTests(CustomWebApplicationFactory factor
     }
 }
 
-public sealed class CredentialVersionTokenValidationTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
+public sealed class CredentialVersionTokenValidationTests(AgreementEnabledWebApplicationFactory factory)
+    : IClassFixture<AgreementEnabledWebApplicationFactory>
 {
     private const string Issuer = "LawyerPlatform.Api.Tests";
     private const string Audience = "LawyerPlatform.TestClients";
@@ -852,6 +856,7 @@ public sealed class CredentialVersionTokenValidationTests(CustomWebApplicationFa
             "/api/v1/auth/clients/register",
             new
             {
+                agreements = AgreementTestData.Client,
                 fullName = "Credential Version Client",
                 userName = email[..email.IndexOf('@')],
                 email,

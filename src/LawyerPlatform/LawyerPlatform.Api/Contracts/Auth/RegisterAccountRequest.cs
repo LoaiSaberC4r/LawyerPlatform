@@ -1,3 +1,5 @@
+using LawyerPlatform.Api.Contracts.LegalDocuments;
+
 namespace LawyerPlatform.Api.Contracts.Auth;
 
 public sealed record RegisterAccountRequest(
@@ -5,4 +7,5 @@ public sealed record RegisterAccountRequest(
     string UserName,
     string Email,
     string PhoneNumber,
-    string Password);
+    string Password,
+    IReadOnlyList<LegalAgreementAcceptanceItem?>? Agreements = null);

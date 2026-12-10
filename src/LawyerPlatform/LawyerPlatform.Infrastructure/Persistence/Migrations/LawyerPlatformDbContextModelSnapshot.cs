@@ -987,6 +987,70 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("LawyerSpecializations", (string)null);
                 });
 
+            modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalAgreementAcceptance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AcceptanceSource")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AcceptedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ActorType")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ConsultationRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)");
+
+                    b.Property<Guid>("LegalDocumentVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalDocumentVersionId");
+
+                    b.HasIndex("ConsultationRequestId", "LegalDocumentVersionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LegalAgreementAcceptances_GuestRequest_Version")
+                        .HasFilter("[ConsultationRequestId] IS NOT NULL");
+
+                    b.HasIndex("UserAccountId", "LegalDocumentVersionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LegalAgreementAcceptances_User_Version")
+                        .HasFilter("[UserAccountId] IS NOT NULL");
+
+                    b.HasIndex("UserAccountId", "AcceptedOnUtc", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("IX_LegalAgreementAcceptances_User_History");
+
+                    b.ToTable("LegalAgreementAcceptances", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Correlation", "[CorrelationId] COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^0-9A-Za-z._-]%' AND DATALENGTH([CorrelationId]) BETWEEN 2 AND 256 AND LEN([CorrelationId]) * 2 = DATALENGTH([CorrelationId])");
+
+                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Guids", "[Id] <> '00000000-0000-0000-0000-000000000000'\nAND [LegalDocumentVersionId] <> '00000000-0000-0000-0000-000000000000'\nAND ([UserAccountId] IS NULL OR [UserAccountId] <> '00000000-0000-0000-0000-000000000000')\nAND ([ConsultationRequestId] IS NULL OR [ConsultationRequestId] <> '00000000-0000-0000-0000-000000000000')");
+
+                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Language", "DATALENGTH([Language]) = 2 AND [Language] COLLATE Latin1_General_100_BIN2 IN ('ar', 'en')");
+
+                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Owner", "([UserAccountId] IS NOT NULL AND [ConsultationRequestId] IS NULL\n    AND [ActorType] IN (2, 3) AND [AcceptanceSource] IN (1, 3))\nOR ([UserAccountId] IS NULL AND [ConsultationRequestId] IS NOT NULL\n    AND [ActorType] = 1 AND [AcceptanceSource] = 2)");
+                        });
+                });
+
             modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1172,11 +1236,11 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.ToTable("LegalDocumentVersions", null, t =>
                         {
-                            t.HasCheckConstraint("CK_LegalDocumentVersions_Deletion", "[RestoredOnUtc] IS NULL AND\n    (([IsDeleted] = 0 AND [DeletedOnUtc] IS NULL AND [DeletedByUserId] IS NULL)\n    OR ([IsDeleted] = 1 AND [PublishedOnUtc] IS NULL AND [DeletedOnUtc] IS NOT NULL AND [DeletedByUserId] IS NOT NULL))");
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_Deletion", "[RestoredOnUtc] IS NULL AND\r\n    (([IsDeleted] = 0 AND [DeletedOnUtc] IS NULL AND [DeletedByUserId] IS NULL)\r\n    OR ([IsDeleted] = 1 AND [PublishedOnUtc] IS NULL AND [DeletedOnUtc] IS NOT NULL AND [DeletedByUserId] IS NOT NULL))");
 
-                            t.HasCheckConstraint("CK_LegalDocumentVersions_End", "([EffectiveToUtc] IS NULL AND [EndedByUserId] IS NULL AND [EndReason] IS NULL AND [DeactivationReason] IS NULL)\nOR ([EffectiveToUtc] IS NOT NULL AND [EffectiveFromUtc] IS NOT NULL AND [EffectiveToUtc] >= [EffectiveFromUtc]\n    AND [EndedByUserId] IS NOT NULL AND [EndReason] IS NOT NULL\n    AND (([EndReason] = 1 AND [DeactivationReason] IS NULL)\n      OR ([EndReason] = 2 AND [DeactivationReason] IS NOT NULL AND TRIM([DeactivationReason]) <> '')))");
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_End", "([EffectiveToUtc] IS NULL AND [EndedByUserId] IS NULL AND [EndReason] IS NULL AND [DeactivationReason] IS NULL)\r\nOR ([EffectiveToUtc] IS NOT NULL AND [EffectiveFromUtc] IS NOT NULL AND [EffectiveToUtc] >= [EffectiveFromUtc]\r\n    AND [EndedByUserId] IS NOT NULL AND [EndReason] IS NOT NULL\r\n    AND (([EndReason] = 1 AND [DeactivationReason] IS NULL)\r\n      OR ([EndReason] = 2 AND [DeactivationReason] IS NOT NULL AND TRIM([DeactivationReason]) <> '')))");
 
-                            t.HasCheckConstraint("CK_LegalDocumentVersions_Publication", "([PublishedOnUtc] IS NULL AND [PublishedByUserId] IS NULL AND [EffectiveFromUtc] IS NULL\n    AND [EffectiveToUtc] IS NULL)\nOR ([PublishedOnUtc] IS NOT NULL AND [PublishedByUserId] IS NOT NULL AND [EffectiveFromUtc] IS NOT NULL\n    AND [EffectiveFromUtc] = [PublishedOnUtc])");
+                            t.HasCheckConstraint("CK_LegalDocumentVersions_Publication", "([PublishedOnUtc] IS NULL AND [PublishedByUserId] IS NULL AND [EffectiveFromUtc] IS NULL\r\n    AND [EffectiveToUtc] IS NULL)\r\nOR ([PublishedOnUtc] IS NOT NULL AND [PublishedByUserId] IS NOT NULL AND [EffectiveFromUtc] IS NOT NULL\r\n    AND [EffectiveFromUtc] = [PublishedOnUtc])");
 
                             t.HasCheckConstraint("CK_LegalDocumentVersions_VersionNumber", "[VersionNumber] > 0");
                         });
@@ -1672,6 +1736,25 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Navigation("LawyerProfile");
 
                     b.Navigation("LegalSpecialization");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalAgreementAcceptance", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Consultations.ConsultationRequest", null)
+                        .WithMany()
+                        .HasForeignKey("ConsultationRequestId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("LawyerPlatform.Domain.LegalDocuments.LegalDocumentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("LegalDocumentVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.Accounts.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.LegalDocuments.LegalDocument", b =>

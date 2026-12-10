@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -20,7 +21,7 @@ public sealed record UpdateLawyerConsultationStatusCommand(
     ConsultationRequestStatus Status,
     string? Reason,
     string RowVersion)
-    : ICommand<UpdateLawyerConsultationStatusResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<UpdateLawyerConsultationStatusResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 public sealed record UpdateLawyerConsultationStatusResponse(
     Guid Id,

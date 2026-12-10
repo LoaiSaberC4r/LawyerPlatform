@@ -92,6 +92,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
         var guestWithoutEmail = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId = eligibleLawyerId,
             consultationType = "Online",
             fullName = "Guest Without Email",
@@ -147,6 +148,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
         var missingName = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId = eligibleLawyerId,
             consultationType = "Online",
             fullName = "",
@@ -157,6 +159,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
         var missingPhone = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId = eligibleLawyerId,
             consultationType = "Online",
             fullName = "Guest",
@@ -167,6 +170,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
         var invalidEmail = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId = eligibleLawyerId,
             consultationType = "Online",
             fullName = "Guest",
@@ -210,6 +214,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
         var past = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId = eligibleLawyerId,
             consultationType = "Online",
             fullName = "Guest",
@@ -224,6 +229,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
         var missingType = await client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId = eligibleLawyerId,
             fullName = "Guest",
             phoneNumber = "01012345678",
@@ -310,7 +316,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
     [Fact]
     public async Task ReferenceNumberDatabaseCollisionRetriesWithANewBoundedCandidate()
     {
-        await using var rootFactory = new CustomWebApplicationFactory();
+        await using var rootFactory = new AgreementEnabledWebApplicationFactory();
         await using var factory = rootFactory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
@@ -340,7 +346,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
     [Fact]
     public async Task ExhaustedReferenceNumberDatabaseCollisionsReturnStableConflictWithoutA500()
     {
-        await using var rootFactory = new CustomWebApplicationFactory();
+        await using var rootFactory = new AgreementEnabledWebApplicationFactory();
         await using var factory = rootFactory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
@@ -385,7 +391,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
 
     private static async Task<CustomWebApplicationFactory> CreateFactoryAsync()
     {
-        var factory = new CustomWebApplicationFactory();
+        var factory = new AgreementEnabledWebApplicationFactory();
         await factory.SeedDatabaseAsync(TestContext.Current.CancellationToken);
         return factory;
     }
@@ -432,6 +438,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
         int? specializationId)
         => client.PostAsJsonAsync("/api/v1/public/consultation-requests", new
         {
+            agreements = AgreementTestData.Client,
             lawyerId,
             consultationType = "Online",
             legalSpecializationId = specializationId,
@@ -447,6 +454,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
         const string password = "ClientPassword1";
         var register = await client.PostAsJsonAsync("/api/v1/auth/clients/register", new
         {
+            agreements = AgreementTestData.Client,
             fullName = "Consultation Client",
             userName,
             email = "consultation.client@example.test",
@@ -469,7 +477,7 @@ public sealed class ConsultationRequestCreationEndpointsTests
         return registered.GetProperty("clientProfileId").GetGuid();
     }
 
-    private static async Task<Guid> CreateLawyerAsync(
+    internal static async Task<Guid> CreateLawyerAsync(
         WebApplicationFactory<Program> factory,
         string userName,
         bool complete,

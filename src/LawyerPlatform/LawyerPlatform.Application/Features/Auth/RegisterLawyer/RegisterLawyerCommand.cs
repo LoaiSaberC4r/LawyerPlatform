@@ -1,6 +1,7 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
 using LawyerPlatform.Application.Persistence;
+using LawyerPlatform.Application.Features.LegalAgreementAcceptances;
 
 namespace LawyerPlatform.Application.Features.Auth.RegisterLawyer;
 
@@ -9,7 +10,8 @@ public sealed record RegisterLawyerCommand(
     string UserName,
     string Email,
     string PhoneNumber,
-    string Password)
+    string Password,
+    IReadOnlyList<LegalAgreementAcceptanceInput?>? Agreements = null)
     : ICommand<RegisterLawyerResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
 
 public sealed record RegisterLawyerResponse(

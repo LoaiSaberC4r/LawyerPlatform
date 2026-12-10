@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using BuildingBlock.Application.Abstraction.Persistence;
+using LawyerPlatform.Application.Behaviors;
 using BuildingBlock.Application.Abstraction.Security;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Application.Time;
@@ -25,7 +26,7 @@ public sealed record UpsertPrimaryOfficeCommand(
     decimal? Latitude,
     decimal? Longitude,
     string? RowVersion)
-    : ICommand<LawyerOfficeResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>;
+    : ICommand<LawyerOfficeResponse>, ITransactionalCommand<LawyerPlatformWritePersistence>, IRequiresCurrentLawyerAgreements;
 
 internal sealed class UpsertPrimaryOfficeCommandValidator : AbstractValidator<UpsertPrimaryOfficeCommand>
 {
