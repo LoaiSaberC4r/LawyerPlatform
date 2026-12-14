@@ -364,7 +364,9 @@ app.Map(profileImagesOptions.PublicPathBase, profileImageFiles =>
 {
     profileImageFiles.Use(async (context, next) =>
     {
-        if (!ProfileImageStaticPathPolicy.IsAllowed(context.Request.Path.Value))
+        context.Response.Headers.CacheControl = "no-store";
+        if (!await ProfileImageStaticPathPolicy.CanServeAsync(context.Request.Path.Value,
+                context.RequestServices.GetRequiredService<LawyerPlatformDbContext>(), context.RequestAborted))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;

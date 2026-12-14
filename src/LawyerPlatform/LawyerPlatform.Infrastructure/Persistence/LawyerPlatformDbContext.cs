@@ -9,6 +9,7 @@ using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Domain.LegalDocuments;
 using LawyerPlatform.Domain.ReferenceData;
 using LawyerPlatform.Infrastructure.Email;
+using LawyerPlatform.Infrastructure.Media;
 using LawyerPlatform.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -18,6 +19,8 @@ namespace LawyerPlatform.Infrastructure.Persistence;
 public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbContext> options)
     : DbContext(options)
 {
+    internal DbSet<FileCleanupJob> FileCleanupJobs => Set<FileCleanupJob>();
+    internal DbSet<LegalAgreementSubject> LegalAgreementSubjects => Set<LegalAgreementSubject>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<PasswordResetChallenge> PasswordResetChallenges => Set<PasswordResetChallenge>();
     public DbSet<AdministratorProfile> AdministratorProfiles => Set<AdministratorProfile>();
@@ -45,11 +48,13 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
     public DbSet<ConsultationRequestStatusHistory> ConsultationRequestStatusHistory => Set<ConsultationRequestStatusHistory>();
     public DbSet<ContactInquiry> ContactInquiries => Set<ContactInquiry>();
+    internal DbSet<EmailOutboxReceipt> EmailOutboxReceipts => Set<EmailOutboxReceipt>();
     public DbSet<EmailOutboxMessage> EmailOutboxMessages => Set<EmailOutboxMessage>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         EnsureAppendOnlyEvidence();
+        ReserveSubjectIds();
         PrepareSqliteRowVersions();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -57,6 +62,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         EnsureAppendOnlyEvidence();
+        ReserveSubjectIds();
         PrepareSqliteRowVersions();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -65,6 +71,18 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyWriteConfigurations(typeof(LawyerPlatformDbContext).Assembly);
+        modelBuilder.Entity<LegalAgreementSubject>(subject =>
+        {
+            subject.ToTable("LegalAgreementSubjects");
+            subject.HasKey(item => item.Id);
+            subject.Property(item => item.Id).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<EmailOutboxReceipt>(receipt =>
+        {
+            receipt.ToTable("EmailOutboxReceipts");
+            receipt.HasKey(item => item.KeyHash);
+            receipt.Property(item => item.KeyHash).HasMaxLength(64).IsUnicode(false).ValueGeneratedNever();
+        });
         modelBuilder.ApplySoftDeleteQueryFilter();
 
         if (string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.SqlServer", StringComparison.Ordinal))
@@ -127,9 +145,28 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
         }
     }
 
+    private void ReserveSubjectIds()
+    {
+        // Insert once per new identity, even if the account has not yet accepted a publication.
+        // Retrying an unsaved registration may already have staged its reservation.
+        var ids = ChangeTracker.Entries<UserAccount>().Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id).ToArray();
+        if (ids.Length == 0) return;
+
+        var staged = ChangeTracker.Entries<LegalAgreementSubject>().Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.Id);
+        LegalAgreementSubjects.AddRange(ids.Except(staged).Select(id => new LegalAgreementSubject(id)).ToArray());
+    }
+
     private void EnsureAppendOnlyEvidence()
     {
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries().Any(entry => entry.Entity is AdministrativeAuditLog or LegalAgreementSubject or EmailOutboxReceipt &&
+            entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Administrative audit and historical identities are append-only.");
+        }
+
         if (ChangeTracker.Entries<LegalAgreementAcceptance>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
         {
             throw new InvalidOperationException("Legal agreement evidence is append-only.");

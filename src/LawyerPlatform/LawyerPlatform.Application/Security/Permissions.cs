@@ -39,6 +39,7 @@ public static class Permissions
     public static class Governorates
     {
         public const string View = "Governorates.View";
+        public const string HardDelete = "Governorates.HardDelete";
         public const string Create = "Governorates.Create";
         public const string Update = "Governorates.Update";
         public const string Activate = "Governorates.Activate";
@@ -48,6 +49,7 @@ public static class Permissions
     public static class Cities
     {
         public const string View = "Cities.View";
+        public const string HardDelete = "Cities.HardDelete";
         public const string Create = "Cities.Create";
         public const string Update = "Cities.Update";
         public const string Activate = "Cities.Activate";
@@ -57,6 +59,7 @@ public static class Permissions
     public static class Areas
     {
         public const string View = "Areas.View";
+        public const string HardDelete = "Areas.HardDelete";
         public const string Create = "Areas.Create";
         public const string Update = "Areas.Update";
         public const string Activate = "Areas.Activate";
@@ -66,6 +69,7 @@ public static class Permissions
     public static class LegalSpecializations
     {
         public const string View = "LegalSpecializations.View";
+        public const string HardDelete = "LegalSpecializations.HardDelete";
         public const string Create = "LegalSpecializations.Create";
         public const string Update = "LegalSpecializations.Update";
         public const string Activate = "LegalSpecializations.Activate";
@@ -75,6 +79,7 @@ public static class Permissions
     public static class ContactInquiries
     {
         public const string View = "ContactInquiries.View";
+        public const string HardDelete = "ContactInquiries.HardDelete";
     }
 
     public static class AgreementAcceptances
@@ -85,6 +90,7 @@ public static class Permissions
     public static class LegalDocuments
     {
         public const string View = "LegalDocuments.View";
+        public const string HardDeleteDraft = "LegalDocuments.HardDeleteDraft";
         public const string Create = "LegalDocuments.Create";
         public const string Update = "LegalDocuments.Update";
         public const string Publish = "LegalDocuments.Publish";

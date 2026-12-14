@@ -24,6 +24,8 @@ internal sealed class LawyerProfileConfiguration : IWriteEntityConfiguration<Law
             .WithOne()
             .HasForeignKey<LawyerProfile>(profile => profile.UserAccountId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(profile => profile.ApprovedByUserId);
+        builder.HasIndex(profile => profile.ProfileImageStorageKey);
         builder.HasIndex(profile => profile.UserAccountId)
             .IsUnique()
             .HasDatabaseName("UX_LawyerProfiles_UserAccountId");

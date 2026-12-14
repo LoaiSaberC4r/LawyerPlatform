@@ -11,6 +11,8 @@ internal sealed class UserAccountConfiguration : IWriteEntityConfiguration<UserA
     {
         builder.ToTable("UserAccounts");
         builder.HasKey(account => account.Id);
+        builder.HasOne<LegalAgreementSubject>().WithOne().HasForeignKey<UserAccount>(account => account.Id)
+            .OnDelete(DeleteBehavior.NoAction);
         builder.Property(account => account.UserName).HasMaxLength(50).IsRequired();
         builder.Property(account => account.NormalizedUserName).HasMaxLength(50).IsRequired();
         builder.Property(account => account.Email).HasMaxLength(200).IsRequired();

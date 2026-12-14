@@ -1,9 +1,23 @@
+using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Infrastructure.Options;
+using LawyerPlatform.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace LawyerPlatform.Infrastructure.Media;
 
 public static class ProfileImageStaticPathPolicy
 {
+    public static async Task<bool> CanServeAsync(string? path, LawyerPlatformDbContext db, CancellationToken ct)
+    {
+        if (!IsAllowed(path)) return false;
+        // Historical deployments also serve existing standalone images. Use the committed, immutable
+        // deletion record to revoke the entire retired profile namespace, including URL case variants.
+        var id = Guid.ParseExact(path!.Split('/')[2], "N");
+        var entityId = id.ToString();
+        return !await db.AdministrativeAuditLogs.AsNoTracking().AnyAsync(log =>
+            log.EntityType == nameof(LawyerProfile) && log.EntityId == entityId && log.Action == "Lawyers.HardDeleted", ct);
+    }
+
     public static bool IsAllowed(string? path)
     {
         if (string.IsNullOrWhiteSpace(path) ||

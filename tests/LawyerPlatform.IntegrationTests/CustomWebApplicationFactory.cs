@@ -103,6 +103,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["DatabaseInitialization:ApplySeedingOnStartup"] = "false",
                 ["FrontendUrls:ConsultationTrackingUrl"] = "https://frontend.example.test/consultation/track",
                 ["EmailOutbox:Enabled"] = "false",
+                ["FileCleanup:Enabled"] = "false",
                 ["Cors:AllowAnyOrigin"] = "false",
                 ["Cors:AllowCredentials"] = "false",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",

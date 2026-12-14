@@ -25,7 +25,7 @@ public sealed class ContactInquiryPersistenceModelTests
         Assert.Equal(ContactInquiry.MaximumInquiryTypeLength, entity.FindProperty(nameof(ContactInquiry.InquiryType))!.GetMaxLength());
         Assert.Equal(ContactInquiry.MaximumMessageLength, entity.FindProperty(nameof(ContactInquiry.Message))!.GetMaxLength());
         Assert.Null(entity.FindProperty("Status"));
-        Assert.Null(entity.FindProperty("RowVersion"));
+        Assert.True(entity.FindProperty("RowVersion")!.IsConcurrencyToken);
         Assert.Null(entity.FindProperty("IsDeleted"));
 
         var index = Assert.Single(

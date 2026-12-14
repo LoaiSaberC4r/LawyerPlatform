@@ -1,5 +1,7 @@
 using System.Net.Mail;
 using System.Text;
+using BuildingBlock.Domain.Results;
+using MediatR;
 using BuildingBlock.Application.Exceptions;
 using BuildingBlock.Infrastructure.Bootstrap;
 using BuildingBlock.Infrastructure.EntityFrameworkCore.SqlServer;
@@ -32,6 +34,7 @@ using LawyerPlatform.Infrastructure.Media;
 using LawyerPlatform.Infrastructure.Options;
 using LawyerPlatform.Infrastructure.Persistence;
 using LawyerPlatform.Infrastructure.ReferenceData;
+using LawyerPlatform.Infrastructure.Retention;
 using LawyerPlatform.Infrastructure.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -123,6 +126,16 @@ public static class DependencyInjection
                 options => ConsultationSchedulingTimeZone.CanResolve(options.TimeZoneId),
                 "Consultation scheduling time zone is invalid.")
             .ValidateOnStart();
+        services.AddOptions<DataRetentionOptions>()
+            .Bind(configuration.GetSection(DataRetentionOptions.SectionName))
+            .Validate(options => options.IsValid(), "Data retention options are invalid.")
+            .ValidateOnStart();
+        services.AddScoped<DataRetentionProcessor>();
+        services.AddOptions<FileCleanupOptions>()
+            .Bind(configuration.GetSection(FileCleanupOptions.SectionName))
+            .Validate(settings => settings.IsValid(), "File cleanup options are invalid.")
+            .ValidateOnStart();
+        services.AddScoped<FileCleanupProcessor>();
         services.AddOptions<EmailOutboxOptions>()
             .Bind(configuration.GetSection(EmailOutboxOptions.SectionName))
             .Validate(
@@ -157,6 +170,11 @@ public static class DependencyInjection
         services.AddScoped<IEffectivePermissionReader, EffectivePermissionReader>();
         services.AddScoped<IAdministrationReader, AdministrationReader>();
         services.AddScoped<IAdministrationPersistence, AdministrationPersistence>();
+        services.AddScoped<IHardDeleteStore, HardDeleteStore>();
+        services.AddScoped<IModuleDeletionStore, ModuleDeletionStore>();
+        AddDeletionExecution<HardDeleteCommand>(services);
+        AddDeletionExecution<DeleteModuleRecordCommand>(services);
+        AddDeletionExecution<HardDeleteLawyerDocumentCommand>(services);
         services.AddScoped<IPasswordChallengePersistence, PasswordChallengePersistence>();
         services.AddSingleton<ILawyerDocumentPolicy, LawyerDocumentPolicy>();
         services.AddSingleton<IProfileImagePathResolver, ProfileImagePathResolver>();
@@ -190,6 +208,8 @@ public static class DependencyInjection
         services.AddSingleton<IDatabaseMigrationService, EfCoreDatabaseMigrationService>();
         services.AddHostedService<DatabaseInitializationHostedService>();
         services.AddHostedService<EmailOutboxBackgroundService>();
+        services.AddHostedService<FileCleanupBackgroundService>();
+        services.AddHostedService<DataRetentionBackgroundService>();
 
         services.AddDbContext<LawyerPlatformDbContext>((serviceProvider, options) =>
             options
@@ -214,6 +234,9 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
         return services.GetRequiredService<IMediaStoragePathResolver>().RootPath;
     }
+
+    private static void AddDeletionExecution<T>(IServiceCollection services) where T : IHardDeleteCommand =>
+        services.Insert(0, ServiceDescriptor.Transient<IPipelineBehavior<T, Result<bool>>, HardDeleteExecution<T>>());
 
     private static bool ValidateInitialSuperAdmin(InitialSuperAdminOptions options)
         => !options.Enabled ||

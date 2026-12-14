@@ -12,6 +12,7 @@ internal sealed class ContactInquiryConfiguration
     {
         builder.ToTable("ContactInquiries");
         builder.HasKey(inquiry => inquiry.Id);
+        builder.Property(inquiry => inquiry.RowVersion).IsRowVersion();
         builder.Property(inquiry => inquiry.FullName)
             .HasMaxLength(ContactInquiry.MaximumFullNameLength)
             .IsUnicode()

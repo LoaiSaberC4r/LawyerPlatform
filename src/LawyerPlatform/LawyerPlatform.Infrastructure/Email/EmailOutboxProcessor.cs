@@ -82,6 +82,13 @@ internal sealed partial class EmailOutboxProcessor(
     {
         try
         {
+            // A deletion can cancel the claim while this message waits behind other sends.
+            if (!await dbContext.EmailOutboxMessages.AsNoTracking().AnyAsync(item => item.Id == message.Id &&
+                item.Status == EmailOutboxStatus.Processing && item.ProcessingToken == processingToken, cancellationToken))
+            {
+                return;
+            }
+
             await emailSender.SendAsync(
                 new EmailMessage
                 {
@@ -132,6 +139,7 @@ internal sealed partial class EmailOutboxProcessor(
             ? RequireUtc(clock.UtcNow).Add(CalculateRetryDelay(message.AttemptCount))
             : (DateTime?)null;
         var safeError = SafeErrorCode(exception);
+        DateTime? terminal = status == EmailOutboxStatus.Failed ? RequireUtc(clock.UtcNow) : null;
 
         await dbContext.EmailOutboxMessages
             .Where(item =>
@@ -141,6 +149,8 @@ internal sealed partial class EmailOutboxProcessor(
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(item => item.Status, status)
+                    .SetProperty(item => item.ProcessedOnUtc, terminal)
+                    .SetProperty(item => item.FailureReviewedOnUtc, (DateTime?)null)
                     .SetProperty(item => item.NextAttemptOnUtc, nextAttemptOnUtc)
                     .SetProperty(item => item.LastError, safeError)
                     .SetProperty(item => item.ProcessingToken, (Guid?)null),

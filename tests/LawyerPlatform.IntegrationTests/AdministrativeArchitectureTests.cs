@@ -27,6 +27,7 @@ public sealed class AdministrativeArchitectureTests
             .ToArray();
         var permissions = new List<string>();
         var management = 0;
+        var permanent = 0;
         foreach (var controller in controllers)
         {
             Assert.All(controller.GetConstructors().SelectMany(constructor => constructor.GetParameters()),
@@ -36,6 +37,16 @@ public sealed class AdministrativeArchitectureTests
             {
                 if (superAdmin)
                 {
+                    if (controller == typeof(AdminPermanentDeletionController))
+                    {
+                        permanent++;
+                        var route = Assert.Single(action.GetCustomAttributes<HttpMethodAttribute>());
+                        Assert.True(route is HttpDeleteAttribute && route.Template!.EndsWith("/permanent", StringComparison.Ordinal) ||
+                            route is HttpGetAttribute && (route.Template!.EndsWith("/deletion-eligibility", StringComparison.Ordinal) ||
+                                route.Template.EndsWith("/documents/deleted", StringComparison.Ordinal)));
+                        continue;
+                    }
+
                     management++;
                     Assert.DoesNotContain(action.GetCustomAttributes<HttpMethodAttribute>(), attribute => attribute.HttpMethods.Contains("DELETE"));
                 }
@@ -43,7 +54,22 @@ public sealed class AdministrativeArchitectureTests
                 {
                     var required = action.GetCustomAttributes<RequirePermissionAttribute>()
                         .Select(attribute => attribute.Permission).ToArray();
-                    if (action.GetCustomAttributes<HttpGetAttribute>().Any(attribute => attribute.Template == "export"))
+                    if (controller == typeof(AdminModuleDeletionController))
+                    {
+                        var route = Assert.Single(action.GetCustomAttributes<HttpMethodAttribute>()).Template!;
+                        string[] expected = route.Split('/')[0] switch
+                        {
+                            "governorates" => [Permissions.Governorates.View, Permissions.Governorates.HardDelete],
+                            "cities" => [Permissions.Cities.View, Permissions.Cities.HardDelete],
+                            "areas" => [Permissions.Areas.View, Permissions.Areas.HardDelete],
+                            "legal-specializations" => [Permissions.LegalSpecializations.View, Permissions.LegalSpecializations.HardDelete],
+                            "contact-inquiries" => [Permissions.ContactInquiries.View, Permissions.ContactInquiries.HardDelete],
+                            "legal-documents" => [Permissions.LegalDocuments.View, Permissions.LegalDocuments.HardDeleteDraft],
+                            _ => throw new InvalidOperationException()
+                        };
+                        Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
+                    }
+                    else if (action.GetCustomAttributes<HttpGetAttribute>().Any(attribute => attribute.Template == "export"))
                     {
                         string[] expected = controller.Name switch
                         {
@@ -99,8 +125,9 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(76, permissions.Count);
+        Assert.Equal(102, permissions.Count);
         Assert.Equal(22, management);
+        Assert.Equal(11, permanent);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
             permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(typeof(AdministratorProfile).Assembly.GetReferencedAssemblies(), assembly =>

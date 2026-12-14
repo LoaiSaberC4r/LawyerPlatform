@@ -297,4 +297,136 @@
   <data name="LegalAgreementTemporarilyUnavailable" xml:space="preserve">
     <value>The agreement operation is temporarily unavailable.</value>
   </data>
+  <data name="HardDeleteDeletionReasonRequired" xml:space="preserve">
+    <value>Provide a reason for permanent deletion.</value>
+  </data>
+  <data name="HardDeleteDeletionReasonTooShort" xml:space="preserve">
+    <value>The reason must contain at least 5 characters.</value>
+  </data>
+  <data name="HardDeleteDeletionReasonTooLong" xml:space="preserve">
+    <value>The reason cannot exceed 500 characters.</value>
+  </data>
+  <data name="HardDeleteSensitiveReason" xml:space="preserve">
+    <value>Describe the administrative purpose without personal, confidential or authentication details.</value>
+  </data>
+  <data name="HardDeleteConfirmationRequired" xml:space="preserve">
+    <value>Confirm permanent deletion to continue.</value>
+  </data>
+  <data name="HardDeleteInvalidRowVersion" xml:space="preserve">
+    <value>Provide a valid row version for each required record.</value>
+  </data>
+  <data name="HardDeleteConcurrencyConflict" xml:space="preserve">
+    <value>The record changed. Check deletion eligibility again.</value>
+  </data>
+  <data name="ClientHardDeleteRequiresInactiveAccount" xml:space="preserve">
+    <value>Suspend or deactivate the client account first.</value>
+  </data>
+  <data name="ClientHasConsultationRequests" xml:space="preserve">
+    <value>The client has consultation requests.</value>
+  </data>
+  <data name="ClientHasProtectedHistory" xml:space="preserve">
+    <value>The client account has protected history.</value>
+  </data>
+  <data name="ClientHasDependencies" xml:space="preserve">
+    <value>Other records depend on the client account.</value>
+  </data>
+  <data name="LawyerHardDeleteRequiresInactiveAccount" xml:space="preserve">
+    <value>Suspend or deactivate the lawyer account first.</value>
+  </data>
+  <data name="LawyerHardDeleteInvalidApprovalStatus" xml:space="preserve">
+    <value>The current approval status prevents permanent deletion.</value>
+  </data>
+  <data name="LawyerHasConsultationRequests" xml:space="preserve">
+    <value>The lawyer has consultation requests.</value>
+  </data>
+  <data name="LawyerHasProtectedApprovalHistory" xml:space="preserve">
+    <value>The lawyer has a protected approval record.</value>
+  </data>
+  <data name="LawyerHasProtectedVerificationHistory" xml:space="preserve">
+    <value>The lawyer has document review history.</value>
+  </data>
+  <data name="LawyerHasProtectedDocuments" xml:space="preserve">
+    <value>The lawyer has documents that must be retained.</value>
+  </data>
+  <data name="LawyerHasDependencies" xml:space="preserve">
+    <value>Other protected records depend on the lawyer account.</value>
+  </data>
+  <data name="AdministratorHardDeleteRequiresInactiveAccount" xml:space="preserve">
+    <value>Suspend or deactivate the administrator account first.</value>
+  </data>
+  <data name="AdministratorCannotDeleteSelf" xml:space="preserve">
+    <value>You cannot permanently delete your own account.</value>
+  </data>
+  <data name="AdministratorProtectedAccount" xml:space="preserve">
+    <value>This account is protected from permanent deletion.</value>
+  </data>
+  <data name="AdministratorHasProtectedBusinessHistory" xml:space="preserve">
+    <value>The administrator has protected business history.</value>
+  </data>
+  <data name="AdministratorHasDependencies" xml:space="preserve">
+    <value>Other records depend on the administrator account.</value>
+  </data>
+  <data name="AdministrativeRoleHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the role before permanent deletion.</value>
+  </data>
+  <data name="AdministrativeRoleHasAssignedAdministrators" xml:space="preserve">
+    <value>Remove all administrator assignments before deleting the role.</value>
+  </data>
+  <data name="GovernorateHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the governorate first.</value>
+  </data>
+  <data name="GovernorateHasCities" xml:space="preserve">
+    <value>Cities still belong to this governorate.</value>
+  </data>
+  <data name="GovernorateHasLawyerOffices" xml:space="preserve">
+    <value>Lawyer offices reference this governorate.</value>
+  </data>
+  <data name="CityHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the city first.</value>
+  </data>
+  <data name="CityHasAreas" xml:space="preserve">
+    <value>Areas still belong to this city.</value>
+  </data>
+  <data name="CityHasLawyerOffices" xml:space="preserve">
+    <value>Lawyer offices reference this city.</value>
+  </data>
+  <data name="AreaHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the area first.</value>
+  </data>
+  <data name="AreaHasLawyerOffices" xml:space="preserve">
+    <value>Lawyer offices reference this area.</value>
+  </data>
+  <data name="LegalSpecializationHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the specialization first.</value>
+  </data>
+  <data name="LegalSpecializationHasAssociatedLawyers" xml:space="preserve">
+    <value>Lawyers are assigned to this specialization.</value>
+  </data>
+  <data name="LegalSpecializationHasConsultationRequests" xml:space="preserve">
+    <value>Consultation requests reference this specialization.</value>
+  </data>
+  <data name="LawyerDocumentHardDeleteRequiresSoftDelete" xml:space="preserve">
+    <value>Only an already deleted lawyer document qualifies.</value>
+  </data>
+  <data name="LawyerDocumentHasVerificationHistory" xml:space="preserve">
+    <value>The document has protected review history.</value>
+  </data>
+  <data name="LawyerDocumentProtectedVerificationStatus" xml:space="preserve">
+    <value>This verification status prevents permanent deletion.</value>
+  </data>
+  <data name="LawyerDocumentHasDependencies" xml:space="preserve">
+    <value>Protected evidence refers to this document.</value>
+  </data>
+  <data name="LegalDocumentVersionHardDeleteRequiresSoftDelete" xml:space="preserve">
+    <value>Only a deleted draft qualifies.</value>
+  </data>
+  <data name="LegalDocumentVersionPreviouslyPublished" xml:space="preserve">
+    <value>Published versions must be retained permanently.</value>
+  </data>
+  <data name="LegalDocumentVersionHasAcceptances" xml:space="preserve">
+    <value>Agreement evidence refers to this version.</value>
+  </data>
+  <data name="LegalDocumentVersionHasDependencies" xml:space="preserve">
+    <value>This version is referenced by another legal record.</value>
+  </data>
 </root>

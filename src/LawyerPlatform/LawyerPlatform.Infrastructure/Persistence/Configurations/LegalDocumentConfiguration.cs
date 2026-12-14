@@ -98,6 +98,8 @@ internal sealed class LegalDocumentVersionConfiguration : IWriteEntityConfigurat
             .HasPrincipalKey(item => new { item.LegalDocumentId, item.Id })
             .HasConstraintName("FK_LegalDocumentVersions_SourceVersion")
             .OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(item => item.PublishedByUserId);
+        builder.HasIndex(item => item.EndedByUserId);
         builder.HasIndex(item => new { item.LegalDocumentId, item.VersionNumber }).IsUnique()
             .HasDatabaseName(LawyerPlatformDatabaseObjectNames.LegalDocumentVersionNumberIndex);
         builder.HasIndex(item => item.LegalDocumentId).IsUnique()

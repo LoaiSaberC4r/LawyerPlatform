@@ -16,6 +16,7 @@ internal sealed class LawyerApprovalStatusHistoryConfiguration : IWriteEntityCon
         builder.Property(history => history.Reason).HasMaxLength(1000);
         builder.HasOne(history => history.LawyerProfile).WithMany(profile => profile.StatusHistory)
             .HasForeignKey(history => history.LawyerProfileId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(history => history.ChangedByUserId);
         builder.HasIndex(history => new { history.LawyerProfileId, history.ChangedOnUtc })
             .HasDatabaseName("IX_LawyerApprovalStatusHistory_LawyerProfileId_ChangedOnUtc");
     }

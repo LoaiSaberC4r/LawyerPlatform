@@ -21,7 +21,8 @@ public sealed record AdminContactInquiryDetailsResponse(
     string Email,
     string InquiryType,
     string Message,
-    DateTime CreatedOnUtc);
+    DateTime CreatedOnUtc,
+    string RowVersion);
 
 internal sealed class GetContactInquiryDetailsQueryHandler(
     IReadRepository<ContactInquiry, LawyerPlatformReadPersistence> repository)
@@ -55,6 +56,7 @@ internal sealed class AdminContactInquiryDetailsSpecification
             inquiry.Email,
             inquiry.InquiryType,
             inquiry.Message,
-            inquiry.CreatedOnUtc));
+            inquiry.CreatedOnUtc,
+            Convert.ToBase64String(inquiry.RowVersion)));
     }
 }
