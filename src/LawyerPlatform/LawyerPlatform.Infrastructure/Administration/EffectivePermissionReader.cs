@@ -8,6 +8,8 @@ internal sealed class EffectivePermissionReader(LawyerPlatformDbContext dbContex
 {
     private readonly Dictionary<Guid, Task<IReadOnlySet<string>>> _reads = [];
 
+    internal void Clear() => _reads.Clear();
+
     public Task<IReadOnlySet<string>> ReadAsync(Guid accountId, CancellationToken cancellationToken)
     {
         if (!_reads.TryGetValue(accountId, out var read))

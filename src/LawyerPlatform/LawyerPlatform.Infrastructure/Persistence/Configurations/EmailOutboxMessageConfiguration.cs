@@ -20,6 +20,7 @@ internal sealed class EmailOutboxMessageConfiguration : IWriteEntityConfiguratio
         builder.Property(message => message.Status).HasConversion<int>().IsRequired();
         builder.Property(message => message.RowVersion).IsRowVersion().IsConcurrencyToken();
 
+        builder.HasIndex(message => new { message.AggregateId, message.Status });
         builder.HasIndex(message => message.IdempotencyKey)
             .IsUnique()
             .HasDatabaseName("UX_EmailOutboxMessages_IdempotencyKey");

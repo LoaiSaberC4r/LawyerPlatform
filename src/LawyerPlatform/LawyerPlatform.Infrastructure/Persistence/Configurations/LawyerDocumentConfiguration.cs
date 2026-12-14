@@ -25,6 +25,7 @@ internal sealed class LawyerDocumentConfiguration : IWriteEntityConfiguration<La
         builder.HasOne<UserAccount>().WithMany().HasForeignKey(document => document.ReviewedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(document => document.LawyerProfile).WithMany(profile => profile.Documents)
             .HasForeignKey(document => document.LawyerProfileId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(document => document.StorageKey);
         builder.HasIndex(document => new { document.LawyerProfileId, document.DocumentType, document.IsDeleted })
             .HasDatabaseName("IX_LawyerDocuments_LawyerProfileId_DocumentType_IsDeleted");
     }

@@ -104,7 +104,6 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("LawyerPlatform.Domain.Accounts.UserAccount", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedOnUtc")
@@ -673,6 +672,8 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ChangedByUserId");
+
                     b.HasIndex("LawyerProfileId", "ChangedOnUtc")
                         .HasDatabaseName("IX_LawyerApprovalStatusHistory_LawyerProfileId_ChangedOnUtc");
 
@@ -818,6 +819,8 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReviewedByUserId");
 
+                    b.HasIndex("StorageKey");
+
                     b.HasIndex("LawyerProfileId", "DocumentType", "IsDeleted")
                         .HasDatabaseName("IX_LawyerDocuments_LawyerProfileId_DocumentType_IsDeleted");
 
@@ -861,7 +864,7 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.ToTable("LawyerDocumentVerificationHistories", null, t =>
                         {
-                            t.HasCheckConstraint("CK_LawyerDocumentVerificationHistories_Transition", "[PreviousStatus] IN (1, 4) AND\n(([NewStatus] = 2 AND [RejectionReason] IS NULL)\n    OR ([NewStatus] = 3 AND [RejectionReason] IS NOT NULL AND DATALENGTH(TRIM(NCHAR(9) + NCHAR(10) + NCHAR(11) + NCHAR(12) + NCHAR(13) + NCHAR(32) + NCHAR(133) + NCHAR(160) + NCHAR(5760) + NCHAR(8192) + NCHAR(8193) + NCHAR(8194) + NCHAR(8195) + NCHAR(8196) + NCHAR(8197) + NCHAR(8198) + NCHAR(8199) + NCHAR(8200) + NCHAR(8201) + NCHAR(8202) + NCHAR(8232) + NCHAR(8233) + NCHAR(8239) + NCHAR(8287) + NCHAR(12288) FROM [RejectionReason] COLLATE Latin1_General_100_BIN2)) > 0))");
+                            t.HasCheckConstraint("CK_LawyerDocumentVerificationHistories_Transition", "[PreviousStatus] IN (1, 4) AND\r\n(([NewStatus] = 2 AND [RejectionReason] IS NULL)\r\n    OR ([NewStatus] = 3 AND [RejectionReason] IS NOT NULL AND DATALENGTH(TRIM(NCHAR(9) + NCHAR(10) + NCHAR(11) + NCHAR(12) + NCHAR(13) + NCHAR(32) + NCHAR(133) + NCHAR(160) + NCHAR(5760) + NCHAR(8192) + NCHAR(8193) + NCHAR(8194) + NCHAR(8195) + NCHAR(8196) + NCHAR(8197) + NCHAR(8198) + NCHAR(8199) + NCHAR(8200) + NCHAR(8201) + NCHAR(8202) + NCHAR(8232) + NCHAR(8233) + NCHAR(8239) + NCHAR(8287) + NCHAR(12288) FROM [RejectionReason] COLLATE Latin1_General_100_BIN2)) > 0))");
                         });
                 });
 
@@ -1014,10 +1017,14 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApprovedByUserId");
+
                     b.HasIndex("ProfessionalRegistrationNumber")
                         .IsUnique()
                         .HasDatabaseName("UX_LawyerProfiles_ProfessionalRegistrationNumber")
                         .HasFilter("[ProfessionalRegistrationNumber] IS NOT NULL");
+
+                    b.HasIndex("ProfileImageStorageKey");
 
                     b.HasIndex("UserAccountId")
                         .IsUnique()
@@ -1101,11 +1108,11 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_LegalAgreementAcceptances_Correlation", "[CorrelationId] COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^0-9A-Za-z._-]%' AND DATALENGTH([CorrelationId]) BETWEEN 2 AND 256 AND LEN([CorrelationId]) * 2 = DATALENGTH([CorrelationId])");
 
-                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Guids", "[Id] <> '00000000-0000-0000-0000-000000000000'\nAND [LegalDocumentVersionId] <> '00000000-0000-0000-0000-000000000000'\nAND ([UserAccountId] IS NULL OR [UserAccountId] <> '00000000-0000-0000-0000-000000000000')\nAND ([ConsultationRequestId] IS NULL OR [ConsultationRequestId] <> '00000000-0000-0000-0000-000000000000')");
+                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Guids", "[Id] <> '00000000-0000-0000-0000-000000000000'\r\nAND [LegalDocumentVersionId] <> '00000000-0000-0000-0000-000000000000'\r\nAND ([UserAccountId] IS NULL OR [UserAccountId] <> '00000000-0000-0000-0000-000000000000')\r\nAND ([ConsultationRequestId] IS NULL OR [ConsultationRequestId] <> '00000000-0000-0000-0000-000000000000')");
 
                             t.HasCheckConstraint("CK_LegalAgreementAcceptances_Language", "DATALENGTH([Language]) = 2 AND [Language] COLLATE Latin1_General_100_BIN2 IN ('ar', 'en')");
 
-                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Owner", "([UserAccountId] IS NOT NULL AND [ConsultationRequestId] IS NULL\n    AND [ActorType] IN (2, 3) AND [AcceptanceSource] IN (1, 3))\nOR ([UserAccountId] IS NULL AND [ConsultationRequestId] IS NOT NULL\n    AND [ActorType] = 1 AND [AcceptanceSource] = 2)");
+                            t.HasCheckConstraint("CK_LegalAgreementAcceptances_Owner", "([UserAccountId] IS NOT NULL AND [ConsultationRequestId] IS NULL\r\n    AND [ActorType] IN (2, 3) AND [AcceptanceSource] IN (1, 3))\r\nOR ([UserAccountId] IS NULL AND [ConsultationRequestId] IS NOT NULL\r\n    AND [ActorType] = 1 AND [AcceptanceSource] = 2)");
                         });
                 });
 
@@ -1281,10 +1288,14 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EndedByUserId");
+
                     b.HasIndex("LegalDocumentId")
                         .IsUnique()
                         .HasDatabaseName("UX_LegalDocumentVersions_ActiveDraft")
                         .HasFilter("[IsDeleted] = 0 AND [PublishedOnUtc] IS NULL");
+
+                    b.HasIndex("PublishedByUserId");
 
                     b.HasIndex("LegalDocumentId", "SourceVersionId");
 
@@ -1580,10 +1591,94 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_EmailOutboxMessages_IdempotencyKey");
 
+                    b.HasIndex("AggregateId", "Status");
+
                     b.HasIndex("Status", "NextAttemptOnUtc")
                         .HasDatabaseName("IX_EmailOutboxMessages_Status_NextAttemptOnUtc");
 
                     b.ToTable("EmailOutboxMessages", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Infrastructure.Media.FileCleanupJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime?>("LastAttemptOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime?>("LeaseExpiresOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NextAttemptOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ProcessingToken")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityId", "StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedOnUtc");
+
+                    b.HasIndex("Status", "LeaseExpiresOnUtc");
+
+                    b.HasIndex("Status", "NextAttemptOnUtc");
+
+                    b.ToTable("FileCleanupJobs", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Infrastructure.Persistence.LegalAgreementSubject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LegalAgreementSubjects", (string)null);
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.Accounts.PasswordResetChallenge", b =>
@@ -1592,6 +1687,15 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Accounts.UserAccount", b =>
+                {
+                    b.HasOne("LawyerPlatform.Infrastructure.Persistence.LegalAgreementSubject", null)
+                        .WithOne()
+                        .HasForeignKey("LawyerPlatform.Domain.Accounts.UserAccount", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
@@ -1829,7 +1933,7 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("LawyerPlatform.Domain.Accounts.UserAccount", null)
+                    b.HasOne("LawyerPlatform.Infrastructure.Persistence.LegalAgreementSubject", null)
                         .WithMany()
                         .HasForeignKey("UserAccountId")
                         .OnDelete(DeleteBehavior.NoAction);

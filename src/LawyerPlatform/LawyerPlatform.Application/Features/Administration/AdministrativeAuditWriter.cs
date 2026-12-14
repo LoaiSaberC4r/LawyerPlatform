@@ -17,7 +17,7 @@ internal sealed class AdministrativeAuditWriter(
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public Task AddAsync(string action, string entityType, IFormattable entityId, CancellationToken cancellationToken,
-        object? oldValues = null, object? newValues = null)
+        object? oldValues = null, object? newValues = null, string? correlationId = null)
     {
         if (currentUser.UserId is not { } actorId ||
             !Enum.TryParse<AccountRole>(currentUser.GetClaimValue(LawyerPlatformClaimTypes.Role), out var actorRole) ||
@@ -26,13 +26,13 @@ internal sealed class AdministrativeAuditWriter(
             throw new InvalidOperationException("Administrative audit requires an authenticated administrative actor.");
         }
 
-        return AddAsync(actorId, actorRole, action, entityType, entityId, cancellationToken, oldValues, newValues);
+        return AddAsync(actorId, actorRole, action, entityType, entityId, cancellationToken, oldValues, newValues, correlationId);
     }
 
     public Task AddAsync(Guid actorId, AccountRole actorRole, string action, string entityType, IFormattable entityId,
-        CancellationToken cancellationToken, object? oldValues = null, object? newValues = null)
+        CancellationToken cancellationToken, object? oldValues = null, object? newValues = null, string? correlationId = null)
     {
-        var correlationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+        correlationId ??= Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
         var log = new AdministrativeAuditLog(actorId, actorRole, action, entityType,
             entityId.ToString(null, CultureInfo.InvariantCulture), ToJson(oldValues), ToJson(newValues), correlationId, clock.UtcNow);
         return unitOfWork.WriteRepository<AdministrativeAuditLog>().AddAsync(log, cancellationToken);

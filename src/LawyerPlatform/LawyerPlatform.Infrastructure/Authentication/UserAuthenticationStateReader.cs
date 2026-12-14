@@ -9,6 +9,8 @@ internal sealed class UserAuthenticationStateReader(LawyerPlatformDbContext dbCo
 {
     private readonly Dictionary<Guid, Task<UserAuthenticationState?>> _reads = [];
 
+    internal void Clear() => _reads.Clear();
+
     public Task<UserAuthenticationState?> ReadAsync(Guid userAccountId, CancellationToken cancellationToken = default)
     {
         if (!_reads.TryGetValue(userAccountId, out var read))

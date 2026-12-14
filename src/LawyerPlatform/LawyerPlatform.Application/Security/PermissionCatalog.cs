@@ -46,24 +46,28 @@ public static class PermissionCatalog
         Define(Permissions.Consultations.UpdateStatus, nameof(Permissions.Consultations), "تحديث حالة الاستشارة", "Update consultation status", 2),
         Define(Permissions.Consultations.Export, nameof(Permissions.Consultations), "تصدير طلبات الاستشارات", "Export consultation requests", 3),
 
+        Define(Permissions.Governorates.HardDelete, nameof(Permissions.Governorates), "حذف المحافظات نهائياً", "Permanently delete governorates", 6),
         Define(Permissions.Governorates.View, nameof(Permissions.Governorates), "عرض المحافظات", "View governorates", 1),
         Define(Permissions.Governorates.Create, nameof(Permissions.Governorates), "إضافة المحافظات", "Create governorates", 2),
         Define(Permissions.Governorates.Update, nameof(Permissions.Governorates), "تعديل المحافظات", "Update governorates", 3),
         Define(Permissions.Governorates.Activate, nameof(Permissions.Governorates), "تفعيل المحافظات", "Activate governorates", 4),
         Define(Permissions.Governorates.Deactivate, nameof(Permissions.Governorates), "إلغاء تفعيل المحافظات", "Deactivate governorates", 5),
 
+        Define(Permissions.Cities.HardDelete, nameof(Permissions.Cities), "حذف المدن نهائياً", "Permanently delete cities", 6),
         Define(Permissions.Cities.View, nameof(Permissions.Cities), "عرض المدن", "View cities", 1),
         Define(Permissions.Cities.Create, nameof(Permissions.Cities), "إضافة المدن", "Create cities", 2),
         Define(Permissions.Cities.Update, nameof(Permissions.Cities), "تعديل المدن", "Update cities", 3),
         Define(Permissions.Cities.Activate, nameof(Permissions.Cities), "تفعيل المدن", "Activate cities", 4),
         Define(Permissions.Cities.Deactivate, nameof(Permissions.Cities), "إلغاء تفعيل المدن", "Deactivate cities", 5),
 
+        Define(Permissions.Areas.HardDelete, nameof(Permissions.Areas), "حذف المناطق نهائياً", "Permanently delete areas", 6),
         Define(Permissions.Areas.View, nameof(Permissions.Areas), "عرض المناطق", "View areas", 1),
         Define(Permissions.Areas.Create, nameof(Permissions.Areas), "إضافة المناطق", "Create areas", 2),
         Define(Permissions.Areas.Update, nameof(Permissions.Areas), "تعديل المناطق", "Update areas", 3),
         Define(Permissions.Areas.Activate, nameof(Permissions.Areas), "تفعيل المناطق", "Activate areas", 4),
         Define(Permissions.Areas.Deactivate, nameof(Permissions.Areas), "إلغاء تفعيل المناطق", "Deactivate areas", 5),
 
+        Define(Permissions.LegalSpecializations.HardDelete, nameof(Permissions.LegalSpecializations), "حذف التخصصات القانونية نهائياً", "Permanently delete legal specializations", 6),
         Define(Permissions.LegalSpecializations.View, nameof(Permissions.LegalSpecializations), "عرض التخصصات القانونية", "View legal specializations", 1),
         Define(Permissions.LegalSpecializations.Create, nameof(Permissions.LegalSpecializations), "إضافة التخصصات القانونية", "Create legal specializations", 2),
         Define(Permissions.LegalSpecializations.Update, nameof(Permissions.LegalSpecializations), "تعديل التخصصات القانونية", "Update legal specializations", 3),
@@ -71,6 +75,7 @@ public static class PermissionCatalog
         Define(Permissions.LegalSpecializations.Deactivate, nameof(Permissions.LegalSpecializations), "إلغاء تفعيل التخصصات القانونية", "Deactivate legal specializations", 5),
 
         Define(Permissions.AgreementAcceptances.View, nameof(Permissions.AgreementAcceptances), "عرض سجلات قبول الاتفاقيات", "View agreement acceptances", 1),
+        Define(Permissions.LegalDocuments.HardDeleteDraft, nameof(Permissions.LegalDocuments), "حذف مسودات المستندات القانونية نهائياً", "Permanently delete legal document drafts", 7),
         Define(Permissions.LegalDocuments.View, nameof(Permissions.LegalDocuments), "عرض المستندات القانونية", "View legal documents", 1),
         Define(Permissions.LegalDocuments.Create, nameof(Permissions.LegalDocuments), "إنشاء إصدارات المستندات القانونية", "Create legal document versions", 2),
         Define(Permissions.LegalDocuments.Update, nameof(Permissions.LegalDocuments), "تعديل مسودات المستندات القانونية", "Update legal document drafts", 3),
@@ -78,6 +83,7 @@ public static class PermissionCatalog
         Define(Permissions.LegalDocuments.Deactivate, nameof(Permissions.LegalDocuments), "إيقاف المستندات القانونية", "Deactivate legal documents", 5),
         Define(Permissions.LegalDocuments.DeleteDraft, nameof(Permissions.LegalDocuments), "حذف مسودات المستندات القانونية", "Delete legal document drafts", 6),
 
+        Define(Permissions.ContactInquiries.HardDelete, nameof(Permissions.ContactInquiries), "حذف استفسارات التواصل نهائياً", "Permanently delete contact inquiries", 2),
         Define(Permissions.ContactInquiries.View, nameof(Permissions.ContactInquiries), "عرض استفسارات التواصل", "View contact inquiries", 1),
     });
 

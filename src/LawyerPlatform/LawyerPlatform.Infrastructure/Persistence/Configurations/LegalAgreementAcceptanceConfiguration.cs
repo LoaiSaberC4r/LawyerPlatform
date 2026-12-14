@@ -1,5 +1,4 @@
 using BuildingBlock.Infrastructure.Persistence;
-using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.LegalDocuments;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +35,7 @@ internal sealed class LegalAgreementAcceptanceConfiguration : IWriteEntityConfig
         builder.Property(item => item.CorrelationId).HasMaxLength(LegalAgreementAcceptance.MaximumCorrelationIdLength).IsRequired();
         LegalDocumentConfiguration.ConfigureUtc(builder);
 
-        builder.HasOne<UserAccount>().WithMany().HasForeignKey(item => item.UserAccountId).OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<LegalAgreementSubject>().WithMany().HasForeignKey(item => item.UserAccountId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<ConsultationRequest>().WithMany().HasForeignKey(item => item.ConsultationRequestId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<LegalDocumentVersion>().WithMany().HasForeignKey(item => item.LegalDocumentVersionId).OnDelete(DeleteBehavior.NoAction);
 

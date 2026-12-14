@@ -297,4 +297,79 @@
   <data name="LegalAgreementTemporarilyUnavailable" xml:space="preserve">
     <value>العملية الخاصة بالاتفاقيات غير متاحة مؤقتاً.</value>
   </data>
+  <data name="HardDeleteDeletionReasonRequired" xml:space="preserve">
+    <value>أدخل سبب الحذف النهائي.</value>
+  </data>
+  <data name="HardDeleteDeletionReasonTooShort" xml:space="preserve">
+    <value>يجب ألا يقل السبب عن 5 أحرف.</value>
+  </data>
+  <data name="HardDeleteDeletionReasonTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز السبب 500 حرف.</value>
+  </data>
+  <data name="HardDeleteSensitiveReason" xml:space="preserve">
+    <value>اذكر الغرض الإداري دون بيانات شخصية أو سرية أو بيانات مصادقة.</value>
+  </data>
+  <data name="HardDeleteConfirmationRequired" xml:space="preserve">
+    <value>يجب تأكيد الحذف النهائي للمتابعة.</value>
+  </data>
+  <data name="HardDeleteInvalidRowVersion" xml:space="preserve">
+    <value>أدخل رمز إصدار صالحاً لكل سجل مطلوب.</value>
+  </data>
+  <data name="HardDeleteConcurrencyConflict" xml:space="preserve">
+    <value>تغيّر السجل. تحقق مجدداً من إمكانية الحذف.</value>
+  </data>
+  <data name="ClientHardDeleteRequiresInactiveAccount" xml:space="preserve">
+    <value>علّق حساب العميل أو أوقف تنشيطه أولاً.</value>
+  </data>
+  <data name="ClientHasConsultationRequests" xml:space="preserve">
+    <value>توجد طلبات استشارة مرتبطة بالعميل.</value>
+  </data>
+  <data name="ClientHasProtectedHistory" xml:space="preserve">
+    <value>لحساب العميل سجلات محفوظة تمنع الحذف.</value>
+  </data>
+  <data name="ClientHasDependencies" xml:space="preserve">
+    <value>توجد سجلات أخرى مرتبطة بحساب العميل.</value>
+  </data>
+  <data name="LawyerHardDeleteRequiresInactiveAccount" xml:space="preserve">
+    <value>علّق حساب المحامي أو أوقف تنشيطه أولاً.</value>
+  </data>
+  <data name="LawyerHardDeleteInvalidApprovalStatus" xml:space="preserve">
+    <value>حالة اعتماد المحامي الحالية تمنع الحذف النهائي.</value>
+  </data>
+  <data name="LawyerHasConsultationRequests" xml:space="preserve">
+    <value>توجد طلبات استشارة مرتبطة بالمحامي.</value>
+  </data>
+  <data name="LawyerHasProtectedApprovalHistory" xml:space="preserve">
+    <value>للمحامي سجل اعتماد محفوظ يمنع الحذف.</value>
+  </data>
+  <data name="LawyerHasProtectedVerificationHistory" xml:space="preserve">
+    <value>يوجد سجل لمراجعة مستندات المحامي.</value>
+  </data>
+  <data name="LawyerHasProtectedDocuments" xml:space="preserve">
+    <value>توجد مستندات للمحامي يجب الاحتفاظ بها.</value>
+  </data>
+  <data name="LawyerHasDependencies" xml:space="preserve">
+    <value>توجد سجلات محمية أخرى مرتبطة بحساب المحامي.</value>
+  </data>
+  <data name="AdministratorHardDeleteRequiresInactiveAccount" xml:space="preserve">
+    <value>علّق حساب المسؤول أو أوقف تنشيطه أولاً.</value>
+  </data>
+  <data name="AdministratorCannotDeleteSelf" xml:space="preserve">
+    <value>لا يمكنك حذف حسابك نهائياً.</value>
+  </data>
+  <data name="AdministratorProtectedAccount" xml:space="preserve">
+    <value>هذا الحساب محمي من الحذف النهائي.</value>
+  </data>
+  <data name="AdministratorHasProtectedBusinessHistory" xml:space="preserve">
+    <value>للمسؤول سجل عمليات محمي يمنع الحذف.</value>
+  </data>
+  <data name="AdministratorHasDependencies" xml:space="preserve">
+    <value>توجد سجلات أخرى مرتبطة بحساب المسؤول.</value>
+  </data>
+  <data name="AdministrativeRoleHardDeleteRequiresInactive" xml:space="preserve">
+    <value>أوقف تنشيط الدور قبل الحذف النهائي.</value>
+  </data>
+  <data name="AdministrativeRoleHasAssignedAdministrators" xml:space="preserve">
+    <value>أزل جميع تعيينات المسؤولين قبل حذف الدور.</value>
+  </data>
 </root>

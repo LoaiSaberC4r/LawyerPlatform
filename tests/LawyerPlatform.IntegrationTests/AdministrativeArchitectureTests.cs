@@ -27,6 +27,7 @@ public sealed class AdministrativeArchitectureTests
             .ToArray();
         var permissions = new List<string>();
         var management = 0;
+        var permanent = 0;
         foreach (var controller in controllers)
         {
             Assert.All(controller.GetConstructors().SelectMany(constructor => constructor.GetParameters()),
@@ -36,6 +37,15 @@ public sealed class AdministrativeArchitectureTests
             {
                 if (superAdmin)
                 {
+                    if (controller == typeof(AdminPermanentDeletionController))
+                    {
+                        permanent++;
+                        var route = Assert.Single(action.GetCustomAttributes<HttpMethodAttribute>());
+                        Assert.True(route is HttpDeleteAttribute && route.Template!.EndsWith("/permanent", StringComparison.Ordinal) ||
+                            route is HttpGetAttribute && route.Template!.EndsWith("/deletion-eligibility", StringComparison.Ordinal));
+                        continue;
+                    }
+
                     management++;
                     Assert.DoesNotContain(action.GetCustomAttributes<HttpMethodAttribute>(), attribute => attribute.HttpMethods.Contains("DELETE"));
                 }
@@ -101,8 +111,11 @@ public sealed class AdministrativeArchitectureTests
 
         Assert.Equal(76, permissions.Count);
         Assert.Equal(22, management);
+        Assert.Equal(8, permanent);
+        string[] reserved = [Permissions.Governorates.HardDelete, Permissions.Cities.HardDelete, Permissions.Areas.HardDelete,
+            Permissions.LegalSpecializations.HardDelete, Permissions.LegalDocuments.HardDeleteDraft, Permissions.ContactInquiries.HardDelete];
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
-            permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+            permissions.Distinct(StringComparer.Ordinal).Concat(reserved).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(typeof(AdministratorProfile).Assembly.GetReferencedAssemblies(), assembly =>
             assembly.Name!.Contains("EntityFramework", StringComparison.Ordinal) ||
             assembly.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) ||

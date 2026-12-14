@@ -82,6 +82,13 @@ internal sealed partial class EmailOutboxProcessor(
     {
         try
         {
+            // A deletion can cancel the claim while this message waits behind other sends.
+            if (!await dbContext.EmailOutboxMessages.AsNoTracking().AnyAsync(item => item.Id == message.Id &&
+                item.Status == EmailOutboxStatus.Processing && item.ProcessingToken == processingToken, cancellationToken))
+            {
+                return;
+            }
+
             await emailSender.SendAsync(
                 new EmailMessage
                 {
