@@ -79,6 +79,8 @@ builder.Services.AddSwaggerGen(options =>
     options.OperationFilter<AdministrationOperationFilter>();
     options.OperationFilter<SocialMediaOperationFilter>();
     options.SchemaFilter<SocialMediaSchemaFilter>();
+    options.OperationFilter<AboutUsOperationFilter>();
+    options.SchemaFilter<AboutUsSchemaFilter>();
     options.OperationFilter<LegalDocumentsOperationFilter>();
     options.OperationFilter<LegalAgreementOperationFilter>();
     options.SchemaFilter<LegalAgreementSchemaFilter>();
@@ -358,6 +360,11 @@ var profileImagesOptions = app.Services
     .GetRequiredService<IOptions<ProfileImagesOptions>>()
     .Value;
 var mediaStorageRoot = app.Services.GetLawyerPlatformMediaStorageRoot();
+var privateImages = Path.Combine(mediaStorageRoot, "about-us");
+var relativeImages = Path.GetRelativePath(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), privateImages);
+if (!Path.IsPathRooted(relativeImages) && relativeImages != ".." &&
+    !relativeImages.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+    throw new InvalidOperationException("About Us media must be outside the public web root.");
 Directory.CreateDirectory(mediaStorageRoot);
 var profileImagesFileProvider = new PhysicalFileProvider(mediaStorageRoot);
 app.Lifetime.ApplicationStopped.Register(profileImagesFileProvider.Dispose);
@@ -395,6 +402,8 @@ app.UseStaticFiles();
 
 app.UseRouting();
 app.UseMiddleware<PrivateLawyerDocumentResponseMiddleware>();
+app.UseWhen(context => context.GetEndpoint()?.Metadata.GetMetadata<AboutUsEndpointAttribute>() is not null,
+    about => about.UseMiddleware<BusinessExportCultureMiddleware>());
 app.UseMiddleware<LegalDocumentsResponseMiddleware>();
 
 app.UseCors(CorsPolicyNames.Default);

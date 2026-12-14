@@ -34,6 +34,164 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence<int>("SEQ_LegalSpecializations_Id", "dbo")
                 .StartsAt(10000L);
 
+            modelBuilder.Entity("LawyerPlatform.Domain.AboutUs.AboutUsSection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentAr")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContentEn")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SectionType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TitleAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AboutUsSections_DisplayOrder");
+
+                    b.HasIndex("SectionType")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AboutUsSections_SectionType");
+
+                    b.ToTable("AboutUsSections", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AboutUsSections_Active", "[IsActive] = 0 OR (\n    COALESCE(LTRIM(RTRIM([TitleAr])), '') <> '' AND COALESCE(LTRIM(RTRIM([TitleEn])), '') <> '' AND\n    COALESCE(LTRIM(RTRIM([ContentAr])), '') <> '' AND COALESCE(LTRIM(RTRIM([ContentEn])), '') <> '')");
+
+                            t.HasCheckConstraint("CK_AboutUsSections_DisplayOrder", "[DisplayOrder] BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("CK_AboutUsSections_Identity", "([SectionType] = 1 AND [Id] = '23080000-0000-4000-8000-000000000001') OR ([SectionType] = 2 AND [Id] = '23080000-0000-4000-8000-000000000002') OR ([SectionType] = 3 AND [Id] = '23080000-0000-4000-8000-000000000003') OR ([SectionType] = 4 AND [Id] = '23080000-0000-4000-8000-000000000004')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("23080000-0000-4000-8000-000000000001"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = false,
+                            SectionType = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("23080000-0000-4000-8000-000000000002"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = false,
+                            SectionType = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("23080000-0000-4000-8000-000000000003"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = false,
+                            SectionType = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("23080000-0000-4000-8000-000000000004"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = false,
+                            SectionType = 4
+                        });
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.AboutUs.AboutUsService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DescriptionAr")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DescriptionEn")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TitleAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionId", "DisplayOrder")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AboutUsServices_SectionId_DisplayOrder");
+
+                    b.ToTable("AboutUsServices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AboutUsServices_Active", "[IsActive] = 0 OR (\n    COALESCE(LTRIM(RTRIM([TitleAr])), '') <> '' AND COALESCE(LTRIM(RTRIM([TitleEn])), '') <> '' AND\n    COALESCE(LTRIM(RTRIM([DescriptionAr])), '') <> '' AND COALESCE(LTRIM(RTRIM([DescriptionEn])), '') <> '')");
+
+                            t.HasCheckConstraint("CK_AboutUsServices_DisplayOrder", "[DisplayOrder] BETWEEN 1 AND 30");
+
+                            t.HasCheckConstraint("CK_AboutUsServices_Parent", "[SectionId] = '23080000-0000-4000-8000-000000000004'");
+                        });
+                });
+
             modelBuilder.Entity("LawyerPlatform.Domain.Accounts.PasswordResetChallenge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1835,6 +1993,15 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("LegalAgreementSubjects", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.AboutUs.AboutUsService", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.AboutUs.AboutUsSection", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LawyerPlatform.Domain.Accounts.PasswordResetChallenge", b =>

@@ -1,5 +1,6 @@
 using BuildingBlock.Infrastructure.Extensions;
 using BuildingBlock.Infrastructure.Persistence;
+using LawyerPlatform.Domain.AboutUs;
 using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Administration;
 using LawyerPlatform.Domain.Clients;
@@ -38,6 +39,8 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<LegalSpecialization> LegalSpecializations => Set<LegalSpecialization>();
     public DbSet<LawyerOffice> LawyerOffices => Set<LawyerOffice>();
     public DbSet<LawyerSpecialization> LawyerSpecializations => Set<LawyerSpecialization>();
+    public DbSet<AboutUsSection> AboutUsSections => Set<AboutUsSection>();
+    public DbSet<AboutUsService> AboutUsServices => Set<AboutUsService>();
     public DbSet<SocialMediaLink> SocialMediaLinks => Set<SocialMediaLink>();
     public DbSet<LegalDocument> LegalDocuments => Set<LegalDocument>();
     public DbSet<LegalDocumentVersion> LegalDocumentVersions => Set<LegalDocumentVersion>();
@@ -108,6 +111,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
         }
 
         var sqlite = string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal);
+        AboutUsSectionConfiguration.Seed(modelBuilder, sqlite);
         SocialMediaLinkConfiguration.Seed(modelBuilder.Entity<SocialMediaLink>(), sqlite);
         LegalDocumentConfiguration.Seed(modelBuilder.Entity<LegalDocument>(), sqlite);
         if (sqlite)

@@ -3,6 +3,8 @@ using System.Diagnostics.Metrics;
 using BuildingBlock.Application.Abstraction.Media;
 using BuildingBlock.Application.Time;
 using LawyerPlatform.Domain.Lawyers;
+using LawyerPlatform.Domain.AboutUs;
+using LawyerPlatform.Infrastructure.AboutUs;
 using LawyerPlatform.Infrastructure.Options;
 using LawyerPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -104,6 +106,15 @@ internal sealed partial class FileCleanupProcessor(LawyerPlatformDbContext db, I
     {
         var key = job.StorageKey;
         var parts = key.Split('/');
+        if (job.EntityType is nameof(AboutUsSection) or nameof(AboutUsService))
+        {
+            if (job.StorageOwnerId is not null || !AboutUsImages.Owned(key, job.EntityType, job.EntityId) ||
+                !paths.TryResolveStorageKey(key, out var imagePath))
+                return "UnsafeKey";
+            if (await AboutUsImages.ReferencedAsync(db, key, ct)) return "StillReferenced";
+            return await DeleteSafePathAsync(key, parts, imagePath, ct);
+        }
+
         var storageOwner = job.EntityType switch
         {
             nameof(LawyerProfile) when job.StorageOwnerId is null => job.EntityId,
@@ -126,6 +137,11 @@ internal sealed partial class FileCleanupProcessor(LawyerPlatformDbContext db, I
                 .AnyAsync(d => d.StorageKey == key || d.StorageKey == legacyKey, ct))
             return "StillReferenced";
 
+        return await DeleteSafePathAsync(key, parts, physicalPath, ct);
+    }
+
+    private async Task<string?> DeleteSafePathAsync(string key, string[] parts, string physicalPath, CancellationToken ct)
+    {
         // The root itself must be online. Never mistake an inaccessible volume for a missing file.
         for (var root = new DirectoryInfo(paths.RootPath); root is not null; root = root.Parent)
             if ((File.GetAttributes(root.FullName) & FileAttributes.ReparsePoint) != 0) return "UnsafeKey";

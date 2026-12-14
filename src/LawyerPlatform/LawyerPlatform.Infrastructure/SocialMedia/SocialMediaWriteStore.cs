@@ -1,7 +1,6 @@
 using BuildingBlock.Application.Time;
 using LawyerPlatform.Application.Abstractions.Authentication;
 using LawyerPlatform.Application.Features.SocialMedia;
-using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.SocialMedia;
 using LawyerPlatform.Infrastructure.Administration;
 using LawyerPlatform.Infrastructure.Persistence;
@@ -11,22 +10,9 @@ namespace LawyerPlatform.Infrastructure.SocialMedia;
 
 internal sealed class SocialMediaWriteStore(LawyerPlatformDbContext db, IDateTimeProvider clock) : ISocialMediaWriteStore
 {
-    public async Task<bool> AuthorizeForUpdateAsync(UserAuthenticationState actor,
-        IReadOnlyList<string> permissions, CancellationToken ct)
-    {
-        RequireTransaction();
-        var accounts = db.Database.IsSqlServer()
-            ? db.UserAccounts.FromSqlRaw("SELECT * FROM [UserAccounts] WITH (HOLDLOCK)") : db.UserAccounts;
-        if (!await accounts.AsNoTracking().AnyAsync(a => a.Id == actor.UserAccountId && a.Role == actor.Role &&
-                a.Status == AccountStatus.Active && !a.IsFirstLogin && a.CredentialVersion == actor.CredentialVersion, ct))
-            return false;
-        if (actor.Role == AccountRole.SuperAdmin) return true;
-        if (actor.Role != AccountRole.Admin || permissions.Count == 0) return false;
-
-        // Recheck the live grant chain under transaction locks, bypassing request-scoped reads.
-        var grants = await EffectivePermissionReader.ReadCoreAsync(db, actor.UserAccountId, true, ct);
-        return permissions.All(grants.Contains);
-    }
+    public Task<bool> AuthorizeForUpdateAsync(UserAuthenticationState actor,
+        IReadOnlyList<string> permissions, CancellationToken ct) =>
+        TransactionalPermissionCheck.AuthorizeAsync(db, actor, permissions, ct);
 
     public async Task<IReadOnlyList<SocialMediaLink>> LockAllAsync(CancellationToken ct)
     {

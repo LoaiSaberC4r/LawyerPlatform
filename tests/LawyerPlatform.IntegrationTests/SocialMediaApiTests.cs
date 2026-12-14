@@ -95,7 +95,7 @@ public sealed class SocialMediaApiTests
         var db = setup.ServiceProvider.GetRequiredService<LawyerPlatformDbContext>();
         var issuer = setup.ServiceProvider.GetRequiredService<IJwtProvider>();
         var permissions = await db.Permissions.ToDictionaryAsync(p => p.Code, Ct);
-        Assert.Equal(54, permissions.Count);
+        Assert.Equal(58, permissions.Count);
         Assert.Equal(["SocialMedia.Update", "SocialMedia.View"], permissions.Keys
             .Where(code => code.StartsWith("SocialMedia.", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
         Assert.False(await db.AdministrativeRolePermissions.AnyAsync(Ct));

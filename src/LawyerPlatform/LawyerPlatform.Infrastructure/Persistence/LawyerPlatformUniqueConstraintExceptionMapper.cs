@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Exceptions;
 using BuildingBlock.Domain.Results;
+using LawyerPlatform.Domain.AboutUs;
 using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Administration;
 using LawyerPlatform.Domain.Clients;
@@ -23,6 +24,12 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
         if (exception is DbUpdateConcurrencyException)
         {
             var concurrencyException = (DbUpdateConcurrencyException)exception;
+            if (concurrencyException.Entries.Any(entry => entry.Entity is IAboutUsItem))
+            {
+                error = AboutUsErrors.ConcurrencyConflict;
+                return true;
+            }
+
             if (concurrencyException.Entries.Any(entry => entry.Entity is SocialMediaLink))
             {
                 error = SocialMediaErrors.ConcurrencyConflict;
@@ -56,6 +63,15 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
                                     : concurrencyException.Entries.Any(entry => entry.Entity is UserAccount)
                                         ? AccountErrors.ConcurrencyConflict
                                         : LawyerErrors.ConcurrencyConflict;
+            return true;
+        }
+
+        if (exception.GetBaseException() is SqlException { Number: 2601 or 2627 or 547 } conflict &&
+            (conflict.Message.Contains("UX_AboutUs", StringComparison.Ordinal) ||
+             conflict.Message.Contains("CK_AboutUs", StringComparison.Ordinal) ||
+             conflict.Message.Contains("FK_AboutUs", StringComparison.Ordinal)))
+        {
+            error = AboutUsErrors.ConcurrencyConflict;
             return true;
         }
 

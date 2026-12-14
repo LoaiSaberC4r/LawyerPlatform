@@ -94,6 +94,18 @@ public sealed class AdministrativeArchitectureTests
                         Assert.Contains(Permissions.AgreementAcceptances.View, required);
                         Assert.Contains(moduleView, required);
                     }
+                    else if (controller == typeof(AdminAboutUsSectionsController) || controller == typeof(AdminAboutUsServicesController))
+                    {
+                        var route = Assert.Single(action.GetCustomAttributes<HttpMethodAttribute>());
+                        string[] expected = route switch
+                        {
+                            HttpGetAttribute => [Permissions.AboutUs.View],
+                            HttpPostAttribute => [Permissions.AboutUs.View, Permissions.AboutUs.CreateService],
+                            HttpDeleteAttribute { Template: "{id:guid}/permanent" } => [Permissions.AboutUs.View, Permissions.AboutUs.DeleteService],
+                            _ => [Permissions.AboutUs.View, Permissions.AboutUs.Update]
+                        };
+                        Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
+                    }
                     else if (controller == typeof(AdminSocialMediaLinksController))
                     {
                         string[] expected = action.IsDefined(typeof(HttpGetAttribute))
@@ -132,7 +144,7 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(107, permissions.Count);
+        Assert.Equal(131, permissions.Count);
         Assert.Equal(22, management);
         Assert.Equal(11, permanent);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),

@@ -19,6 +19,8 @@
 		<PackageVersion Include="FluentValidation.DependencyInjectionExtensions"
 						Version="12.1.1" />
 
+		<PackageVersion Include="SkiaSharp" Version="4.159.0" />
+		<PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
 		<PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
 
 		<PackageVersion Include="MailKit"
