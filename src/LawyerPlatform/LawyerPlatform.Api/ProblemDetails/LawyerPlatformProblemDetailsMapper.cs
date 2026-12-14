@@ -45,7 +45,8 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
                     ? error with { Code = error.Code[prefix.Length..] } : error).ToArray();
         }
 
-        var socialMedia = httpContext.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is not null;
+        var protectedContent = httpContext.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is not null ||
+            httpContext.GetEndpoint()?.Metadata.GetMetadata<AboutUsEndpointAttribute>() is not null;
         var agreementRequest = IsLegalAgreementRequest(httpContext);
         if (agreementRequest)
         {
@@ -55,13 +56,13 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
                     ? error with { Code = error.Code["Validation.".Length..] } : error).ToArray();
         }
 
-        var protectDetails = agreementRequest || privateLawyerDocumentRequest || socialMedia;
+        var protectDetails = agreementRequest || privateLawyerDocumentRequest || protectedContent;
         var primary = SelectPrimaryError(localizedErrors);
         var (status, typeUri, title) = Map(primary);
         if (primary.Type == ErrorType.Validation &&
             (httpContext.GetEndpoint()?.Metadata.GetMetadata<BusinessExportEndpointAttribute>() is not null ||
              IsLegalDocumentRequest(httpContext) ||
-             (socialMedia && primary.Code is ErrorCodes.Validation.InvalidJson or
+             (protectedContent && primary.Code is ErrorCodes.Validation.InvalidJson or
                  ErrorCodes.Validation.ModelBinding or ErrorCodes.Validation.Invalid)))
         {
             status = HttpStatusCode.BadRequest;
@@ -102,6 +103,7 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Status = StatusCodes.Status500InternalServerError,
             Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) &&
                 httpContext.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is null &&
+                httpContext.GetEndpoint()?.Metadata.GetMetadata<AboutUsEndpointAttribute>() is null &&
                 !IsLegalDocumentRequest(httpContext) && !IsLegalAgreementRequest(httpContext) && !IsPrivateLawyerDocumentRequest(httpContext)
                 ? Truncate(exception.ToString())
                 : ErrorMessage.UnexpectedErrorOccurred,

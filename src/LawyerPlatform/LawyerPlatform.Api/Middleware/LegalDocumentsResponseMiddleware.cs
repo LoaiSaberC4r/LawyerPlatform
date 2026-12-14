@@ -13,7 +13,8 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
         var endpoint = context.GetEndpoint()?.Metadata.GetMetadata<LegalDocumentsEndpointAttribute>();
         var agreement = context.GetEndpoint()?.Metadata.GetMetadata<LegalAgreementEndpointAttribute>();
         var socialMedia = context.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is not null;
-        if (endpoint is null && agreement is null && !socialMedia)
+        var aboutUs = context.GetEndpoint()?.Metadata.GetMetadata<AboutUsEndpointAttribute>() is not null;
+        if (endpoint is null && agreement is null && !socialMedia && !aboutUs)
         {
             await next(context);
             return;
@@ -25,11 +26,12 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
             {
                 context.Response.Headers.CacheControl = "no-store, private";
             }
-            else if (endpoint is not null || socialMedia)
+            else if (endpoint is not null || socialMedia || aboutUs)
             {
                 context.Response.Headers.CacheControl = "no-store";
             }
-            if (endpoint?.IsPublic == true || agreement?.PrivateResponse == true)
+            if (aboutUs) context.Response.Headers.XContentTypeOptions = "nosniff";
+            if (endpoint?.IsPublic == true || agreement?.PrivateResponse == true || aboutUs)
             {
                 context.Response.Headers.AppendCommaSeparatedValues("Vary", "Accept-Language");
             }

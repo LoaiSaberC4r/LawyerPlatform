@@ -1,5 +1,6 @@
 using BuildingBlock.Application.Abstraction;
 using LawyerPlatform.Application.Security;
+using LawyerPlatform.Application.Features.AboutUs;
 using LawyerPlatform.Application.Features.Administration;
 using LawyerPlatform.Application.Features.Auth.PasswordChallenges;
 using BuildingBlock.Application.Bootstrap;
@@ -63,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<ConsultationRequestCreationService>();
         services.AddScoped<AdminClientLifecycleService>();
         services.AddScoped<AdministrativeAuditWriter>();
+        services.AddScoped<AboutUsWrites>();
         services.AddSingleton<BusinessExportPermit>();
         services.AddScoped<PasswordChallengeService>();
         services.AddScoped<EmailNotificationCoordinator>();

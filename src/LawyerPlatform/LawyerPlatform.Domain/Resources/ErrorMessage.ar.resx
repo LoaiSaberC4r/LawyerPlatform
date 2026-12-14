@@ -462,4 +462,79 @@
   <data name="SocialMediaInvalidPlatformSelection" xml:space="preserve">
     <value>يرجى اختيار منصات تواصل اجتماعي صحيحة.</value>
   </data>
+  <data name="AboutUsSectionNotFound" xml:space="preserve">
+    <value>لم يتم العثور على القسم.</value>
+  </data>
+  <data name="AboutUsServiceNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الخدمة.</value>
+  </data>
+  <data name="AboutUsInvalidSection" xml:space="preserve">
+    <value>يرجى اختيار قسم صحيح.</value>
+  </data>
+  <data name="AboutUsInvalidTitle" xml:space="preserve">
+    <value>يرجى إدخال عنوان بنص عادي.</value>
+  </data>
+  <data name="AboutUsTitleTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز العنوان 200 حرف.</value>
+  </data>
+  <data name="AboutUsContentTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز محتوى القسم 20000 حرف.</value>
+  </data>
+  <data name="AboutUsDescriptionTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز وصف الخدمة 5000 حرف.</value>
+  </data>
+  <data name="AboutUsInvalidHtmlContent" xml:space="preserve">
+    <value>يرجى إدخال محتوى منسق صحيح.</value>
+  </data>
+  <data name="AboutUsBilingualContentRequired" xml:space="preserve">
+    <value>يتطلب التفعيل عنوانًا ومحتوى باللغتين العربية والإنجليزية.</value>
+  </data>
+  <data name="AboutUsServiceLimitReached" xml:space="preserve">
+    <value>الحد الأقصى للخدمات هو 30 خدمة.</value>
+  </data>
+  <data name="AboutUsInvalidDisplayOrder" xml:space="preserve">
+    <value>يرجى اختيار ترتيب عرض صحيح.</value>
+  </data>
+  <data name="AboutUsInvalidReorderItems" xml:space="preserve">
+    <value>يرجى تضمين جميع السجلات الحالية في الترتيب.</value>
+  </data>
+  <data name="AboutUsDuplicateIds" xml:space="preserve">
+    <value>يجب ألا تتكرر معرفات السجلات.</value>
+  </data>
+  <data name="AboutUsDuplicateDisplayOrders" xml:space="preserve">
+    <value>يجب ألا تتكرر مواضع العرض.</value>
+  </data>
+  <data name="AboutUsInvalidRowVersion" xml:space="preserve">
+    <value>يرجى إرسال رمز إصدار صحيح.</value>
+  </data>
+  <data name="AboutUsConcurrencyConflict" xml:space="preserve">
+    <value>تغير المحتوى. يرجى إعادة التحميل والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="AboutUsServiceMustBeInactive" xml:space="preserve">
+    <value>يجب إلغاء تفعيل الخدمة قبل حذفها.</value>
+  </data>
+  <data name="AboutUsDeletionReasonRequired" xml:space="preserve">
+    <value>يرجى إدخال سبب الحذف بنص عادي.</value>
+  </data>
+  <data name="AboutUsDeletionReasonTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز سبب الحذف 500 حرف.</value>
+  </data>
+  <data name="AboutUsPermanentDeletionConfirmationRequired" xml:space="preserve">
+    <value>يرجى تأكيد الحذف النهائي.</value>
+  </data>
+  <data name="AboutUsImageNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الصورة.</value>
+  </data>
+  <data name="AboutUsInvalidImage" xml:space="preserve">
+    <value>يرجى رفع صورة صحيحة بصيغة JPEG أو PNG أو WebP.</value>
+  </data>
+  <data name="AboutUsImageTooLarge" xml:space="preserve">
+    <value>يجب ألا يزيد حجم الصورة عن 5 ميبيبايت.</value>
+  </data>
+  <data name="AboutUsInvalidImageDimensions" xml:space="preserve">
+    <value>يجب ألا يتجاوز عرض الصورة أو ارتفاعها 4096 بكسل.</value>
+  </data>
+  <data name="AboutUsStorageUnavailable" xml:space="preserve">
+    <value>تخزين الصور غير متاح مؤقتًا.</value>
+  </data>
 </root>

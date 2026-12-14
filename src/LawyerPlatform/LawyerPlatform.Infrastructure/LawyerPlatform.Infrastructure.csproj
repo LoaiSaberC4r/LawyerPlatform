@@ -22,6 +22,8 @@
 	<ItemGroup>
 		<PackageReference Include="ClosedXML" />
 		<PackageReference Include="HtmlSanitizer" />
+		<PackageReference Include="SkiaSharp" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
 
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 

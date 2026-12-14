@@ -19,6 +19,7 @@ public static class PermissionCatalog
         new(nameof(Permissions.LegalSpecializations), "التخصصات القانونية", "Legal specializations"),
         new(nameof(Permissions.LegalDocuments), "المستندات القانونية", "Legal documents"),
         new(nameof(Permissions.AgreementAcceptances), "قبول الاتفاقيات", "Agreement acceptances"),
+        new(nameof(Permissions.AboutUs), "إدارة صفحة من نحن", "About Us Management"),
         new(nameof(Permissions.SocialMedia), "وسائل التواصل الاجتماعي", "Social Media"),
         new(nameof(Permissions.ContactInquiries), "استفسارات التواصل", "Contact inquiries"),
     });
@@ -84,6 +85,10 @@ public static class PermissionCatalog
         Define(Permissions.LegalDocuments.Deactivate, nameof(Permissions.LegalDocuments), "إيقاف المستندات القانونية", "Deactivate legal documents", 5),
         Define(Permissions.LegalDocuments.DeleteDraft, nameof(Permissions.LegalDocuments), "حذف مسودات المستندات القانونية", "Delete legal document drafts", 6),
 
+        Define(Permissions.AboutUs.View, nameof(Permissions.AboutUs), "عرض محتوى من نحن", "View About Us content", 1),
+        Define(Permissions.AboutUs.Update, nameof(Permissions.AboutUs), "تعديل محتوى من نحن", "Update About Us content", 2),
+        Define(Permissions.AboutUs.CreateService, nameof(Permissions.AboutUs), "إضافة خدمات من نحن", "Create About Us services", 3),
+        Define(Permissions.AboutUs.DeleteService, nameof(Permissions.AboutUs), "حذف خدمات من نحن نهائيًا", "Permanently delete About Us services", 4),
         Define(Permissions.SocialMedia.View, nameof(Permissions.SocialMedia), "عرض روابط التواصل الاجتماعي", "View social media links", 1),
         Define(Permissions.SocialMedia.Update, nameof(Permissions.SocialMedia), "تعديل روابط التواصل الاجتماعي", "Update social media links", 2),
 

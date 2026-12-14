@@ -462,4 +462,79 @@
   <data name="SocialMediaInvalidPlatformSelection" xml:space="preserve">
     <value>Select valid social media platforms.</value>
   </data>
+  <data name="AboutUsSectionNotFound" xml:space="preserve">
+    <value>The section was not found.</value>
+  </data>
+  <data name="AboutUsServiceNotFound" xml:space="preserve">
+    <value>The service was not found.</value>
+  </data>
+  <data name="AboutUsInvalidSection" xml:space="preserve">
+    <value>Select a valid section.</value>
+  </data>
+  <data name="AboutUsInvalidTitle" xml:space="preserve">
+    <value>Enter a plain text title.</value>
+  </data>
+  <data name="AboutUsTitleTooLong" xml:space="preserve">
+    <value>Titles cannot exceed 200 characters.</value>
+  </data>
+  <data name="AboutUsContentTooLong" xml:space="preserve">
+    <value>Section content cannot exceed 20000 characters.</value>
+  </data>
+  <data name="AboutUsDescriptionTooLong" xml:space="preserve">
+    <value>Service descriptions cannot exceed 5000 characters.</value>
+  </data>
+  <data name="AboutUsInvalidHtmlContent" xml:space="preserve">
+    <value>Enter valid formatted content.</value>
+  </data>
+  <data name="AboutUsBilingualContentRequired" xml:space="preserve">
+    <value>Activation requires a title and content in Arabic and English.</value>
+  </data>
+  <data name="AboutUsServiceLimitReached" xml:space="preserve">
+    <value>A maximum of 30 services is allowed.</value>
+  </data>
+  <data name="AboutUsInvalidDisplayOrder" xml:space="preserve">
+    <value>Select a valid display order.</value>
+  </data>
+  <data name="AboutUsInvalidReorderItems" xml:space="preserve">
+    <value>Include every current record in the order.</value>
+  </data>
+  <data name="AboutUsDuplicateIds" xml:space="preserve">
+    <value>Record identifiers must be unique.</value>
+  </data>
+  <data name="AboutUsDuplicateDisplayOrders" xml:space="preserve">
+    <value>Display positions must be unique.</value>
+  </data>
+  <data name="AboutUsInvalidRowVersion" xml:space="preserve">
+    <value>Supply a valid row version.</value>
+  </data>
+  <data name="AboutUsConcurrencyConflict" xml:space="preserve">
+    <value>Content changed. Reload and try again.</value>
+  </data>
+  <data name="AboutUsServiceMustBeInactive" xml:space="preserve">
+    <value>Deactivate the service before deleting it.</value>
+  </data>
+  <data name="AboutUsDeletionReasonRequired" xml:space="preserve">
+    <value>Enter a plain text deletion reason.</value>
+  </data>
+  <data name="AboutUsDeletionReasonTooLong" xml:space="preserve">
+    <value>The deletion reason cannot exceed 500 characters.</value>
+  </data>
+  <data name="AboutUsPermanentDeletionConfirmationRequired" xml:space="preserve">
+    <value>Confirm permanent deletion.</value>
+  </data>
+  <data name="AboutUsImageNotFound" xml:space="preserve">
+    <value>The image was not found.</value>
+  </data>
+  <data name="AboutUsInvalidImage" xml:space="preserve">
+    <value>Upload a valid JPEG, PNG or WebP image.</value>
+  </data>
+  <data name="AboutUsImageTooLarge" xml:space="preserve">
+    <value>Images cannot exceed 5 MiB.</value>
+  </data>
+  <data name="AboutUsInvalidImageDimensions" xml:space="preserve">
+    <value>Width and height cannot exceed 4096 pixels.</value>
+  </data>
+  <data name="AboutUsStorageUnavailable" xml:space="preserve">
+    <value>Image storage is temporarily unavailable.</value>
+  </data>
 </root>

@@ -3,6 +3,7 @@ using System.Text;
 using BuildingBlock.Domain.Results;
 using MediatR;
 using BuildingBlock.Application.Exceptions;
+using BuildingBlock.Application.Abstraction.Media;
 using BuildingBlock.Infrastructure.Bootstrap;
 using BuildingBlock.Infrastructure.EntityFrameworkCore.SqlServer;
 using BuildingBlock.Infrastructure.Options;
@@ -12,6 +13,9 @@ using LawyerPlatform.Application.Abstractions.ContactInquiries;
 using LawyerPlatform.Application.Abstractions.Dashboards;
 using LawyerPlatform.Application.Abstractions.Lawyers;
 using LawyerPlatform.Application.Abstractions.LegalDocuments;
+using LawyerPlatform.Domain.AboutUs;
+using LawyerPlatform.Application.Features.AboutUs;
+using LawyerPlatform.Infrastructure.AboutUs;
 using LawyerPlatform.Application.Features.SocialMedia;
 using LawyerPlatform.Infrastructure.SocialMedia;
 using LawyerPlatform.Infrastructure.LegalDocuments;
@@ -107,6 +111,17 @@ public static class DependencyInjection
                                  options.MaxConcurrentExports is > 0 and <= 2,
                 "Business export limits must be within 1–10000 rows and 1–2 concurrent exports.")
             .ValidateOnStart();
+        services.AddScoped<AboutUsImages>(provider =>
+        {
+            // Preserve the shared validator's required-scanner configuration check. About Us has its own format policy.
+            _ = provider.GetRequiredService<IMediaUploadValidator>();
+            return ActivatorUtilities.CreateInstance<AboutUsImages>(provider);
+        });
+        services.AddScoped<IAboutUsImages>(provider => provider.GetRequiredService<AboutUsImages>());
+        services.Insert(0, ServiceDescriptor.Transient<IPipelineBehavior<UploadAboutUsImageCommand, Result<bool>>, AboutUsUploadExecution>());
+        services.AddScoped<IAboutUsWriteStore, AboutUsWriteStore>();
+        services.AddScoped<IAboutUsReader, AboutUsReader>();
+        services.AddScoped<AboutUsHtml.Sanitizer, AboutUsHtmlSanitizer>();
         services.AddScoped<ISocialMediaWriteStore, SocialMediaWriteStore>();
         services.AddScoped<ILegalDocumentWriteStore, LegalDocumentWriteStore>();
         services.AddScoped<ILegalDocumentReadStore, LegalDocumentReadStore>();
