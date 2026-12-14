@@ -8,6 +8,7 @@ using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Domain.LegalDocuments;
 using Microsoft.Data.SqlClient;
 using LawyerPlatform.Domain.ReferenceData;
+using LawyerPlatform.Domain.SocialMedia;
 using LawyerPlatform.Domain.Resources;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,12 @@ internal sealed class LawyerPlatformUniqueConstraintExceptionMapper : IException
         if (exception is DbUpdateConcurrencyException)
         {
             var concurrencyException = (DbUpdateConcurrencyException)exception;
+            if (concurrencyException.Entries.Any(entry => entry.Entity is SocialMediaLink))
+            {
+                error = SocialMediaErrors.ConcurrencyConflict;
+                return true;
+            }
+
             if (concurrencyException.Entries.Any(entry => entry.Entity is LegalDocument or LegalDocumentVersion))
             {
                 error = LegalDocumentErrors.ConcurrencyConflict;

@@ -87,6 +87,12 @@ public static class Permissions
         public const string View = "AgreementAcceptances.View";
     }
 
+    public static class SocialMedia
+    {
+        public const string View = "SocialMedia.View";
+        public const string Update = "SocialMedia.Update";
+    }
+
     public static class LegalDocuments
     {
         public const string View = "LegalDocuments.View";

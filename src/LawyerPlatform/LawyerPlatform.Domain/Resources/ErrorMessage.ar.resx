@@ -429,4 +429,37 @@
   <data name="LegalDocumentVersionHasDependencies" xml:space="preserve">
     <value>يوجد سجل قانوني آخر مرتبط بهذا الإصدار.</value>
   </data>
+  <data name="SocialMediaNotFound" xml:space="preserve">
+    <value>تعذر العثور على رابط التواصل الاجتماعي.</value>
+  </data>
+  <data name="SocialMediaInvalidUrl" xml:space="preserve">
+    <value>يرجى إدخال رابط صحيح باستخدام HTTP أو HTTPS.</value>
+  </data>
+  <data name="SocialMediaUrlTooLong" xml:space="preserve">
+    <value>يجب ألا يتجاوز طول الرابط 2048 حرفًا.</value>
+  </data>
+  <data name="SocialMediaUrlRequiredForActivation" xml:space="preserve">
+    <value>يجب إضافة رابط قبل تفعيل هذه المنصة.</value>
+  </data>
+  <data name="SocialMediaInvalidRowVersion" xml:space="preserve">
+    <value>يرجى إرسال إصدار صف صحيح من ثمانية بايتات بترميز Base64.</value>
+  </data>
+  <data name="SocialMediaConcurrencyConflict" xml:space="preserve">
+    <value>تم تعديل إعدادات التواصل الاجتماعي. يرجى تحديث البيانات والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="SocialMediaInvalidDisplayOrder" xml:space="preserve">
+    <value>يجب أن يكون ترتيب العرض من 1 إلى 9.</value>
+  </data>
+  <data name="SocialMediaInvalidReorderItemsCount" xml:space="preserve">
+    <value>يجب تضمين المنصات التسع كلها في طلب إعادة الترتيب.</value>
+  </data>
+  <data name="SocialMediaDuplicatePlatformIds" xml:space="preserve">
+    <value>يجب ألا تتكرر معرّفات المنصات.</value>
+  </data>
+  <data name="SocialMediaDuplicateDisplayOrders" xml:space="preserve">
+    <value>يجب ألا تتكرر قيم ترتيب العرض.</value>
+  </data>
+  <data name="SocialMediaInvalidPlatformSelection" xml:space="preserve">
+    <value>يرجى اختيار منصات تواصل اجتماعي صحيحة.</value>
+  </data>
 </root>

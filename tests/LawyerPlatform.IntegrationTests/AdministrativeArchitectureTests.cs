@@ -94,6 +94,13 @@ public sealed class AdministrativeArchitectureTests
                         Assert.Contains(Permissions.AgreementAcceptances.View, required);
                         Assert.Contains(moduleView, required);
                     }
+                    else if (controller == typeof(AdminSocialMediaLinksController))
+                    {
+                        string[] expected = action.IsDefined(typeof(HttpGetAttribute))
+                            ? [Permissions.SocialMedia.View]
+                            : [Permissions.SocialMedia.View, Permissions.SocialMedia.Update];
+                        Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
+                    }
                     else if (controller == typeof(AdminLegalDocumentsController) &&
                              !action.GetCustomAttributes<HttpGetAttribute>().Any())
                     {
@@ -125,7 +132,7 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(102, permissions.Count);
+        Assert.Equal(107, permissions.Count);
         Assert.Equal(22, management);
         Assert.Equal(11, permanent);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),

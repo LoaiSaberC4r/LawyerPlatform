@@ -308,4 +308,15 @@ public static class ErrorMessage
     public static string AdministrativeRoleHardDeleteRequiresInactive => GetString(nameof(AdministrativeRoleHardDeleteRequiresInactive));
     public static string AdministrativeRoleHasAssignedAdministrators => GetString(nameof(AdministrativeRoleHasAssignedAdministrators));
     public static string LegalAgreementTemporarilyUnavailable => GetString(nameof(LegalAgreementTemporarilyUnavailable));
+    public static string SocialMediaNotFound => GetString(nameof(SocialMediaNotFound));
+    public static string SocialMediaInvalidUrl => GetString(nameof(SocialMediaInvalidUrl));
+    public static string SocialMediaUrlTooLong => GetString(nameof(SocialMediaUrlTooLong));
+    public static string SocialMediaUrlRequiredForActivation => GetString(nameof(SocialMediaUrlRequiredForActivation));
+    public static string SocialMediaInvalidRowVersion => GetString(nameof(SocialMediaInvalidRowVersion));
+    public static string SocialMediaConcurrencyConflict => GetString(nameof(SocialMediaConcurrencyConflict));
+    public static string SocialMediaInvalidDisplayOrder => GetString(nameof(SocialMediaInvalidDisplayOrder));
+    public static string SocialMediaInvalidReorderItemsCount => GetString(nameof(SocialMediaInvalidReorderItemsCount));
+    public static string SocialMediaDuplicatePlatformIds => GetString(nameof(SocialMediaDuplicatePlatformIds));
+    public static string SocialMediaDuplicateDisplayOrders => GetString(nameof(SocialMediaDuplicateDisplayOrders));
+    public static string SocialMediaInvalidPlatformSelection => GetString(nameof(SocialMediaInvalidPlatformSelection));
 }

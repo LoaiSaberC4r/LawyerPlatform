@@ -12,7 +12,8 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
     {
         var endpoint = context.GetEndpoint()?.Metadata.GetMetadata<LegalDocumentsEndpointAttribute>();
         var agreement = context.GetEndpoint()?.Metadata.GetMetadata<LegalAgreementEndpointAttribute>();
-        if (endpoint is null && agreement is null)
+        var socialMedia = context.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is not null;
+        if (endpoint is null && agreement is null && !socialMedia)
         {
             await next(context);
             return;
@@ -24,7 +25,7 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
             {
                 context.Response.Headers.CacheControl = "no-store, private";
             }
-            else if (endpoint is not null)
+            else if (endpoint is not null || socialMedia)
             {
                 context.Response.Headers.CacheControl = "no-store";
             }
@@ -57,6 +58,6 @@ internal sealed partial class LegalDocumentsResponseMiddleware(RequestDelegate n
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Legal document or agreement request failed ({ExceptionType}). Trace identifier {TraceIdentifier}.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Content request failed ({ExceptionType}). Trace identifier {TraceIdentifier}.")]
     private static partial void RequestFailed(ILogger logger, string exceptionType, string traceIdentifier);
 }
