@@ -37,7 +37,7 @@ public sealed class LawyerDocumentReviewAuthorizationTests
         var roleCreator = Guid.NewGuid();
         var now = DateTime.UtcNow;
         var permissions = await db.Permissions.ToDictionaryAsync(permission => permission.Code, Ct);
-        Assert.Equal(52, permissions.Count);
+        Assert.Equal(54, permissions.Count);
         Assert.Empty(await db.AdministrativeRolePermissions.ToListAsync(Ct));
 
         var view = Role("Lawyer View", Permissions.Lawyers.View);

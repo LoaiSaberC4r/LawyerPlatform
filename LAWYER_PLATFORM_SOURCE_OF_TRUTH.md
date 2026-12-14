@@ -125,3 +125,13 @@
 - Technical retention is globally off with dry run selected. Defaults are seven days for unusable challenges and 30 days for sent mail and completed cleanup jobs. Reviewed failed mail (90 days), terminal cancelled mail (30 days) and temporary uploads (minimum 24 hours) require separate opt-in. Preserve message replay hashes, unresolved cleanup jobs, protected business evidence and all administrative audits. The independent file cleanup worker processes committed jobs while hosted.
 
 [Implementation and deployment](AVK_P2_3_002_IMPLEMENTATION_REPORT.md) · [All 24 API operations](AVK_P2_3_HARD_DELETE_API_GUIDE.md)
+
+## Approved Phase 2.3 Feature 07 — Social media and YouTube management
+
+- The fixed platforms in initial order are Facebook, Instagram, YouTube, LinkedIn, TikTok, X, WhatsApp, Telegram and Snapchat. Each has a permanent ID and starts inactive with a null URL. YouTube is a link only. There is no creation, deletion or identity change.
+- A configured URL must be absolute HTTP or HTTPS, up to 2048 characters after trimming. Blank input clears an inactive link. Any domain is allowed and no external verification occurs. Activation requires a URL. Deactivation can retain the URL and always preserves position.
+- `GET /api/v1/admin/social-media-links` returns all nine records and their row versions. `PUT /api/v1/admin/social-media-links/{id}` replaces the URL and activation state. `PUT /api/v1/admin/social-media-links/reorder` atomically assigns all nine unique positions 1–9, including inactive records. Updates require the current version and reordering requires every version.
+- SuperAdmin has catalog access. Delegated administrative reads require `SocialMedia.View` and writes also require `SocialMedia.Update`. No grants are automatic. Each actual change commits with one administrative audit entry excluding raw URLs. No-ops and rejected requests leave data and audit unchanged.
+- Anonymous `GET /api/v1/public/social-media-links` returns only active links in stored order, preserving gaps, or an empty array. Both lists use one uncached, no-tracking database projection and responses prohibit storage.
+
+[API guide](AVK_P2_3_007_API_GUIDE.md) · [Implementation and deployment](AVK_P2_3_007_IMPLEMENTATION_REPORT.md)

@@ -77,6 +77,8 @@ builder.Services.AddBuildingBlockSwagger(options =>
 builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<AdministrationOperationFilter>();
+    options.OperationFilter<SocialMediaOperationFilter>();
+    options.SchemaFilter<SocialMediaSchemaFilter>();
     options.OperationFilter<LegalDocumentsOperationFilter>();
     options.OperationFilter<LegalAgreementOperationFilter>();
     options.SchemaFilter<LegalAgreementSchemaFilter>();

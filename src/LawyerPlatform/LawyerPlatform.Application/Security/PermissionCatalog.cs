@@ -19,6 +19,7 @@ public static class PermissionCatalog
         new(nameof(Permissions.LegalSpecializations), "التخصصات القانونية", "Legal specializations"),
         new(nameof(Permissions.LegalDocuments), "المستندات القانونية", "Legal documents"),
         new(nameof(Permissions.AgreementAcceptances), "قبول الاتفاقيات", "Agreement acceptances"),
+        new(nameof(Permissions.SocialMedia), "وسائل التواصل الاجتماعي", "Social Media"),
         new(nameof(Permissions.ContactInquiries), "استفسارات التواصل", "Contact inquiries"),
     });
 
@@ -82,6 +83,9 @@ public static class PermissionCatalog
         Define(Permissions.LegalDocuments.Publish, nameof(Permissions.LegalDocuments), "نشر المستندات القانونية", "Publish legal documents", 4),
         Define(Permissions.LegalDocuments.Deactivate, nameof(Permissions.LegalDocuments), "إيقاف المستندات القانونية", "Deactivate legal documents", 5),
         Define(Permissions.LegalDocuments.DeleteDraft, nameof(Permissions.LegalDocuments), "حذف مسودات المستندات القانونية", "Delete legal document drafts", 6),
+
+        Define(Permissions.SocialMedia.View, nameof(Permissions.SocialMedia), "عرض روابط التواصل الاجتماعي", "View social media links", 1),
+        Define(Permissions.SocialMedia.Update, nameof(Permissions.SocialMedia), "تعديل روابط التواصل الاجتماعي", "Update social media links", 2),
 
         Define(Permissions.ContactInquiries.HardDelete, nameof(Permissions.ContactInquiries), "حذف استفسارات التواصل نهائياً", "Permanently delete contact inquiries", 2),
         Define(Permissions.ContactInquiries.View, nameof(Permissions.ContactInquiries), "عرض استفسارات التواصل", "View contact inquiries", 1),

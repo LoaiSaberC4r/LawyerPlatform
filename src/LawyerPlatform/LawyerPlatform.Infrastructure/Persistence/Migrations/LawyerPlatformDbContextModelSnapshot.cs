@@ -1533,6 +1533,130 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("LegalSpecializations", (string)null);
                 });
 
+            modelBuilder.Entity("LawyerPlatform.Domain.SocialMedia.SocialMediaLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SocialMediaLinks_DisplayOrder");
+
+                    b.HasIndex("Platform")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SocialMediaLinks_Platform");
+
+                    b.ToTable("SocialMediaLinks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SocialMediaLinks_ActiveUrl", "[IsActive] = 0 OR ([Url] IS NOT NULL AND LTRIM(RTRIM([Url])) <> '')");
+
+                            t.HasCheckConstraint("CK_SocialMediaLinks_DisplayOrder", "[DisplayOrder] BETWEEN 1 AND 9");
+
+                            t.HasCheckConstraint("CK_SocialMediaLinks_Platform", "[Platform] BETWEEN 1 AND 9");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000001"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            IsActive = false,
+                            Platform = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000002"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            IsActive = false,
+                            Platform = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000003"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            IsActive = false,
+                            Platform = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000004"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            IsActive = false,
+                            Platform = 4
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000005"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 5,
+                            IsActive = false,
+                            Platform = 5
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000006"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 6,
+                            IsActive = false,
+                            Platform = 6
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000007"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 7,
+                            IsActive = false,
+                            Platform = 7
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000008"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 8,
+                            IsActive = false,
+                            Platform = 8
+                        },
+                        new
+                        {
+                            Id = new Guid("23070000-0000-4000-8000-000000000009"),
+                            CreatedOnUtc = new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 9,
+                            IsActive = false,
+                            Platform = 9
+                        });
+                });
+
             modelBuilder.Entity("LawyerPlatform.Infrastructure.Email.EmailOutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

@@ -45,6 +45,7 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
                     ? error with { Code = error.Code[prefix.Length..] } : error).ToArray();
         }
 
+        var socialMedia = httpContext.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is not null;
         var agreementRequest = IsLegalAgreementRequest(httpContext);
         if (agreementRequest)
         {
@@ -54,11 +55,14 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
                     ? error with { Code = error.Code["Validation.".Length..] } : error).ToArray();
         }
 
+        var protectDetails = agreementRequest || privateLawyerDocumentRequest || socialMedia;
         var primary = SelectPrimaryError(localizedErrors);
         var (status, typeUri, title) = Map(primary);
         if (primary.Type == ErrorType.Validation &&
             (httpContext.GetEndpoint()?.Metadata.GetMetadata<BusinessExportEndpointAttribute>() is not null ||
-             IsLegalDocumentRequest(httpContext)))
+             IsLegalDocumentRequest(httpContext) ||
+             (socialMedia && primary.Code is ErrorCodes.Validation.InvalidJson or
+                 ErrorCodes.Validation.ModelBinding or ErrorCodes.Validation.Invalid)))
         {
             status = HttpStatusCode.BadRequest;
         }
@@ -68,12 +72,12 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Type = typeUri,
             Title = title,
             Status = (int)status,
-            Detail = GetSafeDetail(primary, agreementRequest || privateLawyerDocumentRequest),
+            Detail = GetSafeDetail(primary, protectDetails),
             Instance = httpContext.Request.Path
         };
 
         AddCommonExtensions(problem, httpContext);
-        problem.Extensions["errors"] = localizedErrors.Select(error => ToErrorPayload(error, agreementRequest || privateLawyerDocumentRequest)).ToArray();
+        problem.Extensions["errors"] = localizedErrors.Select(error => ToErrorPayload(error, protectDetails)).ToArray();
 
         if (status == HttpStatusCode.TooManyRequests && primary.RetryAfter is { } retryAfter)
         {
@@ -97,6 +101,7 @@ internal sealed class LawyerPlatformProblemDetailsMapper(IWebHostEnvironment env
             Title = ErrorMessage.UnexpectedErrorTitle,
             Status = StatusCodes.Status500InternalServerError,
             Detail = environment.IsDevelopment() && !BusinessExportPrivacyMiddleware.IsExport(httpContext) &&
+                httpContext.GetEndpoint()?.Metadata.GetMetadata<SocialMediaEndpointAttribute>() is null &&
                 !IsLegalDocumentRequest(httpContext) && !IsLegalAgreementRequest(httpContext) && !IsPrivateLawyerDocumentRequest(httpContext)
                 ? Truncate(exception.ToString())
                 : ErrorMessage.UnexpectedErrorOccurred,
