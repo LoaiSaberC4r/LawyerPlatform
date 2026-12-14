@@ -26,6 +26,7 @@ internal sealed class EmailOutboxMessageConfiguration : IWriteEntityConfiguratio
             .HasDatabaseName("UX_EmailOutboxMessages_IdempotencyKey");
         builder.HasIndex(message => new { message.Status, message.NextAttemptOnUtc })
             .HasDatabaseName("IX_EmailOutboxMessages_Status_NextAttemptOnUtc");
+        builder.HasIndex(message => new { message.Status, message.ProcessedOnUtc, message.Id });
         builder.HasIndex(message => message.CreatedOnUtc)
             .HasDatabaseName("IX_EmailOutboxMessages_CreatedOnUtc");
     }

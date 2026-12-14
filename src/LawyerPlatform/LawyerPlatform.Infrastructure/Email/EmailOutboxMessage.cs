@@ -38,6 +38,7 @@ public sealed class EmailOutboxMessage
     public string HtmlBody { get; private set; } = string.Empty;
     public DateTime CreatedOnUtc { get; private set; }
     public DateTime? ProcessedOnUtc { get; private set; }
+    public DateTime? FailureReviewedOnUtc { get; private set; }
     public int AttemptCount { get; private set; }
     public DateTime? NextAttemptOnUtc { get; private set; }
     public string? LastError { get; private set; }

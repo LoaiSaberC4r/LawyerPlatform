@@ -29,7 +29,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
 {
     private const string Root = "/api/v1/admin/";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private static readonly Guid Actor = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    internal static readonly Guid Actor = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     [Fact]
     public async Task ClientDeletionPreservesEvidenceRejectsStaleCredentialsAndSerializesCompetingRequests()
@@ -379,7 +379,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
     private CustomWebApplicationFactory CreateHost() =>
         new(Path.Combine(Path.GetTempPath(), "HardDeleteTests", Guid.NewGuid().ToString("N")), fixture.ConnectionString);
 
-    private static async Task<HttpClient> SuperAdminAsync(CustomWebApplicationFactory host, LawyerPlatformDbContext db)
+    internal static async Task<HttpClient> SuperAdminAsync(CustomWebApplicationFactory host, LawyerPlatformDbContext db)
     {
         var client = CreateClient(host);
         var actor = await db.UserAccounts.SingleOrDefaultAsync(a => a.Id == Actor, Ct);
@@ -396,18 +396,18 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         return client;
     }
 
-    private static void Authenticate(CustomWebApplicationFactory host, HttpClient client, UserAccount account) =>
+    internal static void Authenticate(CustomWebApplicationFactory host, HttpClient client, UserAccount account) =>
         UseToken(client, host.Services.GetRequiredService<IJwtProvider>().GenerateToken(account,
             new PasswordLifecycleState(null, false, false, PasswordChangeReason.None)).AccessToken);
 
-    private static async Task<HardDeleteEligibility> Inspect(HttpClient client, string path)
+    internal static async Task<HardDeleteEligibility> Inspect(HttpClient client, string path)
     {
         var response = await client.GetAsync(path + "/deletion-eligibility", Ct);
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<HardDeleteEligibility>(Ct))!;
     }
 
-    private static async Task<HttpStatusCode> Delete(HttpClient client, string path, HardDeleteEligibility eligibility,
+    internal static async Task<HttpStatusCode> Delete(HttpClient client, string path, HardDeleteEligibility eligibility,
         string reason = "Administrative duplicate")
     {
         using var message = new HttpRequestMessage(HttpMethod.Delete, path + "/permanent")

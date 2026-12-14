@@ -27,6 +27,8 @@ internal sealed class PasswordResetChallengeConfiguration
 
         builder.HasIndex(challenge => new { challenge.UserAccountId, challenge.Purpose, challenge.CreatedOnUtc })
             .HasDatabaseName("IX_PasswordResetChallenges_Account_Purpose_CreatedOn");
+        builder.HasIndex(challenge => challenge.ConsumedOnUtc);
+        builder.HasIndex(challenge => challenge.InvalidatedOnUtc);
         builder.HasIndex(challenge => challenge.ExpiresOnUtc)
             .HasDatabaseName("IX_PasswordResetChallenges_ExpiresOnUtc");
         builder.HasIndex(challenge => new { challenge.UserAccountId, challenge.Purpose })

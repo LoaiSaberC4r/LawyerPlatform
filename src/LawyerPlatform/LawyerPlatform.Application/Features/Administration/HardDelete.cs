@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using BuildingBlock.Application.Abstraction;
+using BuildingBlock.Application.Abstraction.Persistence;
 using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
 using FluentValidation;
@@ -28,12 +29,39 @@ public enum HardDeleteTarget { Client, Lawyer, Administrator, AdministrativeRole
 public sealed record GetDeletionEligibilityQuery(HardDeleteTarget Target, Guid Id)
     : IQuery<HardDeleteEligibility>, ISuperAdminRequest;
 
-public sealed record HardDeleteCommand(HardDeleteTarget Target, Guid Id, HardDeleteRequest Request)
-    : IAdministrationCommand<bool>;
-
-internal sealed partial class HardDeleteValidator : AbstractValidator<HardDeleteCommand>
+public interface IHardDeleteCommand : ICommand<bool>, ITransactionalCommand<LawyerPlatformWritePersistence>
 {
-    public HardDeleteValidator()
+    HardDeleteRequest Request { get; }
+    string AuditAction { get; }
+    IFormattable AuditEntityId { get; }
+}
+
+public sealed record HardDeleteCommand(HardDeleteTarget Target, Guid Id, HardDeleteRequest Request)
+    : IAdministrationCommand<bool>, IHardDeleteCommand
+{
+    public IFormattable AuditEntityId => Id;
+    public string AuditAction => Target switch
+    {
+        HardDeleteTarget.Client => "Clients.HardDeleted",
+        HardDeleteTarget.Lawyer => "Lawyers.HardDeleted",
+        HardDeleteTarget.Administrator => "Administrators.HardDeleted",
+        HardDeleteTarget.AdministrativeRole => "AdministrativeRoles.HardDeleted",
+        _ => throw new InvalidOperationException()
+    };
+}
+
+internal sealed class HardDeleteValidator : PermanentDeletionValidator<HardDeleteCommand>
+{
+    public HardDeleteValidator() =>
+        RuleFor(item => item.Request.AccountRowVersion)
+            .Must(ValidVersion).WithError(() => HardDeleteErrors.InvalidRowVersion)
+            .When(item => item.Target != HardDeleteTarget.AdministrativeRole);
+}
+
+internal abstract partial class PermanentDeletionValidator<TCommand> : AbstractValidator<TCommand>
+    where TCommand : IHardDeleteCommand
+{
+    protected PermanentDeletionValidator()
     {
         RuleFor(item => item.Request.Reason).Cascade(CascadeMode.Stop)
             .NotEmpty().WithError(() => HardDeleteErrors.DeletionReasonRequired)
@@ -44,12 +72,9 @@ internal sealed partial class HardDeleteValidator : AbstractValidator<HardDelete
             .Equal(true).WithError(() => HardDeleteErrors.ConfirmationRequired);
         RuleFor(item => item.Request.RowVersion)
             .Must(ValidVersion).WithError(() => HardDeleteErrors.InvalidRowVersion);
-        RuleFor(item => item.Request.AccountRowVersion)
-            .Must(ValidVersion).WithError(() => HardDeleteErrors.InvalidRowVersion)
-            .When(item => item.Target != HardDeleteTarget.AdministrativeRole);
     }
 
-    private static bool ValidVersion(string? value) =>
+    protected static bool ValidVersion(string? value) =>
         value?.Length == 12 && RowVersionCodec.DecodeDocumentReviewToken(value) is not null;
 
     [GeneratedRegex(@"[@\p{Cc}]|(?:\d[\s().+\-]*){7}|[a-z0-9_+/=-]{32,}|\b(password|passwd|otp|bearer|token|secret|national\s*id|consultation\s*(details|description)|document\s*(details|number))\b|كلمة\s*(المرور|السر)|رمز\s*(التحقق|الدخول)|الرقم\s*القومي|تفاصيل\s*(الاستشارة|المستند)|\.(pdf|docx?|png|jpe?g)\b",
@@ -129,12 +154,12 @@ internal sealed class HardDeleteHandler(AdministrativeAuthorization authorizatio
         if (state.Blockers.Count != 0)
             return Result<bool>.Fail(state.Blockers);
 
-        var (action, entityType) = command.Target switch
+        var entityType = command.Target switch
         {
-            HardDeleteTarget.Client => ("Clients.HardDeleted", nameof(ClientProfile)),
-            HardDeleteTarget.Lawyer => ("Lawyers.HardDeleted", nameof(LawyerProfile)),
-            HardDeleteTarget.Administrator => ("Administrators.HardDeleted", nameof(AdministratorProfile)),
-            HardDeleteTarget.AdministrativeRole => ("AdministrativeRoles.HardDeleted", nameof(AdministrativeRole)),
+            HardDeleteTarget.Client => nameof(ClientProfile),
+            HardDeleteTarget.Lawyer => nameof(LawyerProfile),
+            HardDeleteTarget.Administrator => nameof(AdministratorProfile),
+            HardDeleteTarget.AdministrativeRole => nameof(AdministrativeRole),
             _ => throw new InvalidOperationException()
         };
         var correlationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
@@ -152,7 +177,7 @@ internal sealed class HardDeleteHandler(AdministrativeAuthorization authorizatio
             ["reason"] = command.Request.Reason!.Trim()
         };
         foreach (var (key, count) in removed.Value) after.Add(key, count);
-        await audit.AddAsync(action, entityType, command.Id, cancellationToken, before, after, correlationId);
+        await audit.AddAsync(command.AuditAction, entityType, command.Id, cancellationToken, before, after, correlationId);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<bool>.Ok(true);
     }

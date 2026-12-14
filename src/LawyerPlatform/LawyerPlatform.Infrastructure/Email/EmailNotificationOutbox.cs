@@ -33,7 +33,9 @@ internal sealed partial class EmailNotificationOutbox(
                 .AsNoTracking()
                 .AnyAsync(
                     message => message.IdempotencyKey == notification.IdempotencyKey,
-                    cancellationToken))
+                    cancellationToken) ||
+            await dbContext.EmailOutboxReceipts.AsNoTracking().AnyAsync(
+                receipt => receipt.KeyHash == EmailOutboxReceipt.Hash(notification.IdempotencyKey), cancellationToken))
         {
             return;
         }
@@ -49,6 +51,15 @@ internal sealed partial class EmailNotificationOutbox(
             RequireUtc(clock.UtcNow)));
         NotificationQueued(logger, notification.NotificationType, notification.AggregateId);
     }
+
+    internal static Task<int> CancelAsync(LawyerPlatformDbContext db, Guid id, EmailNotificationType[] types,
+        DateTime now, CancellationToken ct) =>
+        db.EmailOutboxMessages.Where(m => m.AggregateId == id && types.Contains(m.NotificationType) &&
+                (m.Status == EmailOutboxStatus.Pending || m.Status == EmailOutboxStatus.Processing))
+            .ExecuteUpdateAsync(update => update.SetProperty(m => m.Status, EmailOutboxStatus.Cancelled)
+                .SetProperty(m => m.ProcessedOnUtc, now)
+                .SetProperty(m => m.ProcessingToken, (Guid?)null)
+                .SetProperty(m => m.NextAttemptOnUtc, (DateTime?)null), ct);
 
     private static void ValidateNotification(QueueEmailNotification notification)
     {

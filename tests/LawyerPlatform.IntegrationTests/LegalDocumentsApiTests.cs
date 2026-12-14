@@ -180,7 +180,14 @@ public sealed class LegalDocumentsApiTests
         var legal = swagger.GetProperty("paths").EnumerateObject()
             .Where(path => path.Name.Contains("legal-documents", StringComparison.Ordinal))
             .ToDictionary(path => path.Name, path => path.Value, StringComparer.Ordinal);
-        Assert.Equal(10, legal.Values.Sum(path => path.EnumerateObject().Count()));
+        Assert.Equal(13, legal.Values.Sum(path => path.EnumerateObject().Count()));
+        foreach (var suffix in new[] { "/deleted", "/{versionId}/deletion-eligibility", "/{versionId}/permanent" })
+        {
+            var operation = Assert.Single(legal[Admin + "/{documentType}/versions" + suffix].EnumerateObject());
+            var description = operation.Value.GetProperty("description").GetString();
+            Assert.Contains("LegalDocuments.View", description, StringComparison.Ordinal);
+            Assert.Contains("LegalDocuments.HardDeleteDraft", description, StringComparison.Ordinal);
+        }
         var versionPath = legal[Admin + "/{documentType}/versions/{versionId}"];
         var delete = versionPath.GetProperty("delete");
         Assert.Contains("LegalDocuments.DeleteDraft", delete.GetProperty("description").GetString(), StringComparison.Ordinal);

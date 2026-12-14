@@ -265,9 +265,6 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
             : [EmailNotificationType.LawyerRegistrationWelcome, EmailNotificationType.LawyerSubmittedForApproval,
                 EmailNotificationType.LawyerApproved, EmailNotificationType.LawyerRejected, EmailNotificationType.LawyerChangesRequested,
                 EmailNotificationType.LawyerSuspended, EmailNotificationType.LawyerReactivated];
-        return db.EmailOutboxMessages.Where(m => m.AggregateId == id && types.Contains(m.NotificationType) &&
-            (m.Status == EmailOutboxStatus.Pending || m.Status == EmailOutboxStatus.Processing))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.Status, EmailOutboxStatus.Cancelled)
-                .SetProperty(m => m.ProcessingToken, (Guid?)null).SetProperty(m => m.NextAttemptOnUtc, (DateTime?)null), ct);
+        return EmailNotificationOutbox.CancelAsync(db, id, types, clock.UtcNow, ct);
     }
 }

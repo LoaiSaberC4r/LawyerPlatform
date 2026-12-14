@@ -372,4 +372,61 @@
   <data name="AdministrativeRoleHasAssignedAdministrators" xml:space="preserve">
     <value>Remove all administrator assignments before deleting the role.</value>
   </data>
+  <data name="GovernorateHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the governorate first.</value>
+  </data>
+  <data name="GovernorateHasCities" xml:space="preserve">
+    <value>Cities still belong to this governorate.</value>
+  </data>
+  <data name="GovernorateHasLawyerOffices" xml:space="preserve">
+    <value>Lawyer offices reference this governorate.</value>
+  </data>
+  <data name="CityHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the city first.</value>
+  </data>
+  <data name="CityHasAreas" xml:space="preserve">
+    <value>Areas still belong to this city.</value>
+  </data>
+  <data name="CityHasLawyerOffices" xml:space="preserve">
+    <value>Lawyer offices reference this city.</value>
+  </data>
+  <data name="AreaHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the area first.</value>
+  </data>
+  <data name="AreaHasLawyerOffices" xml:space="preserve">
+    <value>Lawyer offices reference this area.</value>
+  </data>
+  <data name="LegalSpecializationHardDeleteRequiresInactive" xml:space="preserve">
+    <value>Deactivate the specialization first.</value>
+  </data>
+  <data name="LegalSpecializationHasAssociatedLawyers" xml:space="preserve">
+    <value>Lawyers are assigned to this specialization.</value>
+  </data>
+  <data name="LegalSpecializationHasConsultationRequests" xml:space="preserve">
+    <value>Consultation requests reference this specialization.</value>
+  </data>
+  <data name="LawyerDocumentHardDeleteRequiresSoftDelete" xml:space="preserve">
+    <value>Only an already deleted lawyer document qualifies.</value>
+  </data>
+  <data name="LawyerDocumentHasVerificationHistory" xml:space="preserve">
+    <value>The document has protected review history.</value>
+  </data>
+  <data name="LawyerDocumentProtectedVerificationStatus" xml:space="preserve">
+    <value>This verification status prevents permanent deletion.</value>
+  </data>
+  <data name="LawyerDocumentHasDependencies" xml:space="preserve">
+    <value>Protected evidence refers to this document.</value>
+  </data>
+  <data name="LegalDocumentVersionHardDeleteRequiresSoftDelete" xml:space="preserve">
+    <value>Only a deleted draft qualifies.</value>
+  </data>
+  <data name="LegalDocumentVersionPreviouslyPublished" xml:space="preserve">
+    <value>Published versions must be retained permanently.</value>
+  </data>
+  <data name="LegalDocumentVersionHasAcceptances" xml:space="preserve">
+    <value>Agreement evidence refers to this version.</value>
+  </data>
+  <data name="LegalDocumentVersionHasDependencies" xml:space="preserve">
+    <value>This version is referenced by another legal record.</value>
+  </data>
 </root>

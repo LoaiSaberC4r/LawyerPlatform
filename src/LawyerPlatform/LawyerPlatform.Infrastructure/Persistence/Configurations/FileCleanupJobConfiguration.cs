@@ -20,5 +20,6 @@ internal sealed class FileCleanupJobConfiguration : IWriteEntityConfiguration<Fi
         builder.HasIndex(job => new { job.Status, job.NextAttemptOnUtc });
         builder.HasIndex(job => new { job.Status, job.LeaseExpiresOnUtc });
         builder.HasIndex(job => new { job.Status, job.CreatedOnUtc });
+        builder.HasIndex(job => new { job.Status, job.CompletedOnUtc, job.Id });
     }
 }

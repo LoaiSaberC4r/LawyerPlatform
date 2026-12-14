@@ -41,6 +41,7 @@ public sealed class ContactInquiry : AggregateRoot<Guid>
     public string InquiryType { get; private set; } = string.Empty;
     public string Message { get; private set; } = string.Empty;
     public DateTime CreatedOnUtc { get; private set; }
+    public byte[] RowVersion { get; private set; } = [];
 
     public static Result<ContactInquiry> Create(
         string fullName,

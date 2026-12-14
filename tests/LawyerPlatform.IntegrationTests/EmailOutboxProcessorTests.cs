@@ -97,6 +97,8 @@ public sealed class EmailOutboxProcessorTests
         var message = await fixture.LoadSingleAsync();
 
         Assert.Equal(EmailOutboxStatus.Failed, message.Status);
+        Assert.NotNull(message.ProcessedOnUtc);
+        Assert.Null(message.FailureReviewedOnUtc);
         Assert.Equal(1, message.AttemptCount);
         Assert.Null(message.NextAttemptOnUtc);
         Assert.Equal("Email.InvalidMessage", message.LastError);

@@ -14,21 +14,28 @@ internal sealed class EffectivePermissionReader(LawyerPlatformDbContext dbContex
     {
         if (!_reads.TryGetValue(accountId, out var read))
         {
-            read = ReadCoreAsync(accountId, cancellationToken);
+            read = ReadCoreAsync(dbContext, accountId, false, cancellationToken);
             _reads.Add(accountId, read);
         }
 
         return read;
     }
 
-    private async Task<IReadOnlySet<string>> ReadCoreAsync(Guid accountId, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlySet<string>> ReadCoreAsync(LawyerPlatformDbContext db, Guid accountId,
+        bool holdLocks, CancellationToken cancellationToken)
     {
+        var locked = holdLocks && db.Database.IsSqlServer();
+        var profiles = locked ? db.AdministratorProfiles.FromSqlRaw("SELECT * FROM [AdministratorProfiles] WITH (HOLDLOCK)") : db.AdministratorProfiles;
+        var assignments = locked ? db.AdministratorRoles.FromSqlRaw("SELECT * FROM [AdministratorRoles] WITH (HOLDLOCK)") : db.AdministratorRoles;
+        var roles = locked ? db.AdministrativeRoles.FromSqlRaw("SELECT * FROM [AdministrativeRoles] WITH (HOLDLOCK)") : db.AdministrativeRoles;
+        var grants = locked ? db.AdministrativeRolePermissions.FromSqlRaw("SELECT * FROM [AdministrativeRolePermissions] WITH (HOLDLOCK)") : db.AdministrativeRolePermissions;
+        var permissions = locked ? db.Permissions.FromSqlRaw("SELECT * FROM [Permissions] WITH (HOLDLOCK)") : db.Permissions;
         var codes = await (
-            from profile in dbContext.AdministratorProfiles
-            join assignment in dbContext.AdministratorRoles on profile.Id equals assignment.AdministratorProfileId
-            join role in dbContext.AdministrativeRoles on assignment.AdministrativeRoleId equals role.Id
-            join grant in dbContext.AdministrativeRolePermissions on role.Id equals grant.AdministrativeRoleId
-            join permission in dbContext.Permissions on grant.PermissionId equals permission.Id
+            from profile in profiles
+            join assignment in assignments on profile.Id equals assignment.AdministratorProfileId
+            join role in roles on assignment.AdministrativeRoleId equals role.Id
+            join grant in grants on role.Id equals grant.AdministrativeRoleId
+            join permission in permissions on grant.PermissionId equals permission.Id
             where profile.UserAccountId == accountId && role.IsActive && permission.IsActive
             select permission.Code).AsNoTracking().Distinct().ToListAsync(cancellationToken);
 

@@ -35,15 +35,32 @@ internal sealed partial class FileCleanupProcessor(LawyerPlatformDbContext db, I
         var oldest = await pending.MinAsync(j => (DateTime?)j.CreatedOnUtc, ct);
         Oldest.Record(oldest.HasValue ? Math.Max(0, (now - oldest.Value).TotalSeconds) : 0);
 
-        var ids = await Due(now).AsNoTracking().OrderBy(j => j.CreatedOnUtc).Select(j => j.Id)
+        var candidates = await Due(now).AsNoTracking().OrderBy(j => j.CreatedOnUtc).Select(j => new { j.Id, j.AttemptCount })
             .Take(_options.BatchSize).ToArrayAsync(ct);
         var processed = 0;
-        foreach (var id in ids)
+        foreach (var row in candidates)
         {
+            var id = row.Id;
             var token = Guid.NewGuid();
             var start = clock.UtcNow;
             var lease = start.AddMinutes(_options.LeaseDurationMinutes);
-            var claimed = await Due(start).Where(j => j.Id == id).ExecuteUpdateAsync(update => update
+            var candidate = Due(start).Where(j => j.Id == id);
+            // A crashed final attempt has already consumed its budget. Do not perform another storage operation.
+            if (row.AttemptCount >= _options.MaxAttempts)
+            {
+                var exhausted = await candidate.Where(j => j.AttemptCount >= _options.MaxAttempts)
+                    .ExecuteUpdateAsync(update => update.SetProperty(j => j.Status, FileCleanupJobStatus.Failed)
+                        .SetProperty(j => j.ProcessingToken, (Guid?)null)
+                        .SetProperty(j => j.LeaseExpiresOnUtc, (DateTime?)null)
+                        .SetProperty(j => j.LastErrorCode, "AttemptsExhausted"), ct);
+                if (exhausted == 0) continue;
+                Failed.Add(1);
+                Unsuccessful(logger, id, FileCleanupJobStatus.Failed, _options.MaxAttempts, "AttemptsExhausted");
+                processed++;
+                continue;
+            }
+
+            var claimed = await candidate.Where(j => j.AttemptCount < _options.MaxAttempts).ExecuteUpdateAsync(update => update
                 .SetProperty(j => j.ProcessingToken, token)
                 .SetProperty(j => j.Status, FileCleanupJobStatus.Processing)
                 .SetProperty(j => j.AttemptCount, j => j.AttemptCount + 1)
@@ -87,8 +104,14 @@ internal sealed partial class FileCleanupProcessor(LawyerPlatformDbContext db, I
     {
         var key = job.StorageKey;
         var parts = key.Split('/');
-        if (job.EntityType != nameof(LawyerProfile) || parts.Length != 4 || parts[0] != "lawyers" ||
-            !Guid.TryParseExact(parts[1], "N", out var owner) || owner != job.EntityId || owner == Guid.Empty ||
+        var storageOwner = job.EntityType switch
+        {
+            nameof(LawyerProfile) when job.StorageOwnerId is null => job.EntityId,
+            nameof(LawyerDocument) when parts is [_, _, "documents", _] => job.StorageOwnerId,
+            _ => null
+        };
+        if (parts.Length != 4 || parts[0] != "lawyers" ||
+            !Guid.TryParseExact(parts[1], "N", out var owner) || owner != storageOwner || owner == Guid.Empty ||
             parts[2] is not ("profile" or "documents") ||
             parts[3].Length == 0 || parts[3][0] == '.' || parts[3][^1] == '.' ||
             !parts[3].All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.') ||

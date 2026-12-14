@@ -23,7 +23,8 @@ public sealed record AdminContactInquiryListItemResponse(
     string PhoneNumber,
     string Email,
     string InquiryType,
-    DateTime CreatedOnUtc);
+    DateTime CreatedOnUtc,
+    string RowVersion);
 
 internal sealed class GetContactInquiriesQueryValidator
     : AbstractValidator<GetContactInquiriesQuery>
@@ -77,6 +78,7 @@ internal sealed class AdminContactInquiriesSpecification
             inquiry.PhoneNumber,
             inquiry.Email,
             inquiry.InquiryType,
-            inquiry.CreatedOnUtc));
+            inquiry.CreatedOnUtc,
+            Convert.ToBase64String(inquiry.RowVersion)));
     }
 }

@@ -48,6 +48,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
     public DbSet<ConsultationRequestStatusHistory> ConsultationRequestStatusHistory => Set<ConsultationRequestStatusHistory>();
     public DbSet<ContactInquiry> ContactInquiries => Set<ContactInquiry>();
+    internal DbSet<EmailOutboxReceipt> EmailOutboxReceipts => Set<EmailOutboxReceipt>();
     public DbSet<EmailOutboxMessage> EmailOutboxMessages => Set<EmailOutboxMessage>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -75,6 +76,12 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
             subject.ToTable("LegalAgreementSubjects");
             subject.HasKey(item => item.Id);
             subject.Property(item => item.Id).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<EmailOutboxReceipt>(receipt =>
+        {
+            receipt.ToTable("EmailOutboxReceipts");
+            receipt.HasKey(item => item.KeyHash);
+            receipt.Property(item => item.KeyHash).HasMaxLength(64).IsUnicode(false).ValueGeneratedNever();
         });
         modelBuilder.ApplySoftDeleteQueryFilter();
 
@@ -154,7 +161,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     private void EnsureAppendOnlyEvidence()
     {
         ChangeTracker.DetectChanges();
-        if (ChangeTracker.Entries().Any(entry => entry.Entity is AdministrativeAuditLog or LegalAgreementSubject &&
+        if (ChangeTracker.Entries().Any(entry => entry.Entity is AdministrativeAuditLog or LegalAgreementSubject or EmailOutboxReceipt &&
             entry.State is EntityState.Modified or EntityState.Deleted))
         {
             throw new InvalidOperationException("Administrative audit and historical identities are append-only.");

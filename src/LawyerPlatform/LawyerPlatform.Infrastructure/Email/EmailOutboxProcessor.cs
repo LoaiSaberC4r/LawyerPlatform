@@ -139,6 +139,7 @@ internal sealed partial class EmailOutboxProcessor(
             ? RequireUtc(clock.UtcNow).Add(CalculateRetryDelay(message.AttemptCount))
             : (DateTime?)null;
         var safeError = SafeErrorCode(exception);
+        DateTime? terminal = status == EmailOutboxStatus.Failed ? RequireUtc(clock.UtcNow) : null;
 
         await dbContext.EmailOutboxMessages
             .Where(item =>
@@ -148,6 +149,8 @@ internal sealed partial class EmailOutboxProcessor(
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(item => item.Status, status)
+                    .SetProperty(item => item.ProcessedOnUtc, terminal)
+                    .SetProperty(item => item.FailureReviewedOnUtc, (DateTime?)null)
                     .SetProperty(item => item.NextAttemptOnUtc, nextAttemptOnUtc)
                     .SetProperty(item => item.LastError, safeError)
                     .SetProperty(item => item.ProcessingToken, (Guid?)null),

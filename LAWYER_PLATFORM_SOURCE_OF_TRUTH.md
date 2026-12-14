@@ -106,7 +106,7 @@
 
 ## Approved Phase 2.3 Feature 01 — Permanent account and role deletion
 
-- Only an active, unrestricted SuperAdmin may preview or perform a single permanent deletion. The command requires explicit confirmation, a non-sensitive reason of 5–500 characters and current row versions for both profile and account, or the role alone. It locks and checks current state again.
+- Only an active, unrestricted SuperAdmin may preview or perform a single permanent account or administrative role deletion. The command requires explicit confirmation, a non-sensitive reason of 5–500 characters and current row versions for both profile and account, or the role alone. It locks and checks current state again.
 - Client, Lawyer and Administrator accounts must be suspended or inactive. Every consultation blocks deletion of the associated client or lawyer. Lawyer approval must be Draft, ChangesRequested, Rejected or Suspended. Registration creates no history row. Every recorded transition, prior approval, verification history and any document outside PendingReview blocks deletion, including soft-deleted documents.
 - SuperAdmins and the acting account are protected. Administrator login, credential, profile, session, status and role assignment maintenance alone do not block deletion. Business decisions and unclassified audit actions do. An inactive role requires zero assignments, even to non-active administrators.
 - Eligible owned rows, account, reset challenges and invalid pending notifications are handled atomically with an append-only audit and cleanup jobs. Credentials and professional registration numbers are released at commit. A new account starts with new identifiers and independent permissions, onboarding, sessions and acceptances. Historical legal subjects reserve original IDs without copying identifying fields. Guest evidence stays with its consultation. This is pseudonymization and requires separate privacy and retention review.
@@ -114,3 +114,14 @@
 - The catalog now contains 52 permissions. The six new permissions require explicit grants and confer no account or role deletion rights.
 
 [Implementation and API guide](AVK_P2_3_001_IMPLEMENTATION_REPORT.md)
+
+## Approved Phase 2.3 Feature 02 — Remaining modules and technical retention
+
+- Individual lawyer document previews, deleted listings and permanent deletions remain SuperAdmin-only. Match the lawyer and document IDs together. Only soft-deleted PendingReview documents without verification or protected decision evidence qualify. Queue file cleanup with the separate lawyer storage owner. Referenced files remain protected.
+- SuperAdmin or an active, unrestricted Admin with both module View and HardDelete permissions may preview and delete eligible governorates, cities, areas, legal specializations and contact inquiries. Legal draft listing, preview and deletion require SuperAdmin or both LegalDocuments.View and LegalDocuments.HardDeleteDraft. The six existing destructive permissions require explicit assignment.
+- Locations must be inactive without offices or children of any status. Specializations must be inactive with no lawyer links or consultations. Never cascade into business records. Drafts require prior soft deletion, no publication and no references. Preserve publication pointers, evidence and monotonic version numbers.
+- Inquiries support direct deletion with rowversion and scoped notification cancellation. Operators must review external holds before deletion. There is no persisted hold mechanism. Already dispatched email cannot be recalled.
+- Each command requires current authorization, a fresh row version, explicit confirmation and a non-sensitive reason. Physical deletion, one append-only audit and any cancellation or cleanup job commit atomically. A successful response may precede physical file cleanup.
+- Technical retention is globally off with dry run selected. Defaults are seven days for unusable challenges and 30 days for sent mail and completed cleanup jobs. Reviewed failed mail (90 days), terminal cancelled mail (30 days) and temporary uploads (minimum 24 hours) require separate opt-in. Preserve message replay hashes, unresolved cleanup jobs, protected business evidence and all administrative audits. The independent file cleanup worker processes committed jobs while hosted.
+
+[Implementation and deployment](AVK_P2_3_002_IMPLEMENTATION_REPORT.md) · [All 24 API operations](AVK_P2_3_HARD_DELETE_API_GUIDE.md)

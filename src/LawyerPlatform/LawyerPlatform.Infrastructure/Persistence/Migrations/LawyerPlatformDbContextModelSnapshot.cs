@@ -87,8 +87,12 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConsumedOnUtc");
+
                     b.HasIndex("ExpiresOnUtc")
                         .HasDatabaseName("IX_PasswordResetChallenges_ExpiresOnUtc");
+
+                    b.HasIndex("InvalidatedOnUtc");
 
                     b.HasIndex("UserAccountId", "Purpose")
                         .IsUnique()
@@ -635,6 +639,12 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(11)
                         .IsUnicode(false)
                         .HasColumnType("varchar(11)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id");
 
@@ -1538,6 +1548,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FailureReviewedOnUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("HtmlBody")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1596,7 +1609,21 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "NextAttemptOnUtc")
                         .HasDatabaseName("IX_EmailOutboxMessages_Status_NextAttemptOnUtc");
 
+                    b.HasIndex("Status", "ProcessedOnUtc", "Id");
+
                     b.ToTable("EmailOutboxMessages", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Infrastructure.Email.EmailOutboxReceipt", b =>
+                {
+                    b.Property<string>("KeyHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("KeyHash");
+
+                    b.ToTable("EmailOutboxReceipts", (string)null);
                 });
 
             modelBuilder.Entity("LawyerPlatform.Infrastructure.Media.FileCleanupJob", b =>
@@ -1657,6 +1684,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<Guid?>("StorageOwnerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EntityId", "StorageKey")
@@ -1667,6 +1697,8 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "LeaseExpiresOnUtc");
 
                     b.HasIndex("Status", "NextAttemptOnUtc");
+
+                    b.HasIndex("Status", "CompletedOnUtc", "Id");
 
                     b.ToTable("FileCleanupJobs", (string)null);
                 });

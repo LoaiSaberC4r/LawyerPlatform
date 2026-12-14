@@ -13,11 +13,11 @@ using Microsoft.Extensions.Logging;
 namespace LawyerPlatform.Infrastructure.Administration;
 
 // Outside the standard transaction behavior: retry the entire command, never a DELETE in isolation.
-internal sealed partial class HardDeleteExecution(LawyerPlatformDbContext db, IUserAuthenticationStateReader authentication,
-    IEffectivePermissionReader permissions, ILogger<HardDeleteExecution> logger)
-    : IPipelineBehavior<HardDeleteCommand, Result<bool>>
+internal sealed partial class HardDeleteExecution<TCommand>(LawyerPlatformDbContext db, IUserAuthenticationStateReader authentication,
+    IEffectivePermissionReader permissions, ILogger<HardDeleteExecution<TCommand>> logger)
+    : IPipelineBehavior<TCommand, Result<bool>> where TCommand : IHardDeleteCommand
 {
-    public async Task<Result<bool>> Handle(HardDeleteCommand request, RequestHandlerDelegate<Result<bool>> next,
+    public async Task<Result<bool>> Handle(TCommand request, RequestHandlerDelegate<Result<bool>> next,
         CancellationToken cancellationToken)
     {
         var result = await ExecuteAsync(request, next, cancellationToken);
@@ -29,12 +29,12 @@ internal sealed partial class HardDeleteExecution(LawyerPlatformDbContext db, IU
         }
         else
         {
-            Rejected(logger, request.Target, result.Errors[0].Code);
+            Rejected(logger, request.AuditAction, result.Errors[0].Code);
         }
         return result;
     }
 
-    private async Task<Result<bool>> ExecuteAsync(HardDeleteCommand request, RequestHandlerDelegate<Result<bool>> next,
+    private async Task<Result<bool>> ExecuteAsync(TCommand request, RequestHandlerDelegate<Result<bool>> next,
         CancellationToken ct)
     {
         var strategy = db.Database.IsSqlServer()
@@ -58,8 +58,8 @@ internal sealed partial class HardDeleteExecution(LawyerPlatformDbContext db, IU
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    Failed(logger, request.Target, ex.GetType().Name);
-                    auditId = StagedAuditId(request.Id);
+                    Failed(logger, request.AuditAction, ex.GetType().Name);
+                    auditId = StagedAuditId(request);
                     db.ChangeTracker.Clear();
                     if (auditId.HasValue && await db.AdministrativeAuditLogs.AsNoTracking().AnyAsync(a => a.Id == auditId, ct))
                         return Result<bool>.Ok(true);
@@ -71,7 +71,7 @@ internal sealed partial class HardDeleteExecution(LawyerPlatformDbContext db, IU
                     (ErrorCodes.Persistence.Deadlock or ErrorCodes.Persistence.Timeout or ErrorCodes.Persistence.Unavailable))
                     return result;
 
-                auditId = StagedAuditId(request.Id);
+                auditId = StagedAuditId(request);
                 db.ChangeTracker.Clear();
                 if (attempt == 2)
                 {
@@ -85,13 +85,16 @@ internal sealed partial class HardDeleteExecution(LawyerPlatformDbContext db, IU
         }, ct);
     }
 
-    private Guid? StagedAuditId(Guid id) => db.AdministrativeAuditLogs.Local
-        .SingleOrDefault(a => a.EntityId == id.ToString() && a.Action is "Clients.HardDeleted" or
-            "Lawyers.HardDeleted" or "Administrators.HardDeleted" or "AdministrativeRoles.HardDeleted")?.Id;
+    private Guid? StagedAuditId(TCommand command)
+    {
+        var id = command.AuditEntityId.ToString(null, System.Globalization.CultureInfo.InvariantCulture);
+        return db.AdministrativeAuditLogs.Local
+            .SingleOrDefault(a => a.EntityId == id && a.Action == command.AuditAction)?.Id;
+    }
 
     [LoggerMessage(4350, LogLevel.Warning, "Permanent deletion of {Target} declined with {Code}.")]
-    private static partial void Rejected(ILogger logger, HardDeleteTarget target, string code);
+    private static partial void Rejected(ILogger logger, string target, string code);
 
     [LoggerMessage(4351, LogLevel.Error, "Permanent deletion of {Target} failed with {ExceptionType}.")]
-    private static partial void Failed(ILogger logger, HardDeleteTarget target, string exceptionType);
+    private static partial void Failed(ILogger logger, string target, string exceptionType);
 }

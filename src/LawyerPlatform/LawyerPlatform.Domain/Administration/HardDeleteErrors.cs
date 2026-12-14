@@ -5,6 +5,26 @@ namespace LawyerPlatform.Domain.Administration;
 
 public static class HardDeleteErrors
 {
+    public static Error GovernorateHardDeleteRequiresInactive => Error.Conflict("Governorate.HardDeleteRequiresInactive", ErrorMessage.GovernorateHardDeleteRequiresInactive);
+    public static Error GovernorateHasCities => Error.Conflict("Governorate.HasCities", ErrorMessage.GovernorateHasCities);
+    public static Error GovernorateHasLawyerOffices => Error.Conflict("Governorate.HasLawyerOffices", ErrorMessage.GovernorateHasLawyerOffices);
+    public static Error CityHardDeleteRequiresInactive => Error.Conflict("City.HardDeleteRequiresInactive", ErrorMessage.CityHardDeleteRequiresInactive);
+    public static Error CityHasAreas => Error.Conflict("City.HasAreas", ErrorMessage.CityHasAreas);
+    public static Error CityHasLawyerOffices => Error.Conflict("City.HasLawyerOffices", ErrorMessage.CityHasLawyerOffices);
+    public static Error AreaHardDeleteRequiresInactive => Error.Conflict("Area.HardDeleteRequiresInactive", ErrorMessage.AreaHardDeleteRequiresInactive);
+    public static Error AreaHasLawyerOffices => Error.Conflict("Area.HasLawyerOffices", ErrorMessage.AreaHasLawyerOffices);
+    public static Error LegalSpecializationHardDeleteRequiresInactive => Error.Conflict("LegalSpecialization.HardDeleteRequiresInactive", ErrorMessage.LegalSpecializationHardDeleteRequiresInactive);
+    public static Error LegalSpecializationHasAssociatedLawyers => Error.Conflict("LegalSpecialization.HasAssociatedLawyers", ErrorMessage.LegalSpecializationHasAssociatedLawyers);
+    public static Error LegalSpecializationHasConsultationRequests => Error.Conflict("LegalSpecialization.HasConsultationRequests", ErrorMessage.LegalSpecializationHasConsultationRequests);
+    public static Error LawyerDocumentHardDeleteRequiresSoftDelete => Error.Conflict("LawyerDocument.HardDeleteRequiresSoftDelete", ErrorMessage.LawyerDocumentHardDeleteRequiresSoftDelete);
+    public static Error LawyerDocumentHasVerificationHistory => Error.Conflict("LawyerDocument.HasVerificationHistory", ErrorMessage.LawyerDocumentHasVerificationHistory);
+    public static Error LawyerDocumentProtectedVerificationStatus => Error.Conflict("LawyerDocument.ProtectedVerificationStatus", ErrorMessage.LawyerDocumentProtectedVerificationStatus);
+    public static Error LawyerDocumentHasDependencies => Error.Conflict("LawyerDocument.HasDependencies", ErrorMessage.LawyerDocumentHasDependencies);
+    public static Error LegalDocumentVersionHardDeleteRequiresSoftDelete => Error.Conflict("LegalDocumentVersion.HardDeleteRequiresSoftDelete", ErrorMessage.LegalDocumentVersionHardDeleteRequiresSoftDelete);
+    public static Error LegalDocumentVersionPreviouslyPublished => Error.Conflict("LegalDocumentVersion.PreviouslyPublished", ErrorMessage.LegalDocumentVersionPreviouslyPublished);
+    public static Error LegalDocumentVersionHasAcceptances => Error.Conflict("LegalDocumentVersion.HasAcceptances", ErrorMessage.LegalDocumentVersionHasAcceptances);
+    public static Error LegalDocumentVersionHasDependencies => Error.Conflict("LegalDocumentVersion.HasDependencies", ErrorMessage.LegalDocumentVersionHasDependencies);
+
     public static Error DeletionReasonRequired => Error.Validation("HardDelete.DeletionReasonRequired", ErrorMessage.HardDeleteDeletionReasonRequired);
     public static Error DeletionReasonTooShort => Error.Validation("HardDelete.DeletionReasonTooShort", ErrorMessage.HardDeleteDeletionReasonTooShort);
     public static Error DeletionReasonTooLong => Error.Validation("HardDelete.DeletionReasonTooLong", ErrorMessage.HardDeleteDeletionReasonTooLong);

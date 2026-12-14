@@ -372,4 +372,61 @@
   <data name="AdministrativeRoleHasAssignedAdministrators" xml:space="preserve">
     <value>أزل جميع تعيينات المسؤولين قبل حذف الدور.</value>
   </data>
+  <data name="GovernorateHardDeleteRequiresInactive" xml:space="preserve">
+    <value>أوقف تنشيط المحافظة أولاً.</value>
+  </data>
+  <data name="GovernorateHasCities" xml:space="preserve">
+    <value>توجد مدن تابعة للمحافظة.</value>
+  </data>
+  <data name="GovernorateHasLawyerOffices" xml:space="preserve">
+    <value>توجد مكاتب محامين مرتبطة بالمحافظة.</value>
+  </data>
+  <data name="CityHardDeleteRequiresInactive" xml:space="preserve">
+    <value>أوقف تنشيط المدينة أولاً.</value>
+  </data>
+  <data name="CityHasAreas" xml:space="preserve">
+    <value>توجد مناطق تابعة للمدينة.</value>
+  </data>
+  <data name="CityHasLawyerOffices" xml:space="preserve">
+    <value>توجد مكاتب محامين مرتبطة بالمدينة.</value>
+  </data>
+  <data name="AreaHardDeleteRequiresInactive" xml:space="preserve">
+    <value>أوقف تنشيط المنطقة أولاً.</value>
+  </data>
+  <data name="AreaHasLawyerOffices" xml:space="preserve">
+    <value>توجد مكاتب محامين مرتبطة بالمنطقة.</value>
+  </data>
+  <data name="LegalSpecializationHardDeleteRequiresInactive" xml:space="preserve">
+    <value>أوقف تنشيط التخصص القانوني أولاً.</value>
+  </data>
+  <data name="LegalSpecializationHasAssociatedLawyers" xml:space="preserve">
+    <value>يوجد محامون مرتبطون بهذا التخصص.</value>
+  </data>
+  <data name="LegalSpecializationHasConsultationRequests" xml:space="preserve">
+    <value>توجد طلبات استشارة مرتبطة بهذا التخصص.</value>
+  </data>
+  <data name="LawyerDocumentHardDeleteRequiresSoftDelete" xml:space="preserve">
+    <value>يجب أن يكون مستند المحامي محذوفاً مسبقاً.</value>
+  </data>
+  <data name="LawyerDocumentHasVerificationHistory" xml:space="preserve">
+    <value>للمستند سجل مراجعة محمي.</value>
+  </data>
+  <data name="LawyerDocumentProtectedVerificationStatus" xml:space="preserve">
+    <value>حالة التحقق من المستند تمنع الحذف النهائي.</value>
+  </data>
+  <data name="LawyerDocumentHasDependencies" xml:space="preserve">
+    <value>توجد أدلة محمية مرتبطة بالمستند.</value>
+  </data>
+  <data name="LegalDocumentVersionHardDeleteRequiresSoftDelete" xml:space="preserve">
+    <value>يجب أن تكون المسودة محذوفة مسبقاً.</value>
+  </data>
+  <data name="LegalDocumentVersionPreviouslyPublished" xml:space="preserve">
+    <value>يجب الاحتفاظ بالإصدارات المنشورة سابقاً.</value>
+  </data>
+  <data name="LegalDocumentVersionHasAcceptances" xml:space="preserve">
+    <value>توجد سجلات قبول اتفاقيات مرتبطة بالإصدار.</value>
+  </data>
+  <data name="LegalDocumentVersionHasDependencies" xml:space="preserve">
+    <value>يوجد سجل قانوني آخر مرتبط بهذا الإصدار.</value>
+  </data>
 </root>

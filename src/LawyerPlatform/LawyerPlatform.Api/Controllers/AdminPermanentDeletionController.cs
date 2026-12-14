@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using BuildingBlock.Api;
+using BuildingBlock.Domain.SharedDto;
 using LawyerPlatform.Application.Features.Administration;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -68,6 +69,31 @@ public sealed class AdminPermanentDeletionController(ISender sender) : Controlle
     public Task<IActionResult> DeleteAdministrativeRole(Guid id, [FromBody] HardDeleteRequest request,
         CancellationToken cancellationToken)
         => DeleteAsync(HardDeleteTarget.AdministrativeRole, id, request, cancellationToken);
+
+    [HttpGet("lawyers/{lawyerId:guid}/documents/deleted")]
+    [ProducesResponseType(typeof(PagedResult<DeletedLawyerDocument>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListDeletedDocuments(Guid lawyerId, [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+        => (await sender.Send(new ListDeletedLawyerDocumentsQuery(lawyerId, pageNumber, pageSize), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
+    [HttpGet("lawyers/{lawyerId:guid}/documents/{documentId:guid}/deletion-eligibility")]
+    [ProducesResponseType(typeof(HardDeleteEligibility), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDocumentEligibility(Guid lawyerId, Guid documentId, CancellationToken cancellationToken)
+        => (await sender.Send(new GetLawyerDocumentEligibilityQuery(new(lawyerId, documentId)), cancellationToken))
+            .ToIActionResult(cancellationToken);
+
+    [HttpDelete("lawyers/{lawyerId:guid}/documents/{documentId:guid}/permanent")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> DeleteDocument(Guid lawyerId, Guid documentId, [FromBody] HardDeleteRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new HardDeleteLawyerDocumentCommand(new(lawyerId, documentId), request);
+        var result = await sender.Send(command, cancellationToken);
+        return result.IsSuccess ? NoContent() : result.ToIActionResult(cancellationToken);
+    }
 
     private async Task<IActionResult> EligibilityAsync(HardDeleteTarget target, Guid id, CancellationToken cancellationToken)
         => (await sender.Send(new GetDeletionEligibilityQuery(target, id), cancellationToken)).ToIActionResult(cancellationToken);
