@@ -79,6 +79,7 @@ public sealed class PasswordResetChallenge : AggregateRoot<Guid>
         {
             PasswordChallengePurpose.ForgotPassword => account.Role != AccountRole.Admin || account.Status == AccountStatus.Active,
             PasswordChallengePurpose.ChangePassword => account.Role == AccountRole.Admin && account.Status == AccountStatus.Active,
+            PasswordChallengePurpose.AccountDeletion => AccountLifecyclePolicy.IsOwnerRole(account.Role) && account.Status == AccountStatus.Inactive,
             _ => false
         };
 
@@ -128,7 +129,7 @@ public sealed class PasswordResetChallenge : AggregateRoot<Guid>
         DateTime resetTokenExpiresOnUtc,
         DateTime nowUtc)
     {
-        if (!IsVerified ||
+        if (Purpose == PasswordChallengePurpose.AccountDeletion || !IsVerified ||
             IsInvalidated ||
             IsConsumed ||
             ResetTokenHash is not null ||
@@ -144,7 +145,7 @@ public sealed class PasswordResetChallenge : AggregateRoot<Guid>
     }
 
     public bool CanReset(DateTime nowUtc)
-        => IsVerified &&
+        => Purpose != PasswordChallengePurpose.AccountDeletion && IsVerified &&
            !IsInvalidated &&
            !IsConsumed &&
            ResetTokenHash is not null &&

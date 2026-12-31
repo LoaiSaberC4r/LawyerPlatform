@@ -23,7 +23,8 @@ public sealed record AdminAccountSummaryResponse(
     string UserName,
     string Email,
     string PhoneNumber,
-    string Status);
+    string Status,
+    string RowVersion);
 
 public sealed record AdminProfessionalProfileResponse(
     string FullName,
@@ -100,7 +101,8 @@ internal sealed class GetLawyerDetailsQueryHandler(
 
         return Result<AdminLawyerDetailsResponse>.Ok(new AdminLawyerDetailsResponse(
             item.Id,
-            new AdminAccountSummaryResponse(item.UserAccountId, item.UserName, item.Email, item.PhoneNumber, item.AccountStatus.ToString()),
+            new AdminAccountSummaryResponse(item.UserAccountId, item.UserName, item.Email, item.PhoneNumber, item.AccountStatus.ToString(),
+                RowVersionCodec.Encode(item.AccountRowVersion)),
             new AdminProfessionalProfileResponse(
                 item.FullName,
                 item.ProfessionalTitle,
@@ -159,6 +161,7 @@ internal sealed class AdminLawyerDetailsSpecification : Specification<LawyerProf
             profile.UserAccount.Email,
             profile.UserAccount.PhoneNumber,
             profile.UserAccount.Status,
+            profile.UserAccount.RowVersion,
             profile.FullName,
             profile.ProfessionalTitle,
             profile.Biography,
@@ -231,6 +234,7 @@ internal sealed record AdminLawyerDetailsSnapshot(
     string Email,
     string PhoneNumber,
     AccountStatus AccountStatus,
+    byte[] AccountRowVersion,
     string FullName,
     string? ProfessionalTitle,
     string? Biography,

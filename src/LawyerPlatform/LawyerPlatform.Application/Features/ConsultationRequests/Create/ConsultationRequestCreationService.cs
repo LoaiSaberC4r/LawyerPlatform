@@ -4,6 +4,7 @@ using BuildingBlock.Domain.Results;
 using BuildingBlock.Domain.Specification;
 using LawyerPlatform.Application.Abstractions.Consultations;
 using LawyerPlatform.Application.Abstractions.Lawyers;
+using LawyerPlatform.Application.Features.AccountLifecycle;
 using LawyerPlatform.Application.Features.PublicLawyers.Common;
 using LawyerPlatform.Application.Persistence;
 using LawyerPlatform.Domain.Consultations;
@@ -28,6 +29,7 @@ internal sealed class ConsultationRequestCreationService(
     IReadRepository<LegalSpecialization, LawyerPlatformReadPersistence> specializationReader,
     IConsultationReferenceNumberGenerator referenceNumberGenerator,
     IConsultationRequestCreationPersistence creationPersistence,
+    IAccountLifecycleStore lifecycle,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
     ILawyerDocumentPolicy documentPolicy,
     IConsultationSchedulingTimeZone schedulingTimeZone,
@@ -140,6 +142,9 @@ internal sealed class ConsultationRequestCreationService(
             specializationNameAr = specialization.NameAr;
             specializationNameEn = specialization.NameEn;
         }
+
+        if (!await lifecycle.LockForConsultationAsync(lawyerId, clientProfileId, cancellationToken))
+            return Result<CreateConsultationRequestResponse>.Fail(ConsultationRequestErrors.LawyerUnavailable);
 
         var lawyer = await lawyerReader.FirstOrDefaultAsync(
             new EligibleLawyerForConsultationSpecification(lawyerId, documentPolicy),

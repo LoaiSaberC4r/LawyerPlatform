@@ -35,7 +35,11 @@ public sealed class AdministrativeArchitectureTests
             var superAdmin = controller.GetCustomAttributes<AuthorizeAttribute>().Any(attribute => attribute.Policy == "SuperAdminOnly");
             foreach (var action in controller.GetMethods().Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any()))
             {
-                if (superAdmin)
+                var ownerDeactivation = (controller == typeof(AdminClientsController) || controller == typeof(AdminLawyersController))
+                    && action.Name == nameof(AdminClientsController.Deactivate);
+                if (ownerDeactivation)
+                    Assert.Contains(action.GetCustomAttributes<AuthorizeAttribute>(), a => a.Policy == "SuperAdminOnly");
+                if (superAdmin || ownerDeactivation)
                 {
                     if (controller == typeof(AdminPermanentDeletionController))
                     {
@@ -144,8 +148,8 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(131, permissions.Count);
-        Assert.Equal(22, management);
+        Assert.Equal(132, permissions.Count);
+        Assert.Equal(24, management);
         Assert.Equal(11, permanent);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
             permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));

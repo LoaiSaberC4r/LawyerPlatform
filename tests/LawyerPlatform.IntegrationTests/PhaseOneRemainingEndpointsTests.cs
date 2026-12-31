@@ -254,11 +254,10 @@ public sealed class ClientProfileAndAdminClientManagementEndpointsTests(Agreemen
             $"/api/v1/admin/clients/{first.ClientProfileId}/reactivate",
             new { rowVersion = inactiveRowVersion },
             cancellationToken);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, reactivateInactive.StatusCode);
-        await PhaseOneTestHelpers.AssertProblemCodeAsync(
-            reactivateInactive,
-            "Account.InvalidStatusTransition",
-            cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, reactivateInactive.StatusCode);
+        var restored = await reactivateInactive.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        Assert.Equal("Active", restored.GetProperty("accountStatus").GetString());
+        Assert.NotEqual(inactiveRowVersion, restored.GetProperty("rowVersion").GetString());
 
         PhaseOneTestHelpers.UseToken(client, secondToken);
         await using (var scope = factory.Services.CreateAsyncScope())

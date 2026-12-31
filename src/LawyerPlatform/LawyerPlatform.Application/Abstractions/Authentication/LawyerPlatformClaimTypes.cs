@@ -2,6 +2,9 @@ namespace LawyerPlatform.Application.Abstractions.Authentication;
 
 public static class LawyerPlatformClaimTypes
 {
+    public const string Purpose = "purpose";
+    public const string AccountKind = "account_kind";
+    public const string Management = "AccountManagement";
     public const string Subject = "sub";
     public const string Email = "email";
     public const string PreferredUserName = "preferred_username";

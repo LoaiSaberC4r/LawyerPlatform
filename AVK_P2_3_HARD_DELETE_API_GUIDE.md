@@ -2,6 +2,8 @@
 
 Tasks AVK-P2.3-001 and AVK-P2.3-002 expose 24 operations for one target at a time. Use an active administrative bearer token after any mandatory password change. Send `Accept-Language: en` or `Accept-Language: ar`. Keep previews and deleted items out of shared caches.
 
+For Lawyer and Client owner operations, login changes and administrative status transitions, see the [account lifecycle guide](AVK_P2_ACCOUNT_LIFECYCLE_API_GUIDE.md). The eligibility table here supersedes the account rules in the original Phase 2.3 reports. Standalone document deletion keeps its own restrictions.
+
 ## Routes
 
 There are 11 preview and deletion pairs. Each GET takes no body. Every DELETE in the table uses the JSON body below.
@@ -125,8 +127,8 @@ Read ProblemDetails `errors[].code` and `errors[].message` when available. Use a
 
 | Prefix | Suffixes | Rule |
 |---|---|---|
-| `Client.` | `HardDeleteRequiresInactiveAccount`, `HasConsultationRequests`, `HasProtectedHistory`, `HasDependencies` | Suspended or inactive. Any consultation blocks. |
-| `Lawyer.` | `HardDeleteRequiresInactiveAccount`, `HardDeleteInvalidApprovalStatus`, `HasConsultationRequests`, `HasProtectedApprovalHistory`, `HasProtectedVerificationHistory`, `HasProtectedDocuments`, `HasDependencies` | Same account and consultation rules. Draft, ChangesRequested, Rejected or Suspended only. Prior approval, recorded transitions, reviews or documents outside PendingReview block. |
+| `Client.` | `HardDeleteRequiresInactiveAccount`, `HasConsultationRequests`, `HasDependencies` | Inactive only. Any linked consultation blocks, including rejected and completed requests. |
+| `Lawyer.` | `HardDeleteRequiresInactiveAccount`, `HasConsultationRequests`, `HasDependencies` | Inactive only. All registered and Guest consultations count. Prior approvals, reviews, documents and audits do not block deletion. Lift a current suspension first. |
 | `Administrator.` | `HardDeleteRequiresInactiveAccount`, `CannotDeleteSelf`, `ProtectedAccount`, `HasProtectedBusinessHistory`, `HasDependencies` | A different suspended or inactive Admin without business or unclassified history. |
 | `AdministrativeRole.` | `HardDeleteRequiresInactive`, `HasAssignedAdministrators` | Inactive with no assignments. |
 | `Governorate.` | `HardDeleteRequiresInactive`, `HasCities`, `HasLawyerOffices` | Inactive, no child cities or offices. Inactive children also count. |

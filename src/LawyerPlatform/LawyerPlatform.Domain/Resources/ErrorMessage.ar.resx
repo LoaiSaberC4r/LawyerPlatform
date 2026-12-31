@@ -319,34 +319,19 @@
     <value>تغيّر السجل. تحقق مجدداً من إمكانية الحذف.</value>
   </data>
   <data name="ClientHardDeleteRequiresInactiveAccount" xml:space="preserve">
-    <value>علّق حساب العميل أو أوقف تنشيطه أولاً.</value>
+    <value>يجب أن يكون حساب العميل غير نشط قبل حذفه نهائيًا.</value>
   </data>
   <data name="ClientHasConsultationRequests" xml:space="preserve">
     <value>توجد طلبات استشارة مرتبطة بالعميل.</value>
-  </data>
-  <data name="ClientHasProtectedHistory" xml:space="preserve">
-    <value>لحساب العميل سجلات محفوظة تمنع الحذف.</value>
   </data>
   <data name="ClientHasDependencies" xml:space="preserve">
     <value>توجد سجلات أخرى مرتبطة بحساب العميل.</value>
   </data>
   <data name="LawyerHardDeleteRequiresInactiveAccount" xml:space="preserve">
-    <value>علّق حساب المحامي أو أوقف تنشيطه أولاً.</value>
-  </data>
-  <data name="LawyerHardDeleteInvalidApprovalStatus" xml:space="preserve">
-    <value>حالة اعتماد المحامي الحالية تمنع الحذف النهائي.</value>
+    <value>يجب أن يكون حساب المحامي غير نشط قبل حذفه نهائيًا.</value>
   </data>
   <data name="LawyerHasConsultationRequests" xml:space="preserve">
     <value>توجد طلبات استشارة مرتبطة بالمحامي.</value>
-  </data>
-  <data name="LawyerHasProtectedApprovalHistory" xml:space="preserve">
-    <value>للمحامي سجل اعتماد محفوظ يمنع الحذف.</value>
-  </data>
-  <data name="LawyerHasProtectedVerificationHistory" xml:space="preserve">
-    <value>يوجد سجل لمراجعة مستندات المحامي.</value>
-  </data>
-  <data name="LawyerHasProtectedDocuments" xml:space="preserve">
-    <value>توجد مستندات للمحامي يجب الاحتفاظ بها.</value>
   </data>
   <data name="LawyerHasDependencies" xml:space="preserve">
     <value>توجد سجلات محمية أخرى مرتبطة بحساب المحامي.</value>
@@ -536,5 +521,14 @@
   </data>
   <data name="AboutUsStorageUnavailable" xml:space="preserve">
     <value>تخزين الصور غير متاح مؤقتًا.</value>
+  </data>
+  <data name="OpenConsultationsExist" xml:space="preserve">
+    <value>يجب إنهاء جميع الاستشارات المفتوحة قبل إيقاف تنشيط الحساب.</value>
+  </data>
+  <data name="SelfReactivationNotAllowed" xml:space="preserve">
+    <value>لا يمكن إعادة تنشيط هذا الحساب إلا بواسطة الإدارة.</value>
+  </data>
+  <data name="DeletionOtpExhausted" xml:space="preserve">
+    <value>نفدت محاولات التحقق. اطلب رمزًا جديدًا.</value>
   </data>
 </root>

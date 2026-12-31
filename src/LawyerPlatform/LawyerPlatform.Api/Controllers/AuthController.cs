@@ -67,6 +67,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     }
 
     [HttpPost("login")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthTokenResponse), StatusCodes.Status200OK)]

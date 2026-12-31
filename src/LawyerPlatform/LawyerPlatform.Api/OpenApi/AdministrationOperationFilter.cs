@@ -13,6 +13,19 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
         var route = context.ApiDescription.RelativePath ?? string.Empty;
         var isAdministration = route.Contains("/admin/", StringComparison.Ordinal) ||
             route.EndsWith("/admin/dashboard", StringComparison.Ordinal);
+        if (route.Contains("/account/", StringComparison.Ordinal))
+        {
+            operation.Description = route.Split("/account/", StringSplitOptions.None)[1] switch
+            {
+                "lifecycle" => "Lawyer or Client bearer or AccountManagement bearer. Blocking reasons describe permanent deletion. Eligibility is rechecked on execution.",
+                "deactivate" => "Active Lawyer or Client bearer. Open consultations prevent deactivation. Sign in again for account management.",
+                "reactivate" => "AccountManagement bearer only. Only self-deactivation can be reversed here. Sign in again after success.",
+                "hard-delete/request-otp" => "AccountManagement bearer only. Sends a single-use code to the registered email. Requires zero consultation history. Expiry and cooldown are in seconds.",
+                "hard-delete/confirm" => "AccountManagement bearer only. Send the challenge ID and email code. A 204 confirms irreversible database deletion. File cleanup runs asynchronously.",
+                _ => operation.Description
+            };
+            return;
+        }
         var auth = route.Split("/auth/", StringSplitOptions.None);
         var authAction = auth.Length == 2 ? auth[1] : null;
         if (!isAdministration && authAction is not ("me" or "login" or "change-password") &&
@@ -42,6 +55,27 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
         else if (policies.Contains("AdminOnly", StringComparer.Ordinal))
         {
             notes.Add("Active Admin with a valid bearer token. Restricted first-login tokens are accepted.");
+        }
+
+        if (authAction == "login")
+        {
+            notes.Add("Active accounts receive accessToken. Inactive Lawyers and Clients receive sessionType AccountManagement, managementToken and accountStatus Inactive instead. Use this short-lived bearer only under /account. Mandatory password change requires recovery first for inactive accounts.");
+            AddResponse(operation, "401", "Invalid credentials.");
+            AddResponse(operation, "403", "Suspended, restricted or password recovery required.");
+        }
+        if (route.Contains("/admin/lawyers/", StringComparison.Ordinal) || route.Contains("/admin/clients/", StringComparison.Ordinal))
+        {
+            if (route.EndsWith("/permanent", StringComparison.Ordinal) || route.EndsWith("/deletion-eligibility", StringComparison.Ordinal))
+            {
+                if (!route.Contains("/documents/", StringComparison.Ordinal))
+                    notes.Add("Account must be inactive with no consultation history. Approval, document reviews and audit history do not block account deletion.");
+            }
+            else if (route.EndsWith("/deactivate", StringComparison.Ordinal) || route.EndsWith("/reactivate-account", StringComparison.Ordinal))
+                notes.Add("Send account.rowVersion from the administrative details response. Open consultations block deactivation. Professional approval remains unchanged.");
+            else if (route.EndsWith("/reactivate", StringComparison.Ordinal))
+                notes.Add(route.Contains("/clients/", StringComparison.Ordinal)
+                    ? "Restores an inactive or suspended Client using the current account version."
+                    : "Lifts professional suspension after completeness checks. Use reactivate-account for an inactive account.");
         }
 
         if (authAction is "login" or "change-password")

@@ -36,13 +36,13 @@ internal sealed partial class PasswordChallengeService(
         var requestId = Guid.NewGuid();
         var response = new RequestPasswordResetOtpResponse(requestId, checked(policy.OtpExpirationMinutes * 60),
             policy.ResendCooldownSeconds);
+        if (purpose == PasswordChallengePurpose.AccountDeletion) return Result<RequestPasswordResetOtpResponse>.Fail(AccountErrors.InvalidSession);
         if (accountId is null)
         {
             return Result<RequestPasswordResetOtpResponse>.Ok(response);
         }
 
-        string email;
-        string otp;
+        EmailMessage message;
         await using (var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken))
         {
             var account = await persistence.LockAccountAsync(accountId.Value, cancellationToken);
@@ -62,45 +62,60 @@ internal sealed partial class PasswordChallengeService(
                 return Result<RequestPasswordResetOtpResponse>.Fail(AccountErrors.CurrentPasswordInvalid);
             }
 
-            var now = clock.UtcNow;
-            var repository = unitOfWork.WriteRepository<PasswordResetChallenge>();
-            var latest = await repository.FirstOrDefaultAsync(new LatestChallenge(account.Id, purpose), cancellationToken);
-            if (latest is not null && latest.CredentialVersionAtCreation == account.CredentialVersion)
-            {
-                var resendOn = latest.CreatedOnUtc.AddSeconds(policy.ResendCooldownSeconds);
-                if (resendOn > now)
-                {
-                    return purpose == PasswordChallengePurpose.ForgotPassword
-                        ? Result<RequestPasswordResetOtpResponse>.Ok(response)
-                        : Result<RequestPasswordResetOtpResponse>.Fail(PasswordResetErrors.RateLimitExceeded(resendOn - now));
-                }
-            }
+            var staged = await StageAsync(account, purpose, requestId, cancellationToken);
+            if (staged.IsFailure)
+                return purpose == PasswordChallengePurpose.ForgotPassword && staged.Errors[0].Type == ErrorType.RateLimit
+                    ? Result<RequestPasswordResetOtpResponse>.Ok(response)
+                    : Result<RequestPasswordResetOtpResponse>.Fail(staged.Errors);
 
-            if (latest is { IsInvalidated: false, IsConsumed: false })
-            {
-                latest.Invalidate(now);
-                // Release the filtered unique index entry before inserting the replacement in the same transaction.
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-            }
-
-            otp = secrets.GenerateOtp();
-            email = account.Email;
-            var challenge = PasswordResetChallenge.Create(requestId, account.Id,
-                hasher.HashOtp(BindSecret(otp, requestId, account.Id, purpose, account.CredentialVersion)),
-                now, now.AddMinutes(policy.OtpExpirationMinutes), purpose, account.CredentialVersion);
-            if (challenge.IsFailure)
-            {
-                return Result<RequestPasswordResetOtpResponse>.Fail(challenge.Errors);
-            }
-
-            await repository.AddAsync(challenge.Value, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            message = staged.Value;
             await transaction.CommitAsync(cancellationToken);
         }
 
+        await DeliverAsync(message, cancellationToken);
+        return Result<RequestPasswordResetOtpResponse>.Ok(response);
+    }
+
+    // The caller locks the account and commits before delivery. No OTP goes through the persistent outbox.
+    internal async Task<Result<EmailMessage>> StageAsync(UserAccount account, PasswordChallengePurpose purpose,
+        Guid requestId, CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
+        var repository = unitOfWork.WriteRepository<PasswordResetChallenge>();
+        var latest = await repository.FirstOrDefaultAsync(new LatestChallenge(account.Id, purpose), cancellationToken);
+        if (latest is not null && (latest.CredentialVersionAtCreation == account.CredentialVersion ||
+            purpose == PasswordChallengePurpose.AccountDeletion))
+        {
+            var resendOn = latest.CreatedOnUtc.AddSeconds(policy.ResendCooldownSeconds);
+            if (resendOn > now)
+                return Result<EmailMessage>.Fail(purpose == PasswordChallengePurpose.AccountDeletion
+                    ? AccountErrors.DeletionResendTooSoon(resendOn - now)
+                    : PasswordResetErrors.RateLimitExceeded(resendOn - now));
+        }
+
+        if (latest is { IsInvalidated: false, IsConsumed: false })
+        {
+            latest.Invalidate(now);
+            // Release the filtered unique index entry before inserting its replacement.
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        var otp = secrets.GenerateOtp();
+        var challenge = PasswordResetChallenge.Create(requestId, account.Id,
+            hasher.HashOtp(BindSecret(otp, requestId, account.Id, purpose, account.CredentialVersion)),
+            now, now.AddMinutes(policy.OtpExpirationMinutes), purpose, account.CredentialVersion);
+        if (challenge.IsFailure) return Result<EmailMessage>.Fail(challenge.Errors);
+
+        await repository.AddAsync(challenge.Value, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result<EmailMessage>.Ok(emailFactory.Create(account.Email, otp, policy.OtpExpirationMinutes, purpose));
+    }
+
+    internal async Task DeliverAsync(EmailMessage message, CancellationToken cancellationToken)
+    {
         try
         {
-            await emailSender.SendAsync(emailFactory.Create(email, otp, policy.OtpExpirationMinutes, purpose), cancellationToken);
+            await emailSender.SendAsync(message, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -110,8 +125,26 @@ internal sealed partial class PasswordChallengeService(
         {
             DeliveryFailed(logger);
         }
+    }
 
-        return Result<RequestPasswordResetOtpResponse>.Ok(response);
+    internal async Task<Result> VerifyDeletionAsync(UserAccount account, Guid id, string otp, CancellationToken ct)
+    {
+        var challenge = await unitOfWork.WriteRepository<PasswordResetChallenge>().GetByIdAsync(id, ct);
+        var now = clock.UtcNow;
+        if (challenge is null || !challenge.Matches(account, PasswordChallengePurpose.AccountDeletion))
+            return Result.Fail(AccountErrors.DeletionChallengeInvalid);
+        if (challenge.FailedAttemptCount >= policy.MaximumVerificationAttempts)
+            return Result.Fail(AccountErrors.DeletionOtpExhausted);
+        if (challenge.IsExpired(now)) return Result.Fail(AccountErrors.DeletionOtpExpired);
+        if (!challenge.CanVerify(now, policy.MaximumVerificationAttempts))
+            return Result.Fail(AccountErrors.DeletionChallengeInvalid);
+
+        if (hasher.VerifyOtp(BindSecret(otp, challenge), challenge.OtpHash))
+            return Result.Ok(); // The deletion transaction removes every challenge for this account.
+
+        challenge.RegisterFailedAttempt(now, policy.MaximumVerificationAttempts);
+        await unitOfWork.SaveChangesAsync(ct);
+        return Result.Fail(challenge.IsInvalidated ? AccountErrors.DeletionOtpExhausted : AccountErrors.DeletionOtpInvalid);
     }
 
     public async Task<Result<(string Token, int ExpiresInSeconds)>> VerifyAsync(
@@ -119,7 +152,7 @@ internal sealed partial class PasswordChallengeService(
     {
         var challenge = await unitOfWork.WriteRepository<PasswordResetChallenge>().GetByIdAsync(requestId, cancellationToken);
         var now = clock.UtcNow;
-        if (challenge is null || challenge.Purpose != purpose ||
+        if (purpose == PasswordChallengePurpose.AccountDeletion || challenge is null || challenge.Purpose != purpose ||
             (actor is not null && challenge.UserAccountId != actor.UserAccountId) ||
             !challenge.CanVerify(now, policy.MaximumVerificationAttempts))
         {
@@ -168,7 +201,7 @@ internal sealed partial class PasswordChallengeService(
     {
         var challenge = await unitOfWork.WriteRepository<PasswordResetChallenge>().GetByIdAsync(requestId, cancellationToken);
         var now = clock.UtcNow;
-        if (challenge is null || challenge.Purpose != purpose ||
+        if (purpose == PasswordChallengePurpose.AccountDeletion || challenge is null || challenge.Purpose != purpose ||
             (actor is not null && challenge.UserAccountId != actor.UserAccountId) || !challenge.CanReset(now) ||
             !hasher.VerifyResetToken(BindSecret(token, challenge), challenge.ResetTokenHash!))
         {
@@ -256,7 +289,7 @@ internal sealed partial class PasswordChallengeService(
         }
     }
 
-    [LoggerMessage(EventId = 4401, Level = LogLevel.Warning, Message = "Password OTP delivery failed.")]
+    [LoggerMessage(EventId = 4401, Level = LogLevel.Warning, Message = "OTP delivery failed.")]
     private static partial void DeliveryFailed(ILogger logger);
 
     [LoggerMessage(EventId = 4402, Level = LogLevel.Information, Message = "Password OTP verification failed.")]

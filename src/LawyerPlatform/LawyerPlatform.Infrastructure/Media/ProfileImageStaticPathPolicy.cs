@@ -1,3 +1,4 @@
+using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Infrastructure.Options;
 using LawyerPlatform.Infrastructure.Persistence;
@@ -13,9 +14,12 @@ public static class ProfileImageStaticPathPolicy
         // Historical deployments also serve existing standalone images. Use the committed, immutable
         // deletion record to revoke the entire retired profile namespace, including URL case variants.
         var id = Guid.ParseExact(path!.Split('/')[2], "N");
+        if (await db.LawyerProfiles.IgnoreQueryFilters().AnyAsync(p => p.Id == id &&
+            (p.UserAccount.Status != AccountStatus.Active || p.ApprovalStatus == LawyerApprovalStatus.Suspended), ct))
+            return false;
         var entityId = id.ToString();
         return !await db.AdministrativeAuditLogs.AsNoTracking().AnyAsync(log =>
-            log.EntityType == nameof(LawyerProfile) && log.EntityId == entityId && log.Action == "Lawyers.HardDeleted", ct);
+            log.EntityType == nameof(LawyerProfile) && log.EntityId == entityId && (log.Action == "Lawyers.HardDeleted" || log.Action == "Account.SelfHardDeleted"), ct);
     }
 
     public static bool IsAllowed(string? path)

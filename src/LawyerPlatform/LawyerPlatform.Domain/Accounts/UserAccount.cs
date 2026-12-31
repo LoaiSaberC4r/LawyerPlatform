@@ -45,6 +45,8 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
     public string PasswordHash { get; private set; } = string.Empty;
     public AccountRole Role { get; private set; }
     public AccountStatus Status { get; private set; }
+    public DeactivationSource? DeactivatedBy { get; private set; }
+    public DateTime? DeactivatedOnUtc { get; private set; }
     public bool IsFirstLogin { get; private set; }
     public DateTime PasswordChangedOnUtc { get; private set; }
     public DateTime? LastLoginOnUtc { get; private set; }
@@ -136,7 +138,7 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
             return Result.Fail(AccountErrors.PhoneNumberRequired);
         }
 
-        if (Role == AccountRole.Admin && !string.Equals(Email, email.Trim(), StringComparison.Ordinal))
+        if ((Role == AccountRole.Admin || Status == AccountStatus.Inactive) && !string.Equals(Email, email.Trim(), StringComparison.Ordinal))
         {
             var revoke = RevokeSessions(nowUtc);
             if (revoke.IsFailure)
@@ -162,6 +164,7 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
         }
 
         Status = AccountStatus.Active;
+        ClearDeactivation();
         ModifiedOnUtc = nowUtc;
         return Result.Ok();
     }
@@ -195,7 +198,7 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
             return Result.Fail(AccountErrors.InvalidStatusTransition);
         }
 
-        var revoke = Role == AccountRole.Admin ? RevokeSessions(nowUtc) : Result.Ok();
+        var revoke = RevokeSessions(nowUtc);
         if (revoke.IsFailure)
         {
             return revoke;
@@ -213,27 +216,52 @@ public sealed class UserAccount : AggregateRoot<Guid>, IAuditableEntity
             return Result.Fail(AccountErrors.InvalidStatusTransition);
         }
 
+        // Legacy owner suspensions may not have retired the preceding active session.
+        if (AccountLifecyclePolicy.IsOwnerRole(Role))
+        {
+            var revoke = RevokeSessions(nowUtc);
+            if (revoke.IsFailure) return revoke;
+        }
+
         Status = AccountStatus.Active;
         ModifiedOnUtc = nowUtc;
         return Result.Ok();
     }
 
-    public Result Deactivate(DateTime nowUtc)
+    public Result Deactivate(DateTime nowUtc, DeactivationSource source = DeactivationSource.Administration)
     {
-        if (Status != AccountStatus.Active)
-        {
+        if (Status != AccountStatus.Active || !Enum.IsDefined(source) ||
+            source == DeactivationSource.Self && !AccountLifecyclePolicy.IsOwnerRole(Role))
             return Result.Fail(AccountErrors.InvalidStatusTransition);
-        }
 
-        var revoke = Role == AccountRole.Admin ? RevokeSessions(nowUtc) : Result.Ok();
-        if (revoke.IsFailure)
-        {
-            return revoke;
-        }
+        var revoke = RevokeSessions(nowUtc);
+        if (revoke.IsFailure) return revoke;
 
         Status = AccountStatus.Inactive;
-        ModifiedOnUtc = nowUtc;
+        DeactivatedBy = source;
+        DeactivatedOnUtc = nowUtc;
         return Result.Ok();
+    }
+
+    public Result ReactivateInactive(DateTime nowUtc, bool self)
+    {
+        if (!AccountLifecyclePolicy.IsOwnerRole(Role) || Status != AccountStatus.Inactive)
+            return Result.Fail(AccountErrors.InvalidStatusTransition);
+        if (self && !AccountLifecyclePolicy.CanSelfReactivate(Status, DeactivatedBy))
+            return Result.Fail(AccountErrors.SelfReactivationNotAllowed);
+
+        var revoke = RevokeSessions(nowUtc);
+        if (revoke.IsFailure) return revoke;
+
+        Status = AccountStatus.Active;
+        ClearDeactivation();
+        return Result.Ok();
+    }
+
+    private void ClearDeactivation()
+    {
+        DeactivatedBy = null;
+        DeactivatedOnUtc = null;
     }
 
     private static Result<UserAccount> Create(

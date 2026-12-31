@@ -6,6 +6,7 @@ using BuildingBlock.Domain.Results;
 using LawyerPlatform.Application.Abstractions.Lawyers;
 using LawyerPlatform.Application.Features.Lawyers.Common;
 using LawyerPlatform.Application.Persistence;
+using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Application.Notifications.Email;
 
@@ -113,6 +114,19 @@ internal sealed class AdminLawyerDecisionService(
             return Result<AdminLawyerDecisionResponse>.Fail(transition.Errors);
         }
 
+        // Keep the existing approval workflow and its completeness checks. A professional
+        // suspension must also revoke sessions. Lifting it must never activate an inactive account.
+        var account = profile.UserAccount;
+        var previousAccountStatus = account.Status;
+        var accountChange = decision switch
+        {
+            AdminLawyerDecision.Suspend when account.Status == AccountStatus.Active => account.Suspend(nowUtc),
+            AdminLawyerDecision.Reactivate when account.Status == AccountStatus.Suspended => account.Reactivate(nowUtc),
+            AdminLawyerDecision.Suspend or AdminLawyerDecision.Reactivate => account.RevokeSessions(nowUtc),
+            _ => Result.Ok()
+        };
+        if (accountChange.IsFailure) return Result<AdminLawyerDecisionResponse>.Fail(accountChange.Errors);
+
         var history = profile.StatusHistory.Last();
         aggregatePersistence.Add(history);
         await emailNotifications.QueueLawyerTransitionAsync(profile, history, cancellationToken);
@@ -128,7 +142,8 @@ internal sealed class AdminLawyerDecisionService(
             _ => throw new InvalidOperationException("Unknown administrative lawyer decision.")
         };
         await audit.AddAsync(action, "Lawyer", profile.Id, cancellationToken,
-            new { Status = history.OldStatus.ToString() }, new { Status = history.NewStatus.ToString(), HistoryId = history.Id });
+            new { Status = history.OldStatus.ToString(), AccountStatus = previousAccountStatus.ToString() },
+            new { Status = history.NewStatus.ToString(), AccountStatus = account.Status.ToString(), HistoryId = history.Id });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         var currentReason = profile.ApprovalStatus == LawyerApprovalStatus.Suspended
             ? profile.SuspensionReason

@@ -18,6 +18,7 @@ internal sealed class LoginCommandHandler(
     IAccountIdentifierNormalizer normalizer,
     IPasswordLifecycleService passwordLifecycleService,
     IJwtProvider jwtProvider,
+    IUserAuthenticationStateReader authentication,
     IReadRepository<AdministratorProfile, LawyerPlatformReadPersistence> profileReader,
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
     IDateTimeProvider clock,
@@ -38,6 +39,27 @@ internal sealed class LoginCommandHandler(
         if (account is null || !await passwordService.VerifyAsync(command.Password, account.PasswordHash, cancellationToken))
         {
             return Result<AuthTokenResponse>.Fail(AuthErrors.InvalidCredentials);
+        }
+
+        // Older professional suspensions predate account-level suspension.
+        if (account.Role == AccountRole.Lawyer &&
+            (await authentication.ReadAsync(account.Id, cancellationToken))?.Status == AccountStatus.Suspended)
+            return Result<AuthTokenResponse>.Fail(AccountErrors.Suspended);
+
+        if (account.Status == AccountStatus.Inactive && AccountLifecyclePolicy.IsOwnerRole(account.Role))
+        {
+            var security = passwordLifecycleService.Evaluate(account);
+            if (security.PasswordChangeRequired)
+                return Result<AuthTokenResponse>.Fail(AccountErrors.PasswordChangeRequired);
+
+            var limited = jwtProvider.GenerateManagementToken(account, security);
+            return Result<AuthTokenResponse>.Ok(AuthResponseFactory.Create(account, security, limited) with
+            {
+                AccessToken = null,
+                SessionType = LawyerPlatformClaimTypes.Management,
+                ManagementToken = limited.AccessToken,
+                AccountStatus = nameof(AccountStatus.Inactive)
+            });
         }
 
         var activeResult = AccountStatusGuard.EnsureActive(account);

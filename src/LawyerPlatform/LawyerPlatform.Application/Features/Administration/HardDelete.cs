@@ -6,6 +6,7 @@ using BuildingBlock.Application.Repositories;
 using BuildingBlock.Domain.Results;
 using FluentValidation;
 using LawyerPlatform.Application.Abstractions.Authentication;
+using LawyerPlatform.Application.Features.AccountLifecycle;
 using LawyerPlatform.Application.Features.Lawyers.Common;
 using LawyerPlatform.Application.Persistence;
 using LawyerPlatform.Application.Security;
@@ -29,11 +30,15 @@ public enum HardDeleteTarget { Client, Lawyer, Administrator, AdministrativeRole
 public sealed record GetDeletionEligibilityQuery(HardDeleteTarget Target, Guid Id)
     : IQuery<HardDeleteEligibility>, ISuperAdminRequest;
 
-public interface IHardDeleteCommand : ICommand<bool>, ITransactionalCommand<LawyerPlatformWritePersistence>
+public interface IPermanentDeletionCommand : ICommand<bool>
+{
+    string AuditAction { get; }
+    IFormattable? AuditEntityId { get; }
+}
+
+public interface IHardDeleteCommand : IPermanentDeletionCommand, ITransactionalCommand<LawyerPlatformWritePersistence>
 {
     HardDeleteRequest Request { get; }
-    string AuditAction { get; }
-    IFormattable AuditEntityId { get; }
 }
 
 public sealed record HardDeleteCommand(HardDeleteTarget Target, Guid Id, HardDeleteRequest Request)
@@ -84,35 +89,18 @@ internal abstract partial class PermanentDeletionValidator<TCommand> : AbstractV
 
 // Only material needed for the deletion decision and the allowlisted audit snapshot.
 public sealed record HardDeleteState(HardDeleteTarget Target, Guid Id, byte[] RowVersion,
-    UserAccount? Account = null, LawyerProfile? Lawyer = null, bool? RoleActive = null)
+    AccountSnapshot? Account = null, LifecycleProfile? Profile = null, bool? RoleActive = null)
 {
     public List<Error> Blockers { get; } = [];
 
-    public void CheckAccount(Guid actorId)
+    public void CheckAdministrator(Guid actorId)
     {
         var account = Account!;
-        if (Target == HardDeleteTarget.Administrator && account.Id == actorId)
-            Blockers.Add(HardDeleteErrors.AdministratorCannotDeleteSelf);
-
-        if (account.Role == AccountRole.SuperAdmin || account.Id == actorId ||
-            Target == HardDeleteTarget.Administrator && account.Role != AccountRole.Admin)
+        if (account.Id == actorId) Blockers.Add(HardDeleteErrors.AdministratorCannotDeleteSelf);
+        if (account.Role != AccountRole.Admin || account.Id == actorId)
             Blockers.Add(HardDeleteErrors.AdministratorProtectedAccount);
-        else if (Target == HardDeleteTarget.Client && account.Role != AccountRole.Client)
-            Blockers.Add(HardDeleteErrors.ClientHasDependencies);
-        else if (Target == HardDeleteTarget.Lawyer && account.Role != AccountRole.Lawyer)
-            Blockers.Add(HardDeleteErrors.LawyerHasDependencies);
-
         if (account.Status is not (AccountStatus.Inactive or AccountStatus.Suspended))
-            Blockers.Add(Target switch
-            {
-                HardDeleteTarget.Client => HardDeleteErrors.ClientHardDeleteRequiresInactiveAccount,
-                HardDeleteTarget.Lawyer => HardDeleteErrors.LawyerHardDeleteRequiresInactiveAccount,
-                _ => HardDeleteErrors.AdministratorHardDeleteRequiresInactiveAccount
-            });
-
-        if (Lawyer is not null && Lawyer.ApprovalStatus is not (LawyerApprovalStatus.Draft or
-            LawyerApprovalStatus.ChangesRequested or LawyerApprovalStatus.Rejected or LawyerApprovalStatus.Suspended))
-            Blockers.Add(HardDeleteErrors.LawyerHardDeleteInvalidApprovalStatus);
+            Blockers.Add(HardDeleteErrors.AdministratorHardDeleteRequiresInactiveAccount);
     }
 }
 
@@ -120,12 +108,13 @@ public interface IHardDeleteStore
 {
     Task<Result<HardDeleteState>> ReadAsync(HardDeleteTarget target, Guid id, UserAuthenticationState actor,
         bool forUpdate, CancellationToken cancellationToken);
+    Task<HardDeleteState> InspectAccountAsync(LifecycleAccount account, AccountRole role, CancellationToken ct);
     Task<Result<Dictionary<string, int>>> DeleteAsync(HardDeleteState state, string correlationId,
         CancellationToken cancellationToken);
 }
 
 internal sealed class HardDeleteHandler(AdministrativeAuthorization authorization, IHardDeleteStore store,
-    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork, AdministrativeAuditWriter audit)
+    PermanentDeletionService deletion)
     : IQueryHandler<GetDeletionEligibilityQuery, HardDeleteEligibility>, ICommandHandler<HardDeleteCommand, bool>
 {
     public async Task<Result<HardDeleteEligibility>> Handle(GetDeletionEligibilityQuery query, CancellationToken cancellationToken)
@@ -154,7 +143,26 @@ internal sealed class HardDeleteHandler(AdministrativeAuthorization authorizatio
         if (state.Blockers.Count != 0)
             return Result<bool>.Fail(state.Blockers);
 
-        var entityType = command.Target switch
+        return await deletion.ExecuteAsync(state, command, cancellationToken);
+    }
+
+    private async Task<Result<HardDeleteState>> InspectAsync(HardDeleteTarget target, Guid id, bool forUpdate,
+        CancellationToken cancellationToken)
+    {
+        var (actor, error) = await authorization.GetActorAsync(false, cancellationToken);
+        return actor?.Role == AccountRole.SuperAdmin
+            ? await store.ReadAsync(target, id, actor, forUpdate, cancellationToken)
+            : Result<HardDeleteState>.Fail(error ?? AdministrationErrors.AccessDenied);
+    }
+}
+
+internal sealed class PermanentDeletionService(IHardDeleteStore store,
+    IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork, AdministrativeAuditWriter audit)
+{
+    public async Task<Result<bool>> ExecuteAsync(HardDeleteState state, IPermanentDeletionCommand command,
+        CancellationToken cancellationToken)
+    {
+        var entityType = state.Target switch
         {
             HardDeleteTarget.Client => nameof(ClientProfile),
             HardDeleteTarget.Lawyer => nameof(LawyerProfile),
@@ -169,25 +177,17 @@ internal sealed class HardDeleteHandler(AdministrativeAuthorization authorizatio
 
         var before = new Dictionary<string, object>();
         if (state.Account is not null) before["accountStatus"] = state.Account.Status.ToString();
-        if (state.Lawyer is not null) before["approvalStatus"] = state.Lawyer.ApprovalStatus.ToString();
+        if (state.Profile?.ApprovalStatus is { } approval) before["approvalStatus"] = approval.ToString();
         if (state.RoleActive is { } active) before["isActive"] = active;
-        var after = new Dictionary<string, object>
-        {
-            ["operation"] = "HardDelete",
-            ["reason"] = command.Request.Reason!.Trim()
-        };
+        var after = new Dictionary<string, object> { ["operation"] = "HardDelete" };
+        if (command is HardDeleteCommand administrative) after["reason"] = administrative.Request.Reason!.Trim();
         foreach (var (key, count) in removed.Value) after.Add(key, count);
-        await audit.AddAsync(command.AuditAction, entityType, command.Id, cancellationToken, before, after, correlationId);
+        if (command is ConfirmAccountDeletionCommand)
+            await audit.AddAsync(state.Account!.Id, state.Account.Role, command.AuditAction, entityType, state.Id,
+                cancellationToken, before, after, correlationId);
+        else
+            await audit.AddAsync(command.AuditAction, entityType, state.Id, cancellationToken, before, after, correlationId);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<bool>.Ok(true);
-    }
-
-    private async Task<Result<HardDeleteState>> InspectAsync(HardDeleteTarget target, Guid id, bool forUpdate,
-        CancellationToken cancellationToken)
-    {
-        var (actor, error) = await authorization.GetActorAsync(false, cancellationToken);
-        return actor?.Role == AccountRole.SuperAdmin
-            ? await store.ReadAsync(target, id, actor, forUpdate, cancellationToken)
-            : Result<HardDeleteState>.Fail(error ?? AdministrationErrors.AccessDenied);
     }
 }

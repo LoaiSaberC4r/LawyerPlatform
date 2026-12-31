@@ -87,6 +87,8 @@ builder.Services.AddSwaggerGen(options =>
     options.SchemaFilter<LegalDocumentsSchemaFilter>();
 });
 
+builder.Services.PostConfigure<LogRedactionOptions>(options =>
+    options.SensitivePropertyNames = [.. options.SensitivePropertyNames, "ManagementToken", "Otp", "OtpHash"]);
 builder.Services.AddBuildingBlockLocalization(builder.Configuration);
 builder.Services.AddBuildingBlockProblemDetails();
 builder.Services.Replace(
@@ -96,17 +98,20 @@ builder.Services.AddBuildingBlockTokenReader(builder.Configuration);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
-    });
+    .AddJwtBearer()
+    .AddJwtBearer(LawyerPlatformClaimTypes.Management, _ => { });
 
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<Microsoft.Extensions.Options.IOptions<JwtOptions>>(
-        (options, jwtOptionsAccessor) =>
+ConfigureBearer(JwtBearerDefaults.AuthenticationScheme, management: false);
+ConfigureBearer(LawyerPlatformClaimTypes.Management, management: true);
+
+void ConfigureBearer(string scheme, bool management)
+{
+    builder.Services.AddOptions<JwtBearerOptions>(scheme)
+        .Configure<IOptions<JwtOptions>>((options, jwtOptionsAccessor) =>
         {
+            options.MapInboundClaims = false;
+            options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
             var jwtOptions = jwtOptionsAccessor.Value;
-
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
@@ -115,12 +120,12 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                 ValidateIssuerSigningKey = true,
 
                 ValidIssuer = jwtOptions.Issuer,
-                ValidAudience = jwtOptions.Audience,
+                ValidAudience = management ? jwtOptions.ManagementAudience : jwtOptions.Audience,
 
                 IssuerSigningKey = new SymmetricSecurityKey(
                     Encoding.UTF8.GetBytes(jwtOptions.Key)),
 
-                ClockSkew = TimeSpan.FromMinutes(1),
+                ClockSkew = management ? TimeSpan.Zero : TimeSpan.FromMinutes(1),
 
                 NameClaimType = LawyerPlatformClaimTypes.PreferredUserName,
                 RoleClaimType = LawyerPlatformClaimTypes.Role
@@ -152,10 +157,15 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                     var state = await stateReader.ReadAsync(
                         userAccountId,
                         context.HttpContext.RequestAborted);
+                    var purpose = context.Principal?.FindFirst(LawyerPlatformClaimTypes.Purpose)?.Value;
+                    var roleClaim = management ? LawyerPlatformClaimTypes.AccountKind : LawyerPlatformClaimTypes.Role;
                     if (state is null ||
-                        state.Status != AccountStatus.Active ||
+                        purpose != (management ? LawyerPlatformClaimTypes.Management : null) ||
+                        state.Status != (management ? AccountStatus.Inactive : AccountStatus.Active) ||
+                        management && (!AccountLifecyclePolicy.IsOwnerRole(state.Role) || state.IsFirstLogin ||
+                            context.Principal?.HasClaim(c => c.Type == LawyerPlatformClaimTypes.Role) == true) ||
                         state.CredentialVersion != credentialVersion ||
-                        !string.Equals(context.Principal?.FindFirst(LawyerPlatformClaimTypes.Role)?.Value,
+                        !string.Equals(context.Principal?.FindFirst(roleClaim)?.Value,
                             state.Role.ToString(), StringComparison.Ordinal) ||
                         (state.Role == AccountRole.Admin && state.IsFirstLogin &&
                          !string.Equals(context.Principal?.FindFirst(LawyerPlatformClaimTypes.PasswordChangeRequired)?.Value,
@@ -166,6 +176,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                 }
             };
         });
+}
 
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddAuthorization(options =>
@@ -184,6 +195,19 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("LawyerOnly", policy =>
         policy.RequireRole(AccountRole.Lawyer.ToString()));
 
+    options.AddPolicy("AccountOwner", policy =>
+        policy.RequireRole(nameof(AccountRole.Client), nameof(AccountRole.Lawyer)));
+
+    options.AddPolicy("ManagementOnly", policy => policy
+        .AddAuthenticationSchemes(LawyerPlatformClaimTypes.Management)
+        .RequireAuthenticatedUser().RequireClaim(LawyerPlatformClaimTypes.Purpose, LawyerPlatformClaimTypes.Management));
+
+    options.AddPolicy("LifecycleStatus", policy => policy
+        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, LawyerPlatformClaimTypes.Management)
+        .RequireAuthenticatedUser().RequireAssertion(context =>
+            context.User.IsInRole(nameof(AccountRole.Client)) || context.User.IsInRole(nameof(AccountRole.Lawyer)) ||
+            context.User.HasClaim(LawyerPlatformClaimTypes.Purpose, LawyerPlatformClaimTypes.Management)));
+
     options.AddPolicy("LegalAgreementAccount", policy =>
         policy.RequireRole(nameof(AccountRole.Client), nameof(AccountRole.Lawyer)));
 
@@ -200,6 +224,9 @@ builder.Services.AddRateLimiter(options =>
             ? RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => AdminOtpLimit(60))
             : RateLimitPartition.GetNoLimiter("other"));
+    var deletionWindow = TimeSpan.FromMinutes(builder.Configuration.GetValue("PasswordReset:DeletionRateWindowMinutes", 15));
+    options.AddPolicy("deletion-request", context => DeletionPartition(context, 5, deletionWindow));
+    options.AddPolicy("deletion-confirm", context => DeletionPartition(context, 30, deletionWindow));
     options.AddPolicy("admin-otp-request", context => AdminOtpPartition(context, 8));
     options.AddPolicy("admin-otp-verify", context => AdminOtpPartition(context, 30));
     options.AddPolicy("admin-otp-confirm", context => AdminOtpPartition(context, 10));
@@ -294,7 +321,9 @@ builder.Services.AddRateLimiter(options =>
             ? retryAfterMetadata
             : TimeSpan.FromMinutes(15);
 
-        var error = isPasswordRecoveryRequest
+        var error = context.HttpContext.Request.Path.StartsWithSegments("/api/v1/account/hard-delete")
+            ? Error.RateLimit("AccountDeletion.RateLimitExceeded", ErrorMessage.TooManyRequests, retryAfter)
+            : isPasswordRecoveryRequest
             ? PasswordResetErrors.RateLimitExceeded(retryAfter)
             : isContactInquiry
                 ? Error.RateLimit(
@@ -495,6 +524,10 @@ app.MapFallback(async context =>
 .WithMetadata(new AllowPasswordChangeRequiredAttribute());
 
 app.Run();
+
+static RateLimitPartition<string> DeletionPartition(HttpContext context, int permits, TimeSpan window) =>
+    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window, QueueLimit = 0, AutoReplenishment = true });
 
 static RateLimitPartition<string> AdminOtpPartition(HttpContext context, int permitLimit)
     => RateLimitPartition.GetFixedWindowLimiter(

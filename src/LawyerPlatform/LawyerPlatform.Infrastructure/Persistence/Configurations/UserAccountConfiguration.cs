@@ -21,6 +21,9 @@ internal sealed class UserAccountConfiguration : IWriteEntityConfiguration<UserA
         builder.Property(account => account.PasswordHash).IsRequired();
         builder.Property(account => account.Role).HasConversion<int>().IsRequired();
         builder.Property(account => account.Status).HasConversion<int>().IsRequired();
+        builder.Property(account => account.DeactivatedBy).HasColumnName("DeactivationSource").HasConversion<int>();
+        builder.Property(account => account.DeactivatedOnUtc).HasConversion(
+            value => value, value => DateTime.SpecifyKind(value!.Value, DateTimeKind.Utc));
         builder.Property(account => account.IsFirstLogin).IsRequired();
         builder.Property(account => account.PasswordChangedOnUtc).IsRequired();
         builder.Property(account => account.CredentialVersion).HasDefaultValue(1).IsRequired();

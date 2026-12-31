@@ -1,6 +1,7 @@
 using BuildingBlock.Application.Time;
 using BuildingBlock.Domain.Results;
 using LawyerPlatform.Application.Abstractions.Authentication;
+using LawyerPlatform.Application.Features.AccountLifecycle;
 using LawyerPlatform.Application.Features.Administration;
 using LawyerPlatform.Application.Notifications.Email;
 using LawyerPlatform.Domain.Accounts;
@@ -15,7 +16,7 @@ using static LawyerPlatform.Domain.Administration.HardDeleteErrors;
 
 namespace LawyerPlatform.Infrastructure.Administration;
 
-internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvider clock) : IHardDeleteStore
+internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvider clock, IAccountLifecycleStore lifecycle) : IHardDeleteStore
 {
     private static readonly string[] AccountMaintenance =
     [
@@ -40,7 +41,6 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
 
         Guid accountId;
         byte[] version;
-        LawyerProfile? lawyer = null;
         switch (target)
         {
             case HardDeleteTarget.AdministrativeRole:
@@ -55,22 +55,12 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
                 return Result<HardDeleteState>.Ok(roleState);
 
             case HardDeleteTarget.Client:
-                var clients = locked ? db.ClientProfiles.FromSqlRaw(
-                    "SELECT * FROM [ClientProfiles] WITH (XLOCK, HOLDLOCK)") : db.ClientProfiles;
-                var client = await Track(clients, forUpdate).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
-                if (client is null) return Result<HardDeleteState>.Fail(ClientErrors.NotFound);
-                accountId = client.UserAccountId;
-                version = client.RowVersion;
-                break;
-
             case HardDeleteTarget.Lawyer:
-                var lawyers = locked ? db.LawyerProfiles.FromSqlRaw(
-                    "SELECT * FROM [LawyerProfiles] WITH (XLOCK, HOLDLOCK)") : db.LawyerProfiles;
-                lawyer = await Track(lawyers, forUpdate).SingleOrDefaultAsync(l => l.Id == id, cancellationToken);
-                if (lawyer is null) return Result<HardDeleteState>.Fail(LawyerErrors.NotFound);
-                accountId = lawyer.UserAccountId;
-                version = lawyer.RowVersion;
-                break;
+                var kind = target == HardDeleteTarget.Client ? AccountRole.Client : AccountRole.Lawyer;
+                var current = await lifecycle.ReadAsync(kind, id, forUpdate, cancellationToken);
+                if (current is null)
+                    return Result<HardDeleteState>.Fail(kind == AccountRole.Client ? ClientErrors.NotFound : LawyerErrors.NotFound);
+                return Result<HardDeleteState>.Ok(await InspectAccountAsync(current, kind, cancellationToken));
 
             case HardDeleteTarget.Administrator:
                 var admins = locked ? db.AdministratorProfiles.FromSqlRaw(
@@ -88,56 +78,31 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
         var accounts = locked ? db.UserAccounts.FromSqlRaw(
             "SELECT * FROM [UserAccounts] WITH (XLOCK, HOLDLOCK)") : db.UserAccounts;
         var account = await Track(accounts, forUpdate).SingleAsync(a => a.Id == accountId, cancellationToken);
-        var state = new HardDeleteState(target, id, version, account, lawyer);
-        state.CheckAccount(actor.UserAccountId);
-        if (target == HardDeleteTarget.Client && await db.ConsultationRequests.AsNoTracking()
-                .AnyAsync(r => r.ClientProfileId == id, cancellationToken))
-            state.Blockers.Add(ClientHasConsultationRequests);
-        if (lawyer is not null)
-            await CheckLawyerAsync(state, lawyer, locked, cancellationToken);
-
+        var state = new HardDeleteState(target, id, version, AccountSnapshot.From(account));
+        state.CheckAdministrator(actor.UserAccountId);
         if (await HasBusinessHistoryAsync(accountId, locked, cancellationToken))
-            state.Blockers.Add(target switch
-            {
-                HardDeleteTarget.Client => ClientHasProtectedHistory,
-                HardDeleteTarget.Lawyer => LawyerHasDependencies,
-                _ => AdministratorHasProtectedBusinessHistory
-            });
-
-        if (target != HardDeleteTarget.Client && await All(db.ClientProfiles).AnyAsync(p => p.UserAccountId == accountId, cancellationToken) ||
-            target != HardDeleteTarget.Lawyer && await All(db.LawyerProfiles).AnyAsync(p => p.UserAccountId == accountId, cancellationToken) ||
-            target != HardDeleteTarget.Administrator && await db.AdministratorProfiles.AnyAsync(p => p.UserAccountId == accountId, cancellationToken))
-            state.Blockers.Add(target switch
-            {
-                HardDeleteTarget.Client => ClientHasDependencies,
-                HardDeleteTarget.Lawyer => LawyerHasDependencies,
-                _ => AdministratorHasDependencies
-            });
+            state.Blockers.Add(AdministratorHasProtectedBusinessHistory);
+        if (await All(db.ClientProfiles).AnyAsync(p => p.UserAccountId == accountId, cancellationToken) ||
+            await All(db.LawyerProfiles).AnyAsync(p => p.UserAccountId == accountId, cancellationToken))
+            state.Blockers.Add(AdministratorHasDependencies);
         return Result<HardDeleteState>.Ok(state);
     }
 
-    private async Task CheckLawyerAsync(HardDeleteState state, LawyerProfile lawyer, bool locked, CancellationToken ct)
+    public async Task<HardDeleteState> InspectAccountAsync(LifecycleAccount current, AccountRole role, CancellationToken ct)
     {
-        var id = lawyer.Id;
-        if (await db.ConsultationRequests.AsNoTracking().AnyAsync(r => r.LawyerProfileId == id, ct))
-            state.Blockers.Add(LawyerHasConsultationRequests);
+        var (account, profile, _) = current;
+        var client = role == AccountRole.Client;
+        var target = client ? HardDeleteTarget.Client : HardDeleteTarget.Lawyer;
+        var state = new HardDeleteState(target, profile.Id, profile.RowVersion, account, profile);
+        var history = await lifecycle.HasConsultationsAsync(role, profile.Id, false, ct);
+        state.Blockers.AddRange(AccountLifecyclePolicy.DeletionBlockers(role, current.EffectiveStatus, history));
 
-        // Registration does not write history. Every persisted transition is business evidence.
-        var audit = Audit(locked);
-        var entityId = id.ToString();
-        if (lawyer.ApprovedByUserId.HasValue || lawyer.ApprovedOnUtc.HasValue || lawyer.SuspendedOnUtc.HasValue ||
-            await db.LawyerApprovalStatusHistory.AsNoTracking().AnyAsync(h => h.LawyerProfileId == id, ct) ||
-            await audit.AnyAsync(log => log.EntityType == "Lawyer" && log.EntityId == entityId, ct))
-            state.Blockers.Add(LawyerHasProtectedApprovalHistory);
-
-        var docs = All(locked ? db.LawyerDocuments.FromSqlRaw(
-            "SELECT * FROM [LawyerDocuments] WITH (UPDLOCK, HOLDLOCK)") : db.LawyerDocuments)
-            .Where(d => d.LawyerProfileId == id);
-        if (await docs.AnyAsync(d => d.VerificationStatus != LawyerDocumentVerificationStatus.PendingReview, ct))
-            state.Blockers.Add(LawyerHasProtectedDocuments);
-        if (await db.LawyerDocumentVerificationHistories.AsNoTracking()
-            .AnyAsync(h => docs.Any(d => d.Id == h.LawyerDocumentId), ct))
-            state.Blockers.Add(LawyerHasProtectedVerificationHistory);
+        // Refuse malformed cross-role ownership without inspecting unrelated historical actions.
+        if (account.Role != role || await db.AdministratorProfiles.AnyAsync(p => p.UserAccountId == account.Id, ct) ||
+            (client ? await All(db.LawyerProfiles).AnyAsync(p => p.UserAccountId == account.Id, ct)
+                    : await All(db.ClientProfiles).AnyAsync(p => p.UserAccountId == account.Id, ct)))
+            state.Blockers.Add(client ? ClientHasDependencies : LawyerHasDependencies);
+        return state;
     }
 
     private async Task<bool> HasBusinessHistoryAsync(Guid userId, bool locked, CancellationToken ct)
@@ -212,7 +177,7 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
                     .ExecuteDeleteAsync(cancellationToken);
                 break;
             case HardDeleteTarget.Lawyer:
-                await DeleteLawyerDataAsync(state.Lawyer!, counts, correlationId, cancellationToken);
+                await DeleteLawyerDataAsync(state.Profile!, counts, correlationId, cancellationToken);
                 deleted = await All(db.LawyerProfiles).Where(p => p.Id == id && p.RowVersion == version)
                     .ExecuteDeleteAsync(cancellationToken);
                 break;
@@ -228,7 +193,8 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
                 .CountAsync(a => a.UserAccountId == account.Id, cancellationToken);
             counts["cancelledNotificationsCount"] = await CancelNotificationsAsync(id, state.Target, cancellationToken);
             deleted = await db.UserAccounts.Where(a => a.Id == account.Id && a.RowVersion == account.RowVersion &&
-                a.Role != AccountRole.SuperAdmin && (a.Status == AccountStatus.Inactive || a.Status == AccountStatus.Suspended))
+                a.Role == account.Role && a.Role != AccountRole.SuperAdmin &&
+                (a.Status == AccountStatus.Inactive || a.Role == AccountRole.Admin && a.Status == AccountStatus.Suspended))
                 .ExecuteDeleteAsync(cancellationToken);
         }
 
@@ -236,18 +202,26 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
             : Result<Dictionary<string, int>>.Fail(ConcurrencyConflict);
     }
 
-    private async Task DeleteLawyerDataAsync(LawyerProfile lawyer, Dictionary<string, int> counts,
+    private async Task DeleteLawyerDataAsync(LifecycleProfile lawyer, Dictionary<string, int> counts,
         string correlationId, CancellationToken ct)
     {
         var id = lawyer.Id;
-        var documents = All(db.LawyerDocuments).Where(d => d.LawyerProfileId == id &&
-            d.VerificationStatus == LawyerDocumentVerificationStatus.PendingReview);
+        var documents = All(db.Database.IsSqlServer() ? db.LawyerDocuments.FromSqlRaw(
+            "SELECT * FROM [LawyerDocuments] WITH (XLOCK, HOLDLOCK)") : db.LawyerDocuments)
+            .Where(d => d.LawyerProfileId == id);
         var keys = await documents.Select(d => d.StorageKey).ToListAsync(ct);
-        if (lawyer.ProfileImageStorageKey is { } image) keys.Add(image);
+        if (lawyer.ProfileImageKey is { } image) keys.Add(image);
         foreach (var key in keys.Select(k => k.Replace('\\', '/')).Distinct(StringComparer.OrdinalIgnoreCase))
             db.FileCleanupJobs.Add(new FileCleanupJob(key, nameof(LawyerProfile), id, correlationId, clock.UtcNow));
 
-        counts["deletedDocumentsCount"] = await documents.ExecuteDeleteAsync(ct);
+        // Remove owned details (including private reasons) with their parent only. The separate
+        // immutable decision audits, original reviewer IDs and legal subjects remain intact.
+        counts["deletedVerificationHistoryCount"] = await db.LawyerDocumentVerificationHistories
+            .Where(h => documents.Any(d => d.Id == h.LawyerDocumentId)).ExecuteDeleteAsync(ct);
+        counts["deletedApprovalHistoryCount"] = await db.LawyerApprovalStatusHistory
+            .Where(h => h.LawyerProfileId == id).ExecuteDeleteAsync(ct);
+        counts["deletedDocumentsCount"] = await All(db.LawyerDocuments).Where(d => d.LawyerProfileId == id)
+            .ExecuteDeleteAsync(ct);
         counts["deletedOfficesCount"] = await All(db.LawyerOffices).Where(o => o.LawyerProfileId == id).ExecuteDeleteAsync(ct);
         counts["deletedSpecializationAssignmentsCount"] = await db.LawyerSpecializations.Where(s => s.LawyerProfileId == id).ExecuteDeleteAsync(ct);
         var settings = db.LawyerConsultationSettings.Where(s => s.LawyerProfileId == id);

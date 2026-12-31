@@ -276,6 +276,13 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(1);
 
+                    b.Property<int?>("DeactivatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("DeactivationSource");
+
+                    b.Property<DateTime?>("DeactivatedOnUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(200)
