@@ -19,5 +19,9 @@ public enum EmailNotificationType
     LawyerRegistrationWelcome = 15,
     ClientRegistrationWelcome = 16,
     ContactInquirySupportNotification = 17,
-    ContactInquiryConfirmation = 18
+    ContactInquiryConfirmation = 18,
+    ReviewFirstPublished = 19,
+    ReviewApproved = 20,
+    ReviewRejected = 21,
+    ReviewHidden = 22
 }

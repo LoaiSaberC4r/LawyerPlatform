@@ -206,6 +206,8 @@ internal sealed class HardDeleteStore(LawyerPlatformDbContext db, IDateTimeProvi
         string correlationId, CancellationToken ct)
     {
         var id = lawyer.Id;
+        counts["deletedStatisticsCount"] = await db.LawyerStatistics
+            .Where(s => s.LawyerProfileId == id).ExecuteDeleteAsync(ct);
         var documents = All(db.Database.IsSqlServer() ? db.LawyerDocuments.FromSqlRaw(
             "SELECT * FROM [LawyerDocuments] WITH (XLOCK, HOLDLOCK)") : db.LawyerDocuments)
             .Where(d => d.LawyerProfileId == id);

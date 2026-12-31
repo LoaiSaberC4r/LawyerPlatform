@@ -26,6 +26,15 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
             };
             return;
         }
+        if (!isAdministration && route.Contains("/review", StringComparison.Ordinal))
+        {
+            operation.Description = route.Contains("/client/", StringComparison.Ordinal)
+                ? "Active Client, own completed registered consultation only. One review for life. Use rating 1–5, plain text up to 1000 characters and Anonymous or MaskedName. Comments require approval. Send the current rowVersion on edit (under three hours) and deletion (any time)."
+                : "Published reviews only. Sort by Newest, Oldest, HighestRating or LowestRating. Display comments as text. The lawyer route requires the signed-in Lawyer.";
+            return;
+        }
+        if (route.EndsWith("/public/lawyers", StringComparison.Ordinal))
+            operation.Description = "MinimumRating 1–5 uses the unrounded average. Sort by Default, HighestRated, MostReviewed, MostBooked or MostCompletedConsultations.";
         var auth = route.Split("/auth/", StringSplitOptions.None);
         var authAction = auth.Length == 2 ? auth[1] : null;
         if (!isAdministration && authAction is not ("me" or "login" or "change-password") &&
@@ -57,6 +66,8 @@ internal sealed class AdministrationOperationFilter : IOperationFilter
             notes.Add("Active Admin with a valid bearer token. Restricted first-login tokens are accepted.");
         }
 
+        if (route.Contains("/admin/reviews", StringComparison.Ordinal))
+            notes.Add("Use the current rowVersion for moderation. Reject and hide require a reason (up to 1000 characters). Client deletion is irreversible. Identity is restricted to the reviewer route.");
         if (authAction == "login")
         {
             notes.Add("Active accounts receive accessToken. Inactive Lawyers and Clients receive sessionType AccountManagement, managementToken and accountStatus Inactive instead. Use this short-lived bearer only under /account. Mandatory password change requires recovery first for inactive accounts.");

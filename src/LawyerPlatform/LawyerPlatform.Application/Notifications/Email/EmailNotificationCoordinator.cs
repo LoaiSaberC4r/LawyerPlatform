@@ -7,6 +7,8 @@ using LawyerPlatform.Domain.Clients;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.ContactInquiries;
 using LawyerPlatform.Domain.Lawyers;
+using LawyerPlatform.Domain.Reviews;
+using LawyerPlatform.Application.Features.Reviews;
 
 namespace LawyerPlatform.Application.Notifications.Email;
 
@@ -257,7 +259,8 @@ internal sealed class EmailNotificationCoordinator(
                     snapshot.PrimaryOffice?.Longitude)
                 : null,
             ConsultationType: snapshot.ConsultationType,
-            ConsultationPrice: snapshot.ConsultationPrice);
+            ConsultationPrice: snapshot.ConsultationPrice,
+            InviteReview: notificationType == EmailNotificationType.ConsultationCompleted && request.ClientProfileId.HasValue);
         await QueueAsync(
             notificationType.Value,
             request.Id,
@@ -293,6 +296,23 @@ internal sealed class EmailNotificationCoordinator(
                 profile.UserAccount.Email,
                 new ClientEmailNotificationModel(profile.FullName),
                 cancellationToken);
+    }
+
+    public Task QueueFirstPublicationAsync(Guid reviewId, ReviewParticipant lawyer, CancellationToken ct) =>
+        QueueAsync(EmailNotificationType.ReviewFirstPublished, reviewId, "first", lawyer.UserId.ToString("N"),
+            lawyer.Email, new ReviewNotificationModel(), ct);
+
+    public Task QueueReviewDecisionAsync(LawyerReview review, Guid historyId, ReviewParticipant client, CancellationToken ct)
+    {
+        var type = review.Status switch
+        {
+            ReviewStatus.Published => EmailNotificationType.ReviewApproved,
+            ReviewStatus.Rejected => EmailNotificationType.ReviewRejected,
+            ReviewStatus.Hidden => EmailNotificationType.ReviewHidden,
+            _ => throw new InvalidOperationException("Unsupported review decision.")
+        };
+        return QueueAsync(type, review.Id, historyId.ToString("N"), client.UserId.ToString("N"), client.Email,
+            new ReviewNotificationModel(review.Status == ReviewStatus.Published ? null : review.ModerationReason), ct);
     }
 
     private Task QueueAsync(

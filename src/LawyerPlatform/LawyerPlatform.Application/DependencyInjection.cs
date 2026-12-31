@@ -70,6 +70,9 @@ public static class DependencyInjection
         services.AddScoped<AboutUsWrites>();
         services.AddSingleton<BusinessExportPermit>();
         services.AddScoped<PasswordChallengeService>();
+        services.AddLegalAgreementEnforcement<Features.Reviews.CreateReviewCommand, Features.Reviews.ClientReview>();
+        services.AddLegalAgreementEnforcement<Features.Reviews.EditReviewCommand, Features.Reviews.ClientReview>();
+        services.AddScoped<Features.Reviews.ReviewStatisticsService>();
         services.AddScoped<EmailNotificationCoordinator>();
         services.AddSingleton<IEmailNotificationFactory, BilingualEmailNotificationFactory>();
         services.AddSingleton<IPasswordResetOtpEmailFactory, PasswordResetOtpEmailFactory>();

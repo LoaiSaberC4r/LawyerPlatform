@@ -531,4 +531,20 @@
   <data name="DeletionOtpExhausted" xml:space="preserve">
     <value>نفدت محاولات التحقق. اطلب رمزًا جديدًا.</value>
   </data>
+  <data name="ReviewNotFound" xml:space="preserve"><value>لم يتم العثور على التقييم.</value></data>
+  <data name="ReviewConsultationNotFound" xml:space="preserve"><value>لم يتم العثور على الاستشارة.</value></data>
+  <data name="ReviewConsultationNotCompleted" xml:space="preserve"><value>يمكن تقييم الاستشارات المكتملة فقط.</value></data>
+  <data name="ReviewAlreadyExists" xml:space="preserve"><value>سبق تقييم هذه الاستشارة حتى لو حُذف التقييم.</value></data>
+  <data name="ReviewAlreadyDeleted" xml:space="preserve"><value>تم حذف التقييم.</value></data>
+  <data name="ReviewInvalidRating" xml:space="preserve"><value>اختر تقييمًا صحيحًا من 1 إلى 5.</value></data>
+  <data name="ReviewInvalidIdentityMode" xml:space="preserve"><value>اختر هوية مجهولة أو اسمًا مختصرًا.</value></data>
+  <data name="ReviewCommentTooLong" xml:space="preserve"><value>يجب ألا يتجاوز التعليق 1000 حرف.</value></data>
+  <data name="ReviewReasonTooLong" xml:space="preserve"><value>يجب ألا يتجاوز السبب 1000 حرف.</value></data>
+  <data name="ReviewModerationReasonRequired" xml:space="preserve"><value>اذكر سبب رفض التقييم أو إخفائه.</value></data>
+  <data name="ReviewInvalidStatusTransition" xml:space="preserve"><value>هذا الإجراء غير متاح لحالة التقييم الحالية.</value></data>
+  <data name="ReviewEditWindowExpired" xml:space="preserve"><value>انتهت مهلة التعديل البالغة ثلاث ساعات.</value></data>
+  <data name="ReviewConcurrentModification" xml:space="preserve"><value>تم تغيير التقييم. حدّث البيانات وحاول مجددًا.</value></data>
+  <data name="ReviewInvalidRowVersion" xml:space="preserve"><value>يلزم إدخال إصدار صالح للتقييم.</value></data>
+  <data name="ReviewInconsistentState" xml:space="preserve"><value>يلزم التحقق من اتساق إحصائيات المحامي.</value></data>
+  <data name="ReviewAnonymousClient" xml:space="preserve"><value>عميل مجهول</value></data>
 </root>

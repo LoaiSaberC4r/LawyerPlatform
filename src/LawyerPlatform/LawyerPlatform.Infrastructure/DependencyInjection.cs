@@ -189,6 +189,7 @@ public static class DependencyInjection
         services.AddScoped<IEffectivePermissionReader, EffectivePermissionReader>();
         services.AddScoped<IAdministrationReader, AdministrationReader>();
         services.AddScoped<IAdministrationPersistence, AdministrationPersistence>();
+        services.AddScoped<Application.Features.Reviews.IReviewStore, Reviews.ReviewStore>();
         services.AddScoped<IAccountLifecycleStore, AccountLifecycleStore>();
         services.AddScoped<IHardDeleteStore, HardDeleteStore>();
         services.AddScoped<IModuleDeletionStore, ModuleDeletionStore>();

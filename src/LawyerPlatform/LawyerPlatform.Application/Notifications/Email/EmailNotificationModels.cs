@@ -22,7 +22,10 @@ public sealed record ConsultationEmailNotificationModel(
     ConsultationType ConsultationType = ConsultationType.Online,
     decimal? ConsultationPrice = null,
     string? RequesterPhoneNumber = null,
-    string? ConsultationTrackingUrl = null) : EmailNotificationModel;
+    string? ConsultationTrackingUrl = null,
+    bool InviteReview = false) : EmailNotificationModel;
+
+public sealed record ReviewNotificationModel(string? Reason = null) : EmailNotificationModel;
 
 public sealed record ClientEmailNotificationModel(
     string ClientName) : EmailNotificationModel;

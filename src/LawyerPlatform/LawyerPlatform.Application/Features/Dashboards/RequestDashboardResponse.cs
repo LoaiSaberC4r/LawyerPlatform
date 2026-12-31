@@ -6,4 +6,8 @@ public sealed record RequestDashboardResponse(
     long UnderReviewRequests,
     long ApprovedRequests,
     long RejectedRequests,
-    long CompletedRequests);
+    long CompletedRequests)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Reviews.LawyerReviewStatistics? ReviewStatistics { get; init; }
+}

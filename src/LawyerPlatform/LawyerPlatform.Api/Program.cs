@@ -88,7 +88,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.PostConfigure<LogRedactionOptions>(options =>
-    options.SensitivePropertyNames = [.. options.SensitivePropertyNames, "ManagementToken", "Otp", "OtpHash"]);
+    options.SensitivePropertyNames = [.. options.SensitivePropertyNames, "ManagementToken", "Otp", "OtpHash", "Comment", "ModerationReason", "Reason", "ReviewerIdentity"]);
 builder.Services.AddBuildingBlockLocalization(builder.Configuration);
 builder.Services.AddBuildingBlockProblemDetails();
 builder.Services.Replace(
@@ -225,6 +225,9 @@ builder.Services.AddRateLimiter(options =>
                 _ => AdminOtpLimit(60))
             : RateLimitPartition.GetNoLimiter("other"));
     var deletionWindow = TimeSpan.FromMinutes(builder.Configuration.GetValue("PasswordReset:DeletionRateWindowMinutes", 15));
+    options.AddPolicy("review-write", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(LawyerPlatformClaimTypes.Subject)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("deletion-request", context => DeletionPartition(context, 5, deletionWindow));
     options.AddPolicy("deletion-confirm", context => DeletionPartition(context, 30, deletionWindow));
     options.AddPolicy("admin-otp-request", context => AdminOtpPartition(context, 8));
@@ -321,7 +324,9 @@ builder.Services.AddRateLimiter(options =>
             ? retryAfterMetadata
             : TimeSpan.FromMinutes(15);
 
-        var error = context.HttpContext.Request.Path.StartsWithSegments("/api/v1/account/hard-delete")
+        var error = context.HttpContext.Request.Path.StartsWithSegments("/api/v1/client")
+            ? Error.RateLimit("Review.RateLimitExceeded", ErrorMessage.TooManyRequests, retryAfter)
+            : context.HttpContext.Request.Path.StartsWithSegments("/api/v1/account/hard-delete")
             ? Error.RateLimit("AccountDeletion.RateLimitExceeded", ErrorMessage.TooManyRequests, retryAfter)
             : isPasswordRecoveryRequest
             ? PasswordResetErrors.RateLimitExceeded(retryAfter)

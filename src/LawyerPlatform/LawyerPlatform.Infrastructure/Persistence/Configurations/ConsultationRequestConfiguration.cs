@@ -38,6 +38,9 @@ internal sealed class ConsultationRequestConfiguration : IWriteEntityConfigurati
             .HasForeignKey(request => request.LegalSpecializationId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // SQL Server references this nullable ownership tuple from reviews. An EF alternate key
+        // would incorrectly make the client mandatory for guest requests.
+        builder.HasIndex(x => new { x.Id, x.LawyerProfileId, x.ClientProfileId }).IsUnique().HasFilter(null);
         builder.HasIndex(request => request.ReferenceNumber)
             .IsUnique()
             .HasDatabaseName(LawyerPlatformDatabaseObjectNames.ConsultationRequestReferenceNumberUniqueIndex);

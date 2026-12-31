@@ -1,6 +1,6 @@
 # AVK-P2 account lifecycle and permanent deletion
 
-Branch `feature/account-lifecycle-deletion-refactoring` targets `master` at `6aa2c6e`. The changes cover the .NET backend, tests and documentation. BuildingBlock, the frontend, Reviews and Statistics are unchanged.
+Branch `feature/account-lifecycle-deletion-refactoring` targets `master` at `6aa2c6e`. The changes cover the .NET backend, tests and documentation. This report records the lifecycle commit `7752e33`. The [review module report](AVK_LAWYER_REVIEWS_RATINGS_STATISTICS_IMPLEMENTATION_REPORT.md) covers the subsequent commit on the same pull request. BuildingBlock and the frontend are unchanged.
 
 ## Business rules
 

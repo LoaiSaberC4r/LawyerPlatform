@@ -10,6 +10,7 @@ using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Domain.LegalDocuments;
 using LawyerPlatform.Domain.ReferenceData;
 using LawyerPlatform.Domain.SocialMedia;
+using LawyerPlatform.Domain.Reviews;
 using LawyerPlatform.Infrastructure.Email;
 using LawyerPlatform.Infrastructure.Media;
 using LawyerPlatform.Infrastructure.Persistence.Configurations;
@@ -50,6 +51,9 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     public DbSet<LawyerApprovalStatusHistory> LawyerApprovalStatusHistory => Set<LawyerApprovalStatusHistory>();
     public DbSet<LawyerConsultationSettings> LawyerConsultationSettings => Set<LawyerConsultationSettings>();
     public DbSet<LawyerAvailability> LawyerAvailabilities => Set<LawyerAvailability>();
+    public DbSet<LawyerReview> LawyerReviews => Set<LawyerReview>();
+    public DbSet<LawyerReviewHistory> LawyerReviewHistories => Set<LawyerReviewHistory>();
+    public DbSet<LawyerStatistics> LawyerStatistics => Set<LawyerStatistics>();
     public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
     public DbSet<ConsultationRequestStatusHistory> ConsultationRequestStatusHistory => Set<ConsultationRequestStatusHistory>();
     public DbSet<ContactInquiry> ContactInquiries => Set<ContactInquiry>();
@@ -125,6 +129,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
 
     private static void ConfigureSqliteConcurrencyFallback(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<LawyerStatistics>().Property(s => s.AverageRating).HasConversion<double>();
         modelBuilder.Entity<Governorate>()
             .Property(item => item.NameEn)
             .UseCollation("NOCASE");
@@ -168,7 +173,7 @@ public sealed class LawyerPlatformDbContext(DbContextOptions<LawyerPlatformDbCon
     private void EnsureAppendOnlyEvidence()
     {
         ChangeTracker.DetectChanges();
-        if (ChangeTracker.Entries().Any(entry => entry.Entity is AdministrativeAuditLog or LegalAgreementSubject or EmailOutboxReceipt &&
+        if (ChangeTracker.Entries().Any(entry => entry.Entity is LawyerReviewHistory or AdministrativeAuditLog or LegalAgreementSubject or EmailOutboxReceipt &&
             entry.State is EntityState.Modified or EntityState.Deleted))
         {
             throw new InvalidOperationException("Administrative audit and historical identities are append-only.");

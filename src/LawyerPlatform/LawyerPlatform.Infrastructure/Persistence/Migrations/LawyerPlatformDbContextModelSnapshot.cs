@@ -725,6 +725,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClientProfileId", "CreatedOnUtc")
                         .HasDatabaseName("IX_ConsultationRequests_ClientProfileId_CreatedOnUtc");
 
+                    b.HasIndex("Id", "LawyerProfileId", "ClientProfileId")
+                        .IsUnique();
+
                     b.HasIndex("LawyerProfileId", "Status", "CreatedOnUtc")
                         .HasDatabaseName("IX_ConsultationRequests_LawyerProfileId_Status_CreatedOnUtc");
 
@@ -1698,6 +1701,213 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("LegalSpecializations", (string)null);
                 });
 
+            modelBuilder.Entity("LawyerPlatform.Domain.Reviews.LawyerReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClientProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ConsultationRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FirstPublishedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdentityMode")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("LawyerProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MaskedName")
+                        .HasMaxLength(210)
+                        .HasColumnType("nvarchar(210)");
+
+                    b.Property<Guid?>("ModeratedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModeratedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModerationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("PublishedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequiresModeration")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsultationRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ClientProfileId", "CreatedOnUtc", "Id");
+
+                    b.HasIndex("Status", "IsDeleted", "CreatedOnUtc", "Id");
+
+                    b.HasIndex("LawyerProfileId", "Status", "IsDeleted", "CreatedOnUtc", "Id");
+
+                    b.ToTable("LawyerReviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LawyerReviews_Deletion", "([IsDeleted] = 0 AND [DeletedOnUtc] IS NULL) OR ([IsDeleted] = 1 AND [DeletedOnUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_LawyerReviews_Rating", "[Rating] BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_LawyerReviews_State", "[Status] BETWEEN 1 AND 4 AND [IdentityMode] IN (1,2) AND ([Status] <> 2 OR ([FirstPublishedOnUtc] IS NOT NULL AND [RequiresModeration] = 0))");
+                        });
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Reviews.LawyerReviewHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("ChangedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("IdentityMode")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ModeratorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId", "ChangedOnUtc", "Id");
+
+                    b.ToTable("LawyerReviewHistory", (string)null);
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Reviews.LawyerStatistics", b =>
+                {
+                    b.Property<Guid>("LawyerProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AverageRating")
+                        .HasPrecision(20, 15)
+                        .HasColumnType("decimal(20,15)");
+
+                    b.Property<long>("CompletedConsultationsCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ConfirmedBookingsCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("FiveStarCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("FourStarCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OneStarCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("RatingSum")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ReviewsCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("ThreeStarCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TwoStarCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("LawyerProfileId");
+
+                    b.HasIndex("CompletedConsultationsCount");
+
+                    b.HasIndex("ConfirmedBookingsCount");
+
+                    b.HasIndex("ReviewsCount");
+
+                    b.HasIndex("AverageRating", "ReviewsCount");
+
+                    b.ToTable("LawyerStatistics", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LawyerStatistics_Average", "([ReviewsCount]=0 AND [AverageRating] IS NULL) OR ([ReviewsCount]>0 AND [AverageRating] IS NOT NULL AND [AverageRating] BETWEEN 1 AND 5)");
+
+                            t.HasCheckConstraint("CK_LawyerStatistics_Bookings", "[CompletedConsultationsCount]>=0 AND [ConfirmedBookingsCount]>=[CompletedConsultationsCount]");
+
+                            t.HasCheckConstraint("CK_LawyerStatistics_Distribution", "[OneStarCount]>=0 AND [TwoStarCount]>=0 AND [ThreeStarCount]>=0 AND [FourStarCount]>=0 AND [FiveStarCount]>=0 AND [ReviewsCount]=[OneStarCount]+[TwoStarCount]+[ThreeStarCount]+[FourStarCount]+[FiveStarCount] AND [RatingSum]=[OneStarCount]+2*[TwoStarCount]+3*[ThreeStarCount]+4*[FourStarCount]+5*[FiveStarCount]");
+                        });
+                });
+
             modelBuilder.Entity("LawyerPlatform.Domain.SocialMedia.SocialMediaLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2317,6 +2527,49 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Navigation("Governorate");
                 });
 
+            modelBuilder.Entity("LawyerPlatform.Domain.Reviews.LawyerReview", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Clients.ClientProfile", "ClientProfile")
+                        .WithMany()
+                        .HasForeignKey("ClientProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.Consultations.ConsultationRequest", null)
+                        .WithOne()
+                        .HasForeignKey("LawyerPlatform.Domain.Reviews.LawyerReview", "ConsultationRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LawyerPlatform.Domain.Lawyers.LawyerProfile", "LawyerProfile")
+                        .WithMany()
+                        .HasForeignKey("LawyerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClientProfile");
+
+                    b.Navigation("LawyerProfile");
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Reviews.LawyerReviewHistory", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Reviews.LawyerReview", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LawyerPlatform.Domain.Reviews.LawyerStatistics", b =>
+                {
+                    b.HasOne("LawyerPlatform.Domain.Lawyers.LawyerProfile", null)
+                        .WithOne("Statistics")
+                        .HasForeignKey("LawyerPlatform.Domain.Reviews.LawyerStatistics", "LawyerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LawyerPlatform.Domain.Administration.AdministrativeRole", b =>
                 {
                     b.Navigation("Permissions");
@@ -2346,6 +2599,9 @@ namespace LawyerPlatform.Infrastructure.Persistence.Migrations
                     b.Navigation("Offices");
 
                     b.Navigation("Specializations");
+
+                    b.Navigation("Statistics")
+                        .IsRequired();
 
                     b.Navigation("StatusHistory");
                 });

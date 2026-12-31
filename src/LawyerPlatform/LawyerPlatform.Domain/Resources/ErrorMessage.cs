@@ -5,6 +5,22 @@ namespace LawyerPlatform.Domain.Resources;
 
 public static class ErrorMessage
 {
+    public static string ReviewNotFound => GetString(nameof(ReviewNotFound));
+    public static string ReviewConsultationNotFound => GetString(nameof(ReviewConsultationNotFound));
+    public static string ReviewConsultationNotCompleted => GetString(nameof(ReviewConsultationNotCompleted));
+    public static string ReviewAlreadyExists => GetString(nameof(ReviewAlreadyExists));
+    public static string ReviewAlreadyDeleted => GetString(nameof(ReviewAlreadyDeleted));
+    public static string ReviewInvalidRating => GetString(nameof(ReviewInvalidRating));
+    public static string ReviewInvalidIdentityMode => GetString(nameof(ReviewInvalidIdentityMode));
+    public static string ReviewCommentTooLong => GetString(nameof(ReviewCommentTooLong));
+    public static string ReviewReasonTooLong => GetString(nameof(ReviewReasonTooLong));
+    public static string ReviewModerationReasonRequired => GetString(nameof(ReviewModerationReasonRequired));
+    public static string ReviewInvalidStatusTransition => GetString(nameof(ReviewInvalidStatusTransition));
+    public static string ReviewEditWindowExpired => GetString(nameof(ReviewEditWindowExpired));
+    public static string ReviewConcurrentModification => GetString(nameof(ReviewConcurrentModification));
+    public static string ReviewInvalidRowVersion => GetString(nameof(ReviewInvalidRowVersion));
+    public static string ReviewInconsistentState => GetString(nameof(ReviewInconsistentState));
+    public static string ReviewAnonymousClient => GetString(nameof(ReviewAnonymousClient));
     public static string OpenConsultationsExist => GetString(nameof(OpenConsultationsExist));
     public static string SelfReactivationNotAllowed => GetString(nameof(SelfReactivationNotAllowed));
     public static string DeletionOtpExhausted => GetString(nameof(DeletionOtpExhausted));

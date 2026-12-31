@@ -20,12 +20,14 @@ public sealed class LawyerProfile : AggregateRoot<Guid>, IAuditableEntity, ISoft
     private LawyerProfile(Guid id, UserAccount userAccount, string fullName)
         : base(id)
     {
+        Statistics = new Reviews.LawyerStatistics(id, DateTime.UtcNow);
         UserAccountId = userAccount.Id;
         UserAccount = userAccount;
         FullName = fullName.Trim();
         ApprovalStatus = LawyerApprovalStatus.Draft;
     }
 
+    public Reviews.LawyerStatistics Statistics { get; private set; } = null!;
     public Guid UserAccountId { get; private set; }
     public UserAccount UserAccount { get; private set; } = null!;
     public string FullName { get; private set; } = string.Empty;

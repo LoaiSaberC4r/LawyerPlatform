@@ -32,6 +32,9 @@ internal sealed class BilingualEmailNotificationFactory(
             EmailNotificationType.ConsultationApproved => ConsultationApproved(RequireConsultation(model)),
             EmailNotificationType.ConsultationRejected => ConsultationRejected(RequireConsultation(model)),
             EmailNotificationType.ConsultationCompleted => ConsultationCompleted(RequireConsultation(model)),
+            EmailNotificationType.ReviewFirstPublished or EmailNotificationType.ReviewApproved or
+                EmailNotificationType.ReviewRejected or EmailNotificationType.ReviewHidden =>
+                    Review(notificationType, model as ReviewNotificationModel ?? throw new ArgumentException("Expected a review notification.", nameof(model))),
             EmailNotificationType.ClientSuspended => ClientSuspended(RequireClient(model)),
             EmailNotificationType.ClientReactivated => ClientReactivated(RequireClient(model)),
             EmailNotificationType.LawyerRegistrationWelcome => LawyerRegistrationWelcome(RequireRegistration(model)),
@@ -482,6 +485,7 @@ internal sealed class BilingualEmailNotificationFactory(
                 Lines("رقم الطلب:", model.ReferenceNumber),
                 Lines("المحامي:", model.LawyerName),
                 Lines("الحالة:", "مكتمل"),
+                .. model.InviteReview ? new[] { Lines("يمكنك الآن تقييم المحامي من صفحة استشاراتك بعد تسجيل الدخول.") } : Array.Empty<string>(),
                 Lines("نشكرك على استخدام Avokatoo."),
                 Lines("مع تحيات،", "Avokatoo")
             ],
@@ -491,9 +495,36 @@ internal sealed class BilingualEmailNotificationFactory(
                 Lines("Request Reference:", model.ReferenceNumber),
                 Lines("Lawyer:", model.LawyerName),
                 Lines("Status:", "Completed"),
+                .. model.InviteReview ? new[] { Lines("Sign in and open your consultations to review your lawyer.") } : Array.Empty<string>(),
                 Lines("Thank you for using Avokatoo."),
                 Lines("Regards,", "Avokatoo")
             ]);
+
+    private EmailNotificationContent Review(EmailNotificationType type, ReviewNotificationModel model)
+    {
+        var (subject, arabic, english) = type switch
+        {
+            EmailNotificationType.ReviewFirstPublished => ("Avokatoo | تقييم جديد | New review",
+                "نُشر تقييم جديد على ملفك. يمكنك قراءته في صفحة التقييمات.", "A new review was published on your profile. Sign in to read it."),
+            EmailNotificationType.ReviewApproved => ("Avokatoo | تم نشر تقييمك | Review approved",
+                "وافقت الإدارة على تقييمك ونشرته.", "Your review was approved and published."),
+            EmailNotificationType.ReviewRejected => ("Avokatoo | تم رفض تقييمك | Review rejected",
+                "رفضت الإدارة تقييمك.", "Your review was rejected."),
+            EmailNotificationType.ReviewHidden => ("Avokatoo | تم إخفاء تقييمك | Review hidden",
+                "أخفت الإدارة تقييمك من الصفحة العامة.", "Your review was hidden from public view."),
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+        var ar = new List<string> { Lines("مرحبًا،"), Lines(arabic) };
+        var en = new List<string> { Lines("Hello,"), Lines(english) };
+        if (model.Reason is { } reason)
+        {
+            ar.Add(MessageLines("السبب", reason));
+            en.Add(MessageLines("Reason", reason));
+        }
+        ar.Add(Lines("مع تحيات،", "Avokatoo"));
+        en.Add(Lines("Regards,", "Avokatoo"));
+        return Build(subject, ar, en);
+    }
 
     private EmailNotificationContent ClientSuspended(ClientEmailNotificationModel model)
         => Build(

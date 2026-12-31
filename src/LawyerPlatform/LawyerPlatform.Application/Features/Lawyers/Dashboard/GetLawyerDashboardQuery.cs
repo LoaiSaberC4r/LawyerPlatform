@@ -11,7 +11,8 @@ public sealed record GetLawyerDashboardQuery : IQuery<RequestDashboardResponse>;
 
 internal sealed class GetLawyerDashboardQueryHandler(
     ICurrentUser currentUser,
-    IDashboardStatisticsReader statisticsReader)
+    IDashboardStatisticsReader statisticsReader,
+    Reviews.IReviewStore reviews)
     : IQueryHandler<GetLawyerDashboardQuery, RequestDashboardResponse>
 {
     public async Task<Result<RequestDashboardResponse>> Handle(
@@ -35,6 +36,9 @@ internal sealed class GetLawyerDashboardQueryHandler(
             statistics.UnderReview,
             statistics.Approved,
             statistics.Rejected,
-            statistics.Completed));
+            statistics.Completed)
+        {
+            ReviewStatistics = await reviews.StatisticsAsync(userId, cancellationToken)
+        });
     }
 }

@@ -6,6 +6,7 @@ using LawyerPlatform.Domain.Accounts;
 using LawyerPlatform.Domain.Consultations;
 using LawyerPlatform.Domain.Lawyers;
 using System.Text.Json.Serialization;
+using LawyerPlatform.Application.Features.Reviews;
 
 namespace LawyerPlatform.Application.Features.PublicLawyers.Common;
 
@@ -65,7 +66,10 @@ public sealed record PublicLawyerResponse(
     string? PublicPhoneNumber,
     decimal? ConsultationPrice,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<PublicLawyerAvailabilityResponse>? Availability = null);
+    IReadOnlyList<PublicLawyerAvailabilityResponse>? Availability = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] decimal? AverageRating = null,
+    long ReviewsCount = 0, long ConfirmedBookingsCount = 0, long CompletedConsultationsCount = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RatingDistribution? RatingDistribution = null);
 
 public sealed record PublicLawyerAvailabilityResponse(
     string DayOfWeek,
@@ -81,7 +85,9 @@ internal sealed record PublicLawyerSnapshot(
     int YearsOfExperience,
     IReadOnlyList<PublicSpecializationSnapshot> Specializations,
     PublicOfficeSnapshot Office,
-    decimal? ConsultationPrice)
+    decimal? ConsultationPrice,
+    long RatingSum, long ReviewsCount, long ConfirmedBookingsCount, long CompletedConsultationsCount,
+    RatingDistribution? Distribution)
 {
     public PublicLawyerResponse ToResponse(
         IProfileImagePathResolver profileImagePathResolver,
@@ -109,7 +115,9 @@ internal sealed record PublicLawyerSnapshot(
             Office.DetailedAddress,
             Office.PublicPhoneNumber,
             ConsultationPrice,
-            availability);
+            availability,
+            LawyerReviewStatistics.Display(RatingSum, ReviewsCount),
+            ReviewsCount, ConfirmedBookingsCount, CompletedConsultationsCount, Distribution);
     }
 }
 
@@ -179,7 +187,9 @@ internal static class PublicLawyerProjection
                     office.PublicPhoneNumber)).Single(),
             profile.ConsultationSettings == null
                 ? null
-                : profile.ConsultationSettings.OnlineConsultationPrice);
+                : profile.ConsultationSettings.OnlineConsultationPrice,
+            profile.Statistics.RatingSum, profile.Statistics.ReviewsCount, profile.Statistics.ConfirmedBookingsCount,
+            profile.Statistics.CompletedConsultationsCount, null);
 
     public static System.Linq.Expressions.Expression<Func<LawyerProfile, PublicLawyerDetailsSnapshot>> CreateDetails()
         => profile => new PublicLawyerDetailsSnapshot(
@@ -212,7 +222,11 @@ internal static class PublicLawyerProjection
                         office.PublicPhoneNumber)).Single(),
                 profile.ConsultationSettings == null
                     ? null
-                    : profile.ConsultationSettings.OnlineConsultationPrice),
+                    : profile.ConsultationSettings.OnlineConsultationPrice,
+                profile.Statistics.RatingSum, profile.Statistics.ReviewsCount, profile.Statistics.ConfirmedBookingsCount,
+                profile.Statistics.CompletedConsultationsCount,
+                new RatingDistribution(profile.Statistics.FiveStarCount, profile.Statistics.FourStarCount,
+                    profile.Statistics.ThreeStarCount, profile.Statistics.TwoStarCount, profile.Statistics.OneStarCount)),
             profile.ConsultationSettings == null
                 ? Array.Empty<PublicAvailabilitySnapshot>()
                 : profile.ConsultationSettings.Availability

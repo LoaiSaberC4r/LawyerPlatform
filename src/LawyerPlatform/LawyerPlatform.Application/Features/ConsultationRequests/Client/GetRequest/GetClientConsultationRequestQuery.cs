@@ -25,10 +25,14 @@ public sealed record ClientConsultationDetailsResponse(
     string? RejectionReason,
     DateTime CreatedOnUtc,
     DateTime? ModifiedOnUtc,
-    DateTime? CompletedOnUtc);
+    DateTime? CompletedOnUtc)
+{
+    public Reviews.ReviewEligibility? ReviewEligibility { get; init; }
+}
 
 internal sealed class GetClientConsultationRequestQueryHandler(
     ICurrentUser currentUser,
+    Reviews.IReviewStore reviews,
     IReadRepository<ConsultationRequest, LawyerPlatformReadPersistence> repository)
     : IQueryHandler<GetClientConsultationRequestQuery, ClientConsultationDetailsResponse>
 {
@@ -44,9 +48,13 @@ internal sealed class GetClientConsultationRequestQueryHandler(
         var item = await repository.FirstOrDefaultAsync(
             new ClientConsultationRequestDetailsSpecification(userId, query.RequestId),
             cancellationToken);
-        return item is null
-            ? Result<ClientConsultationDetailsResponse>.Fail(ConsultationRequestErrors.NotFound)
-            : Result<ClientConsultationDetailsResponse>.Ok(item);
+        if (item is null) return Result<ClientConsultationDetailsResponse>.Fail(ConsultationRequestErrors.NotFound);
+        var consumed = await reviews.ConsumedAsync([item.Id], cancellationToken);
+        return Result<ClientConsultationDetailsResponse>.Ok(item with
+        {
+            ReviewEligibility = Reviews.ReviewEligibility.For(item.Id, item.Status == nameof(ConsultationRequestStatus.Completed),
+                consumed.TryGetValue(item.Id, out var reviewId) ? reviewId : null)
+        });
     }
 }
 

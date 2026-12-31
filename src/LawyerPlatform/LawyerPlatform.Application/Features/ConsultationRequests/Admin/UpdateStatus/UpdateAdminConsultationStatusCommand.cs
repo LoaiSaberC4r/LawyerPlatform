@@ -46,6 +46,7 @@ internal sealed class UpdateAdminConsultationStatusCommandHandler(
     IUnitOfWork<LawyerPlatformWritePersistence> unitOfWork,
     IConcurrencyTokenManager concurrencyTokenManager,
     IConsultationAggregatePersistence aggregatePersistence,
+    LawyerPlatform.Application.Features.Reviews.ReviewStatisticsService statistics,
     EmailNotificationCoordinator emailNotifications,
     IDateTimeProvider clock,
     AdministrativeAuditWriter audit)
@@ -69,6 +70,8 @@ internal sealed class UpdateAdminConsultationStatusCommandHandler(
         if (change.IsFailure)
             return Result<UpdateLawyerConsultationStatusResponse>.Fail(change.Errors);
         var history = request.StatusHistory.Last();
+        var counters = await statistics.ChangeBookingAsync(request.LawyerProfileId, history.OldStatus, history.NewStatus, cancellationToken);
+        if (counters.IsFailure) return Result<UpdateLawyerConsultationStatusResponse>.Fail(counters.Errors);
         aggregatePersistence.Add(history);
         await emailNotifications.QueueConsultationTransitionAsync(request, history, cancellationToken);
         await audit.AddAsync("ConsultationRequest.StatusChanged", "ConsultationRequest", request.Id, cancellationToken,

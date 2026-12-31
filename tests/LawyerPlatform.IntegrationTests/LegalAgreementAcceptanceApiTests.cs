@@ -242,13 +242,16 @@ public sealed class LegalAgreementAcceptanceApiTests
         var writes = controllers.SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(method => method.IsDefined(typeof(HttpPostAttribute)) || method.IsDefined(typeof(HttpPutAttribute)) ||
                 method.IsDefined(typeof(HttpDeleteAttribute)) || method.IsDefined(typeof(HttpPatchAttribute))).ToArray();
-        Assert.Equal(11, writes.Length);
+        var reviewWrites = typeof(ClientReviewsController).GetMethods()
+            .Where(m => m.IsDefined(typeof(HttpPostAttribute)) || m.IsDefined(typeof(HttpPutAttribute)));
+        writes = [.. writes, .. reviewWrites]; // Owner removal remains available independently of new publications.
+        Assert.Equal(13, writes.Length);
         Assert.All(writes, method => Assert.Contains(method.CustomAttributes, attribute =>
             attribute.AttributeType.Name == "LegalAgreementEndpointAttribute" &&
             attribute.ConstructorArguments is [{ Value: 0 }]));
         var commands = typeof(IRequiresCurrentLegalAgreementAcceptance).Assembly.GetTypes()
             .Where(type => type.IsClass && type.IsAssignableTo(typeof(IRequiresCurrentLegalAgreementAcceptance))).ToArray();
-        Assert.Equal(11, commands.Length);
+        Assert.Equal(13, commands.Length);
         Assert.All(commands, type => Assert.True(type.IsAssignableTo(typeof(ITransactionalCommand<LawyerPlatformWritePersistence>))));
         Assert.True(typeof(AcceptCurrentLegalAgreementsCommand).IsAssignableTo(typeof(ITransactionalCommand<LawyerPlatformWritePersistence>)));
     }

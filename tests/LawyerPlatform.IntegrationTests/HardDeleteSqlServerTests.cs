@@ -147,6 +147,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
             Assert.Equal(HttpStatusCode.InternalServerError, await Delete(admin, path, eligible));
             Assert.True(await db.LawyerProfiles.AnyAsync(p => p.Id == id, Ct));
             Assert.True(await db.LawyerDocuments.IgnoreQueryFilters().AnyAsync(d => d.Id == document.Id, Ct));
+            Assert.True(await db.LawyerStatistics.AnyAsync(s => s.LawyerProfileId == id, Ct));
             Assert.False(await db.FileCleanupJobs.AnyAsync(j => j.EntityId == id, Ct));
             Assert.True(File.Exists(file));
         }
@@ -158,6 +159,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         Assert.Equal(HttpStatusCode.NoContent, await Delete(admin, path, eligible));
         Assert.True(File.Exists(file));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/uploads/" + key, Ct)).StatusCode);
+        Assert.False(await db.LawyerStatistics.AnyAsync(s => s.LawyerProfileId == id, Ct));
         Assert.False(await db.LawyerProfiles.IgnoreQueryFilters().AnyAsync(p => p.Id == id, Ct));
         Assert.False(await db.LawyerDocuments.IgnoreQueryFilters().AnyAsync(d => d.Id == document.Id, Ct));
         Assert.True(await db.AdministrativeAuditLogs.AnyAsync(l => l.Id == prior.Id, Ct));

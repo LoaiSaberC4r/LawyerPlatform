@@ -110,6 +110,14 @@ public sealed class AdministrativeArchitectureTests
                         };
                         Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
                     }
+                    else if (controller == typeof(AdminReviewsController))
+                    {
+                        string[] expected = action.Name == nameof(AdminReviewsController.Reviewer)
+                            ? [Permissions.Reviews.View, Permissions.Reviews.ViewReviewerIdentity]
+                            : action.IsDefined(typeof(HttpPostAttribute))
+                                ? [Permissions.Reviews.View, Permissions.Reviews.Moderate] : [Permissions.Reviews.View];
+                        Assert.Equal(expected.Order(StringComparer.Ordinal), required.Order(StringComparer.Ordinal));
+                    }
                     else if (controller == typeof(AdminSocialMediaLinksController))
                     {
                         string[] expected = action.IsDefined(typeof(HttpGetAttribute))
@@ -148,7 +156,7 @@ public sealed class AdministrativeArchitectureTests
             }
         }
 
-        Assert.Equal(132, permissions.Count);
+        Assert.Equal(148, permissions.Count);
         Assert.Equal(24, management);
         Assert.Equal(11, permanent);
         Assert.Equal(PermissionCatalog.ActiveCodes.Order(StringComparer.Ordinal),
