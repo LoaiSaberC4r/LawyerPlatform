@@ -5,6 +5,13 @@ namespace LawyerPlatform.Domain.Accounts;
 
 public static class AccountErrors
 {
+    public static Error SelfReactivationNotAllowed => Error.Security("AccountLifecycle.SelfReactivationNotAllowed", ErrorMessage.SelfReactivationNotAllowed);
+    public static Error InvalidSession => Error.Unauthorized("AccountLifecycle.InvalidSession", ErrorMessage.AuthenticationRequired);
+    public static Error DeletionOtpInvalid => Error.Validation("AccountDeletion.OtpInvalid", ErrorMessage.OtpInvalidOrExpired);
+    public static Error DeletionOtpExpired => Error.Validation("AccountDeletion.OtpExpired", ErrorMessage.OtpInvalidOrExpired);
+    public static Error DeletionOtpExhausted => Error.Validation("AccountDeletion.OtpAttemptsExceeded", ErrorMessage.DeletionOtpExhausted);
+    public static Error DeletionChallengeInvalid => Error.Validation("AccountDeletion.ChallengeInvalid", ErrorMessage.OtpInvalidOrExpired);
+    public static Error DeletionResendTooSoon(TimeSpan delay) => Error.RateLimit("AccountDeletion.OtpResendTooSoon", ErrorMessage.TooManyRequests, delay);
     public static Error UserNameRequired => Error.Validation("Account.UserNameRequired", ErrorMessage.UserNameRequired);
     public static Error UserNameInvalid => Error.Validation("Account.UserNameInvalid", ErrorMessage.UserNameInvalid);
     public static Error UserNameTooShort => Error.Validation("Account.UserNameTooShort", ErrorMessage.UserNameTooShort);

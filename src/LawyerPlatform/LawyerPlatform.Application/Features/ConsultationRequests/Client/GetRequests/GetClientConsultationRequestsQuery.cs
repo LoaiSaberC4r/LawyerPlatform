@@ -27,7 +27,10 @@ public sealed record ClientConsultationListItemResponse(
     string Status,
     DateTime? PreferredAppointmentOnUtc,
     DateTime CreatedOnUtc,
-    DateTime? ModifiedOnUtc);
+    DateTime? ModifiedOnUtc)
+{
+    public Reviews.ReviewEligibility? ReviewEligibility { get; init; }
+}
 
 internal sealed class GetClientConsultationRequestsQueryValidator
     : AbstractValidator<GetClientConsultationRequestsQuery>
@@ -42,6 +45,7 @@ internal sealed class GetClientConsultationRequestsQueryValidator
 
 internal sealed class GetClientConsultationRequestsQueryHandler(
     ICurrentUser currentUser,
+    Reviews.IReviewStore reviews,
     IReadRepository<ConsultationRequest, LawyerPlatformReadPersistence> repository)
     : IQueryHandler<GetClientConsultationRequestsQuery, PagedResult<ClientConsultationListItemResponse>>
 {
@@ -58,12 +62,17 @@ internal sealed class GetClientConsultationRequestsQueryHandler(
         var (items, count) = await repository.ListWithLongCountAsync(
             new ClientConsultationRequestsSpecification(userId, query),
             cancellationToken);
+        var consumed = await reviews.ConsumedAsync(items.Select(x => x.Id).ToArray(), cancellationToken);
         return Result<PagedResult<ClientConsultationListItemResponse>>.Ok(
             new PagedResult<ClientConsultationListItemResponse>(
                 query.PageNumber,
                 query.PageSize,
                 count,
-                items));
+                items.Select(x => x with
+                {
+                    ReviewEligibility = Reviews.ReviewEligibility.For(x.Id, x.Status == nameof(ConsultationRequestStatus.Completed),
+                        consumed.TryGetValue(x.Id, out var reviewId) ? reviewId : null)
+                })));
     }
 }
 

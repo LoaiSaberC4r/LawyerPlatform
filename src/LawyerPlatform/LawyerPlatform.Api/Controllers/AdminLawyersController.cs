@@ -23,6 +23,8 @@ using LawyerPlatform.Application.Features.AdminLawyers.RequestLawyerChanges;
 using LawyerPlatform.Application.Features.AdminLawyers.SuspendLawyer;
 using LawyerPlatform.Application.Features.AdminLawyers.VerifyDocument;
 using LawyerPlatform.Domain.Lawyers;
+using LawyerPlatform.Application.Features.AccountLifecycle;
+using LawyerPlatform.Domain.Accounts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -193,6 +195,25 @@ public sealed class AdminLawyersController(ISender sender) : ControllerBase
             lawyerId,
             request.Explanation,
             request.RowVersion), cancellationToken)).ToIActionResult(cancellationToken);
+
+    [HttpPost("{lawyerId:guid}/deactivate")]
+    [Authorize(Policy = "SuperAdminOnly")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Deactivate(Guid lawyerId, LawyerDecisionRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new AdminDeactivateAccountCommand(AccountRole.Lawyer, lawyerId,
+            request.RowVersion), cancellationToken);
+        return result.IsSuccess ? NoContent() : result.ToIActionResult(cancellationToken);
+    }
+
+    [HttpPost("{lawyerId:guid}/reactivate-account")]
+    [RequirePermission(Permissions.Lawyers.Reactivate)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ReactivateAccount(Guid lawyerId, LawyerDecisionRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new AdminReactivateLawyerAccountCommand(lawyerId, request.RowVersion), cancellationToken);
+        return result.IsSuccess ? NoContent() : result.ToIActionResult(cancellationToken);
+    }
 
     [HttpPost("{lawyerId:guid}/suspend")]
     [RequirePermission(Permissions.Lawyers.Suspend)]

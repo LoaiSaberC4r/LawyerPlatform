@@ -18,6 +18,10 @@ public sealed class BilingualEmailNotificationFactoryTests
 
     public static TheoryData<EmailNotificationType, EmailNotificationModel, string, string> Templates => new()
     {
+        { EmailNotificationType.ReviewFirstPublished, new ReviewNotificationModel(), "Avokatoo | تقييم جديد | New review", "new review" },
+        { EmailNotificationType.ReviewApproved, new ReviewNotificationModel(), "Avokatoo | تم نشر تقييمك | Review approved", "approved" },
+        { EmailNotificationType.ReviewRejected, new ReviewNotificationModel(), "Avokatoo | تم رفض تقييمك | Review rejected", "rejected" },
+        { EmailNotificationType.ReviewHidden, new ReviewNotificationModel(), "Avokatoo | تم إخفاء تقييمك | Review hidden", "hidden" },
         { EmailNotificationType.LawyerSubmittedForApproval, Lawyer(), "Avokatoo | طلب محامٍ جديد للمراجعة | New Lawyer Application", LawyerId.ToString() },
         { EmailNotificationType.LawyerApproved, Lawyer(), "Avokatoo | تم اعتماد حسابك | Your Profile Has Been Approved", "Approved" },
         { EmailNotificationType.LawyerChangesRequested, Lawyer("مراجعة آمنة"), "Avokatoo | مطلوب تعديلات على ملفك | Changes Required", "Changes Requested" },

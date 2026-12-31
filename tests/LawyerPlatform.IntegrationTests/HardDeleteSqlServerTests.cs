@@ -60,6 +60,12 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         var account = await db.UserAccounts.SingleAsync(a => a.Id == first.UserAccountId, Ct);
         Assert.True(account.Suspend(DateTime.UtcNow).IsSuccess);
         await db.SaveChangesAsync(Ct);
+        var suspended = await Inspect(admin, path);
+        Assert.False(suspended.CanHardDelete);
+        Assert.Equal(HttpStatusCode.Conflict, await Delete(admin, path, suspended));
+        Assert.True(account.Reactivate(DateTime.UtcNow).IsSuccess);
+        Assert.True(account.Deactivate(DateTime.UtcNow).IsSuccess);
+        await db.SaveChangesAsync(Ct);
         var eligible = await Inspect(admin, path);
         Assert.True(eligible.CanHardDelete);
         Assert.Equal(HttpStatusCode.Conflict, await Delete(admin, path, active));
@@ -106,7 +112,6 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
             "01130920002", "Delete lawyer", Ct);
         var id = registered.LawyerProfileId;
         var profile = await db.LawyerProfiles.Include(p => p.UserAccount).SingleAsync(p => p.Id == id, Ct);
-        Assert.True(profile.UserAccount.Suspend(DateTime.UtcNow).IsSuccess);
         var key = $"lawyers/{id:N}/profile/{Guid.NewGuid():N}.png";
         var file = Path.Combine(host.MediaRootPath, key);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -115,13 +120,21 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         Assert.True(profile.UpdateProfessionalProfile("Delete lawyer", null, null, 1, "REG-DELETE").IsSuccess);
         var document = profile.AddDocument("IdentityVerification", $"lawyers/{id:N}/documents/{Guid.NewGuid():N}.pdf",
             "test.pdf", "application/pdf", 10, DateTime.UtcNow).Value;
+        var now = DateTime.UtcNow;
+        Assert.True(profile.SubmitForApproval(profile.UserAccountId, true, true, now).IsSuccess);
+        var review = profile.ReviewDocument(document.Id, LawyerDocumentVerificationStatus.Verified, Actor, now, true).Value;
+        Assert.True(profile.Approve(Actor, true, ["IdentityVerification"], new HashSet<Guid> { document.Id }, now).IsSuccess);
+        var prior = new AdministrativeAuditLog(Actor, AccountRole.SuperAdmin, "Lawyer.Approved", "Lawyer",
+            id.ToString(), null, null, "prior", now);
         document.IsDeleted = true;
-        db.Add(document);
+        db.AddRange(document, review, prior);
+        db.AddRange(profile.StatusHistory);
+        Assert.True(profile.UserAccount.Deactivate(now).IsSuccess);
         await db.SaveChangesAsync(Ct);
         var path = Root + "lawyers/" + id;
         var eligible = await Inspect(admin, path);
         Assert.True(eligible.CanHardDelete);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/uploads/" + key, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/uploads/" + key, Ct)).StatusCode);
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TRIGGER [RejectTestAudit] ON [AdministrativeAuditLogs] AFTER INSERT AS
             BEGIN
@@ -134,6 +147,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
             Assert.Equal(HttpStatusCode.InternalServerError, await Delete(admin, path, eligible));
             Assert.True(await db.LawyerProfiles.AnyAsync(p => p.Id == id, Ct));
             Assert.True(await db.LawyerDocuments.IgnoreQueryFilters().AnyAsync(d => d.Id == document.Id, Ct));
+            Assert.True(await db.LawyerStatistics.AnyAsync(s => s.LawyerProfileId == id, Ct));
             Assert.False(await db.FileCleanupJobs.AnyAsync(j => j.EntityId == id, Ct));
             Assert.True(File.Exists(file));
         }
@@ -145,8 +159,12 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         Assert.Equal(HttpStatusCode.NoContent, await Delete(admin, path, eligible));
         Assert.True(File.Exists(file));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/uploads/" + key, Ct)).StatusCode);
+        Assert.False(await db.LawyerStatistics.AnyAsync(s => s.LawyerProfileId == id, Ct));
         Assert.False(await db.LawyerProfiles.IgnoreQueryFilters().AnyAsync(p => p.Id == id, Ct));
         Assert.False(await db.LawyerDocuments.IgnoreQueryFilters().AnyAsync(d => d.Id == document.Id, Ct));
+        Assert.True(await db.AdministrativeAuditLogs.AnyAsync(l => l.Id == prior.Id, Ct));
+        Assert.False(await db.LawyerDocumentVerificationHistories.AnyAsync(h => h.Id == review.Id, Ct));
+        Assert.False(await db.LawyerApprovalStatusHistory.AnyAsync(h => h.LawyerProfileId == id, Ct));
         Assert.Equal(2, await db.FileCleanupJobs.CountAsync(j => j.EntityId == id, Ct));
         await using var scope = host.Services.CreateAsyncScope();
         var processor = scope.ServiceProvider.GetRequiredService<FileCleanupProcessor>();
@@ -188,6 +206,18 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         var active = await Inspect(admin, adminPath);
         Assert.Equal(HttpStatusCode.Forbidden, (await regular.GetAsync(adminPath + "/deletion-eligibility", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, await Delete(regular, adminPath, active));
+        using var owner = CreateClient(host);
+        var client = await RegisterClientAsync(owner, "permission.client", "permission.client@example.test",
+            "01130920009", "Client", Ct);
+        var clientPath = Root + "clients/" + client.ClientProfileId;
+        var version = (await Inspect(admin, clientPath)).AccountRowVersion;
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsJsonAsync(clientPath + "/deactivate",
+            new { rowVersion = version }, Ct)).StatusCode);
+        var eligible = await Inspect(admin, clientPath);
+        Assert.True(eligible.CanHardDelete);
+        Assert.Equal(HttpStatusCode.Forbidden, await Delete(regular, clientPath, eligible));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(clientPath + "/reactivate",
+            new { rowVersion = eligible.AccountRowVersion }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(Root + "administrators/" + Actor + "/deletion-eligibility", Ct)).StatusCode);
         Assert.True(account.Suspend(now).IsSuccess);
         Assert.True(role.Deactivate(now).IsSuccess);
@@ -230,7 +260,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
     }
 
     [Fact]
-    public async Task RetainedConsultationAndSoftDeletedLegacyDocumentBlockEvenAfterCleanPreview()
+    public async Task RetainedConsultationBlocksAfterCleanPreviewButLegacyDocumentDoesNot()
     {
         await using var host = CreateHost();
         await using var db = fixture.CreateContext();
@@ -239,7 +269,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         var account = UserAccount.CreateLawyer("blocked.delete", "BLOCKED.DELETE", "blocked@example.test",
             "BLOCKED@EXAMPLE.TEST", "01130920004", "test-hash", now).Value;
         var profile = LawyerProfile.Create(account, "Protected lawyer").Value;
-        account.Suspend(now);
+        account.Deactivate(now);
         db.Add(profile);
         await db.SaveChangesAsync(Ct);
         var path = Root + "lawyers/" + profile.Id;
@@ -273,7 +303,7 @@ public sealed class HardDeleteSqlServerTests(LawyerPlatformSqlServerFixture fixt
         await db.SaveChangesAsync(Ct);
         var blocked = await Inspect(admin, path);
         Assert.Contains(blocked.Blockers, b => b.Code == "Lawyer.HasConsultationRequests");
-        Assert.Contains(blocked.Blockers, b => b.Code == "Lawyer.HasProtectedDocuments");
+        Assert.Single(blocked.Blockers);
         Assert.Equal(HttpStatusCode.Conflict, await Delete(admin, path, preview));
     }
 

@@ -158,6 +158,23 @@ public sealed class UserAccountTests
         Assert.Equal(deactivatedOnUtc, account.ModifiedOnUtc);
     }
 
+    [Theory]
+    [InlineData(AccountStatus.Active, null, false, false)]
+    [InlineData(AccountStatus.Suspended, DeactivationSource.Self, false, false)]
+    [InlineData(AccountStatus.Inactive, null, false, true)]
+    [InlineData(AccountStatus.Inactive, DeactivationSource.Administration, false, true)]
+    [InlineData(AccountStatus.Inactive, DeactivationSource.Self, true, true)]
+    public void OnlyOwnerDeactivationAllowsSelfReactivation(AccountStatus status, DeactivationSource? source,
+        bool canReactivate, bool canDelete)
+    {
+        Assert.Equal(canReactivate, AccountLifecyclePolicy.CanSelfReactivate(status, source));
+        foreach (var role in new[] { AccountRole.Client, AccountRole.Lawyer })
+        {
+            Assert.Equal(canDelete, !AccountLifecyclePolicy.DeletionBlockers(role, status, false).Any());
+            Assert.NotEmpty(AccountLifecyclePolicy.DeletionBlockers(role, status, true));
+        }
+    }
+
     private static BuildingBlock.Domain.Results.Result<UserAccount> CreateSuperAdmin()
         => UserAccount.CreateSuperAdmin(
             Guid.Parse("11111111-1111-1111-1111-111111111111"),

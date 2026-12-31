@@ -1,4 +1,6 @@
 using LawyerPlatform.Application.Abstractions.Authentication;
+using LawyerPlatform.Domain.Accounts;
+using LawyerPlatform.Domain.Lawyers;
 using LawyerPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +30,9 @@ internal sealed class UserAuthenticationStateReader(LawyerPlatformDbContext dbCo
             .Where(account => account.Id == userAccountId)
             .Select(account => new UserAuthenticationState(
                 account.Id,
-                account.Status,
+                account.Role == AccountRole.Lawyer && dbContext.LawyerProfiles.IgnoreQueryFilters().Any(p =>
+                    p.UserAccountId == account.Id && p.ApprovalStatus == LawyerApprovalStatus.Suspended)
+                    ? AccountStatus.Suspended : account.Status,
                 account.CredentialVersion,
                 account.Role,
                 account.IsFirstLogin))

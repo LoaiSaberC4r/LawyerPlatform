@@ -11,6 +11,8 @@ using LawyerPlatform.Domain.Lawyers;
 
 namespace LawyerPlatform.Application.Features.PublicLawyers.SearchLawyers;
 
+public enum LawyerSearchSort { Default, HighestRated, MostReviewed, MostBooked, MostCompletedConsultations }
+
 public sealed record SearchLawyersQuery(
     string? SearchText,
     int? GovernorateId,
@@ -18,13 +20,17 @@ public sealed record SearchLawyersQuery(
     int? AreaId,
     int? SpecializationId,
     int PageNumber = 1,
-    int PageSize = 20)
+    int PageSize = 20,
+    int? MinimumRating = null,
+    LawyerSearchSort Sort = LawyerSearchSort.Default)
     : IQuery<PagedResult<PublicLawyerResponse>>;
 
 internal sealed class SearchLawyersQueryValidator : AbstractValidator<SearchLawyersQuery>
 {
     public SearchLawyersQueryValidator()
     {
+        RuleFor(query => query.MinimumRating).InclusiveBetween(1, 5);
+        RuleFor(query => query.Sort).IsInEnum();
         RuleFor(query => query.SearchText).MaximumLength(200);
         RuleFor(query => query.PageNumber).GreaterThan(0);
         RuleFor(query => query.PageSize).InclusiveBetween(1, 100);
@@ -93,7 +99,31 @@ internal sealed class PublicLawyersSearchSpecification : PublicLawyerSpecificati
                 item.LegalSpecialization.IsActive));
         }
 
-        AddOrderBy(profile => profile.FullName);
+        if (query.MinimumRating is { } minimum)
+        {
+            AddCriteria(p => p.Statistics.ReviewsCount > 0 &&
+                (decimal)p.Statistics.RatingSum >= (decimal)minimum * p.Statistics.ReviewsCount);
+        }
+
+        switch (query.Sort)
+        {
+            case LawyerSearchSort.HighestRated:
+                AddOrderByDescending(p => p.Statistics.AverageRating);
+                AddOrderByDescending(p => p.Statistics.ReviewsCount);
+                break;
+            case LawyerSearchSort.MostReviewed:
+                AddOrderByDescending(p => p.Statistics.ReviewsCount);
+                break;
+            case LawyerSearchSort.MostBooked:
+                AddOrderByDescending(p => p.Statistics.ConfirmedBookingsCount);
+                break;
+            case LawyerSearchSort.MostCompletedConsultations:
+                AddOrderByDescending(p => p.Statistics.CompletedConsultationsCount);
+                break;
+            default:
+                AddOrderBy(profile => profile.FullName);
+                break;
+        }
         AddOrderBy(profile => profile.Id);
         ApplyPaging(query.PageNumber, query.PageSize, 100);
         UseNoTracking();

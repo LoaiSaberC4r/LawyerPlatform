@@ -47,12 +47,38 @@ internal sealed class JwtProvider(
             new Claim(LawyerPlatformClaimTypes.CredentialVersion, account.CredentialVersion.ToString(CultureInfo.InvariantCulture))
         };
 
+        return Sign(claims, jwtOptions.Audience, nowUtc, effectiveExpiry);
+    }
+
+    public JwtToken GenerateManagementToken(UserAccount account, PasswordLifecycleState passwordLifecycle)
+    {
+        if (account.Status != AccountStatus.Inactive || !AccountLifecyclePolicy.IsOwnerRole(account.Role) ||
+            passwordLifecycle.PasswordChangeRequired)
+            throw new InvalidOperationException("Account cannot start an account management session.");
+
+        var now = clock.UtcNow;
+        var expiry = now.AddMinutes(options.Value.ManagementTokenExpirationMinutes);
+        if (passwordLifecycle.PasswordExpiresOnUtc is { } passwordExpiry && passwordExpiry < expiry)
+            expiry = DateTime.SpecifyKind(passwordExpiry, DateTimeKind.Utc);
+
+        return Sign([
+            new Claim(LawyerPlatformClaimTypes.Subject, account.Id.ToString()),
+            new Claim(LawyerPlatformClaimTypes.Purpose, LawyerPlatformClaimTypes.Management),
+            new Claim(LawyerPlatformClaimTypes.AccountKind, account.Role.ToString()),
+            new Claim(LawyerPlatformClaimTypes.CredentialVersion, account.CredentialVersion.ToString(CultureInfo.InvariantCulture)),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+        ], options.Value.ManagementAudience, now, expiry);
+    }
+
+    private JwtToken Sign(Claim[] claims, string audience, DateTime nowUtc, DateTime effectiveExpiry)
+    {
+        var jwtOptions = options.Value;
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
             SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(
             issuer: jwtOptions.Issuer,
-            audience: jwtOptions.Audience,
+            audience: audience,
             claims: claims,
             notBefore: nowUtc,
             expires: effectiveExpiry,

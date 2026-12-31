@@ -25,6 +25,8 @@ public sealed class PublicLawyersController(ISender sender) : ControllerBase
         [FromQuery] int? specializationId,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
+        [FromQuery] int? minimumRating = null,
+        [FromQuery] LawyerSearchSort sort = LawyerSearchSort.Default,
         CancellationToken cancellationToken = default)
         => (await sender.Send(new SearchLawyersQuery(
             searchText,
@@ -33,7 +35,15 @@ public sealed class PublicLawyersController(ISender sender) : ControllerBase
             areaId,
             specializationId,
             pageNumber,
-            pageSize), cancellationToken)).ToIActionResult(cancellationToken);
+            pageSize, minimumRating, sort), cancellationToken)).ToIActionResult(cancellationToken);
+
+    [HttpGet("{lawyerId:guid}/reviews")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<BuildingBlock.Domain.SharedDto.PagedResult<Application.Features.Reviews.PublishedReview>>(200)]
+    public async Task<IActionResult> Reviews(Guid lawyerId, [FromQuery] Application.Features.Reviews.ReviewPage page,
+        CancellationToken cancellationToken)
+        => (await sender.Send(new Application.Features.Reviews.GetPublishedReviews(lawyerId, page), cancellationToken))
+            .ToIActionResult(cancellationToken);
 
     [HttpGet("{lawyerId:guid}")]
     public async Task<IActionResult> GetById(Guid lawyerId, CancellationToken cancellationToken)

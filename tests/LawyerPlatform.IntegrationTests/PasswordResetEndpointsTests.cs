@@ -389,7 +389,7 @@ public sealed class PasswordResetAccountStatusTests(AgreementEnabledWebApplicati
                 .AsNoTracking()
                 .SingleAsync(item => item.UserAccountId == account.Id, cancellationToken);
             Assert.Equal(AccountStatus.Suspended, account.Status);
-            Assert.Equal(2, account.CredentialVersion);
+            Assert.Equal(3, account.CredentialVersion);
             Assert.Equal(LawyerApprovalStatus.Draft, profile.ApprovalStatus);
         }
 
@@ -439,12 +439,14 @@ public sealed class PasswordResetAccountStatusTests(AgreementEnabledWebApplicati
                 .AsNoTracking()
                 .SingleAsync(item => item.Email == email, cancellationToken);
             Assert.Equal(AccountStatus.Inactive, account.Status);
-            Assert.Equal(2, account.CredentialVersion);
+            Assert.Equal(3, account.CredentialVersion);
         }
 
-        Assert.Equal(
-            HttpStatusCode.Forbidden,
-            (await LoginAsync(client, email, newPassword, cancellationToken)).StatusCode);
+        using var login = await LoginAsync(client, email, newPassword, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var limited = await login.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        Assert.Equal("AccountManagement", limited.GetProperty("sessionType").GetString());
+        Assert.False(limited.TryGetProperty("accessToken", out _));
     }
 
     private async Task CompleteResetAsync(

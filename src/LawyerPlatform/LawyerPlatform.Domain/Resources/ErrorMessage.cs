@@ -5,6 +5,25 @@ namespace LawyerPlatform.Domain.Resources;
 
 public static class ErrorMessage
 {
+    public static string ReviewNotFound => GetString(nameof(ReviewNotFound));
+    public static string ReviewConsultationNotFound => GetString(nameof(ReviewConsultationNotFound));
+    public static string ReviewConsultationNotCompleted => GetString(nameof(ReviewConsultationNotCompleted));
+    public static string ReviewAlreadyExists => GetString(nameof(ReviewAlreadyExists));
+    public static string ReviewAlreadyDeleted => GetString(nameof(ReviewAlreadyDeleted));
+    public static string ReviewInvalidRating => GetString(nameof(ReviewInvalidRating));
+    public static string ReviewInvalidIdentityMode => GetString(nameof(ReviewInvalidIdentityMode));
+    public static string ReviewCommentTooLong => GetString(nameof(ReviewCommentTooLong));
+    public static string ReviewReasonTooLong => GetString(nameof(ReviewReasonTooLong));
+    public static string ReviewModerationReasonRequired => GetString(nameof(ReviewModerationReasonRequired));
+    public static string ReviewInvalidStatusTransition => GetString(nameof(ReviewInvalidStatusTransition));
+    public static string ReviewEditWindowExpired => GetString(nameof(ReviewEditWindowExpired));
+    public static string ReviewConcurrentModification => GetString(nameof(ReviewConcurrentModification));
+    public static string ReviewInvalidRowVersion => GetString(nameof(ReviewInvalidRowVersion));
+    public static string ReviewInconsistentState => GetString(nameof(ReviewInconsistentState));
+    public static string ReviewAnonymousClient => GetString(nameof(ReviewAnonymousClient));
+    public static string OpenConsultationsExist => GetString(nameof(OpenConsultationsExist));
+    public static string SelfReactivationNotAllowed => GetString(nameof(SelfReactivationNotAllowed));
+    public static string DeletionOtpExhausted => GetString(nameof(DeletionOtpExhausted));
     public static string PasswordConfirmationMismatch => GetString(nameof(PasswordConfirmationMismatch));
     public static string PasswordChallengeIdRequired => GetString(nameof(PasswordChallengeIdRequired));
     public static string PasswordChallengeOtpInvalid => GetString(nameof(PasswordChallengeOtpInvalid));
@@ -291,14 +310,9 @@ public static class ErrorMessage
     public static string HardDeleteConcurrencyConflict => GetString(nameof(HardDeleteConcurrencyConflict));
     public static string ClientHardDeleteRequiresInactiveAccount => GetString(nameof(ClientHardDeleteRequiresInactiveAccount));
     public static string ClientHasConsultationRequests => GetString(nameof(ClientHasConsultationRequests));
-    public static string ClientHasProtectedHistory => GetString(nameof(ClientHasProtectedHistory));
     public static string ClientHasDependencies => GetString(nameof(ClientHasDependencies));
     public static string LawyerHardDeleteRequiresInactiveAccount => GetString(nameof(LawyerHardDeleteRequiresInactiveAccount));
-    public static string LawyerHardDeleteInvalidApprovalStatus => GetString(nameof(LawyerHardDeleteInvalidApprovalStatus));
     public static string LawyerHasConsultationRequests => GetString(nameof(LawyerHasConsultationRequests));
-    public static string LawyerHasProtectedApprovalHistory => GetString(nameof(LawyerHasProtectedApprovalHistory));
-    public static string LawyerHasProtectedVerificationHistory => GetString(nameof(LawyerHasProtectedVerificationHistory));
-    public static string LawyerHasProtectedDocuments => GetString(nameof(LawyerHasProtectedDocuments));
     public static string LawyerHasDependencies => GetString(nameof(LawyerHasDependencies));
     public static string AdministratorHardDeleteRequiresInactiveAccount => GetString(nameof(AdministratorHardDeleteRequiresInactiveAccount));
     public static string AdministratorCannotDeleteSelf => GetString(nameof(AdministratorCannotDeleteSelf));

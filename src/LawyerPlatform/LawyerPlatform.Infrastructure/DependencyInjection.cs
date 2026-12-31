@@ -22,6 +22,7 @@ using LawyerPlatform.Infrastructure.LegalDocuments;
 using LawyerPlatform.Application.Abstractions.Media;
 using LawyerPlatform.Application.Abstractions.ReferenceData;
 using LawyerPlatform.Application.Security;
+using LawyerPlatform.Application.Features.AccountLifecycle;
 using LawyerPlatform.Application.Features.Administration;
 using LawyerPlatform.Application.Features.BusinessExports;
 using LawyerPlatform.Infrastructure.Administration;
@@ -188,9 +189,12 @@ public static class DependencyInjection
         services.AddScoped<IEffectivePermissionReader, EffectivePermissionReader>();
         services.AddScoped<IAdministrationReader, AdministrationReader>();
         services.AddScoped<IAdministrationPersistence, AdministrationPersistence>();
+        services.AddScoped<Application.Features.Reviews.IReviewStore, Reviews.ReviewStore>();
+        services.AddScoped<IAccountLifecycleStore, AccountLifecycleStore>();
         services.AddScoped<IHardDeleteStore, HardDeleteStore>();
         services.AddScoped<IModuleDeletionStore, ModuleDeletionStore>();
         AddDeletionExecution<HardDeleteCommand>(services);
+        AddDeletionExecution<ConfirmAccountDeletionCommand>(services);
         AddDeletionExecution<DeleteModuleRecordCommand>(services);
         AddDeletionExecution<HardDeleteLawyerDocumentCommand>(services);
         services.AddScoped<IPasswordChallengePersistence, PasswordChallengePersistence>();
@@ -253,7 +257,7 @@ public static class DependencyInjection
         return services.GetRequiredService<IMediaStoragePathResolver>().RootPath;
     }
 
-    private static void AddDeletionExecution<T>(IServiceCollection services) where T : IHardDeleteCommand =>
+    private static void AddDeletionExecution<T>(IServiceCollection services) where T : IPermanentDeletionCommand =>
         services.Insert(0, ServiceDescriptor.Transient<IPipelineBehavior<T, Result<bool>>, HardDeleteExecution<T>>());
 
     private static bool ValidateInitialSuperAdmin(InitialSuperAdminOptions options)
@@ -269,10 +273,12 @@ public static class DependencyInjection
            !string.IsNullOrWhiteSpace(options.Audience) &&
            options.Key.Length >= 64 &&
            options.AccessTokenExpirationMinutes > 0 &&
+           options.ManagementTokenExpirationMinutes is > 0 and <= 30 &&
            options.RestrictedAdminTokenExpirationMinutes is > 0 and <= 15;
 
     private static bool ValidatePasswordReset(PasswordResetOptions options)
-        => options.OtpLength is >= 6 and <= 12 &&
+        => options.DeletionRateWindowMinutes is > 0 and <= 60 &&
+           options.OtpLength is >= 6 and <= 12 &&
            options.OtpExpirationMinutes is > 0 and <= 30 &&
            options.MaximumVerificationAttempts is > 0 and <= 10 &&
            options.ResendCooldownSeconds is >= 30 and <= 3600 &&

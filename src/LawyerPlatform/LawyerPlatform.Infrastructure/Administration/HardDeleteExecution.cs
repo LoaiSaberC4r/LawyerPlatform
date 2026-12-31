@@ -15,7 +15,7 @@ namespace LawyerPlatform.Infrastructure.Administration;
 // Outside the standard transaction behavior: retry the entire command, never a DELETE in isolation.
 internal sealed partial class HardDeleteExecution<TCommand>(LawyerPlatformDbContext db, IUserAuthenticationStateReader authentication,
     IEffectivePermissionReader permissions, ILogger<HardDeleteExecution<TCommand>> logger)
-    : IPipelineBehavior<TCommand, Result<bool>> where TCommand : IHardDeleteCommand
+    : IPipelineBehavior<TCommand, Result<bool>> where TCommand : IPermanentDeletionCommand
 {
     public async Task<Result<bool>> Handle(TCommand request, RequestHandlerDelegate<Result<bool>> next,
         CancellationToken cancellationToken)
@@ -87,9 +87,9 @@ internal sealed partial class HardDeleteExecution<TCommand>(LawyerPlatformDbCont
 
     private Guid? StagedAuditId(TCommand command)
     {
-        var id = command.AuditEntityId.ToString(null, System.Globalization.CultureInfo.InvariantCulture);
+        var id = command.AuditEntityId?.ToString(null, System.Globalization.CultureInfo.InvariantCulture);
         return db.AdministrativeAuditLogs.Local
-            .SingleOrDefault(a => a.EntityId == id && a.Action == command.AuditAction)?.Id;
+            .SingleOrDefault(a => (id is null || a.EntityId == id) && a.Action == command.AuditAction)?.Id;
     }
 
     [LoggerMessage(4350, LogLevel.Warning, "Permanent deletion of {Target} declined with {Code}.")]

@@ -49,6 +49,8 @@ internal sealed class AdminClientLifecycleService(
         var transition = action switch
         {
             AdminClientLifecycleAction.Suspend => account.Suspend(nowUtc),
+            AdminClientLifecycleAction.Reactivate when oldStatus == AccountStatus.Inactive =>
+                account.ReactivateInactive(nowUtc, self: false),
             AdminClientLifecycleAction.Reactivate => account.Reactivate(nowUtc),
             _ => Result.Fail(AccountErrors.InvalidStatusTransition)
         };

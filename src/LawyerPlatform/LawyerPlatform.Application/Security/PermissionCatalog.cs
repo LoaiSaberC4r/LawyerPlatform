@@ -85,6 +85,10 @@ public static class PermissionCatalog
         Define(Permissions.LegalDocuments.Deactivate, nameof(Permissions.LegalDocuments), "إيقاف المستندات القانونية", "Deactivate legal documents", 5),
         Define(Permissions.LegalDocuments.DeleteDraft, nameof(Permissions.LegalDocuments), "حذف مسودات المستندات القانونية", "Delete legal document drafts", 6),
 
+        Define(Permissions.Reviews.View, nameof(Permissions.Reviews), "عرض التقييمات", "View reviews", 1),
+        Define(Permissions.Reviews.Moderate, nameof(Permissions.Reviews), "الإشراف على التقييمات", "Moderate reviews", 2),
+        Define(Permissions.Reviews.ViewReviewerIdentity, nameof(Permissions.Reviews), "عرض هوية صاحب التقييم", "View reviewer identity", 3),
+
         Define(Permissions.AboutUs.View, nameof(Permissions.AboutUs), "عرض محتوى من نحن", "View About Us content", 1),
         Define(Permissions.AboutUs.Update, nameof(Permissions.AboutUs), "تعديل محتوى من نحن", "Update About Us content", 2),
         Define(Permissions.AboutUs.CreateService, nameof(Permissions.AboutUs), "إضافة خدمات من نحن", "Create About Us services", 3),

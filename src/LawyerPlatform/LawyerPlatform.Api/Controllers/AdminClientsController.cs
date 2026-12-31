@@ -13,6 +13,8 @@ using LawyerPlatform.Application.Features.AdminClients.GetClient;
 using LawyerPlatform.Application.Features.AdminClients.GetClients;
 using LawyerPlatform.Application.Features.AdminClients.ReactivateClient;
 using LawyerPlatform.Application.Features.AdminClients.SuspendClient;
+using LawyerPlatform.Application.Features.AccountLifecycle;
+using LawyerPlatform.Domain.Accounts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -68,6 +70,16 @@ public sealed class AdminClientsController(ISender sender) : ControllerBase
         CancellationToken cancellationToken)
         => (await sender.Send(new GetAdminClientQuery(clientId), cancellationToken))
             .ToIActionResult(cancellationToken);
+
+    [HttpPost("{clientId:guid}/deactivate")]
+    [Authorize(Policy = "SuperAdminOnly")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Deactivate(Guid clientId, ChangeClientAccountStatusRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new AdminDeactivateAccountCommand(AccountRole.Client, clientId,
+            request.RowVersion), cancellationToken);
+        return result.IsSuccess ? NoContent() : result.ToIActionResult(cancellationToken);
+    }
 
     [HttpPost("{clientId:guid}/suspend")]
     [RequirePermission(Permissions.Clients.Suspend)]

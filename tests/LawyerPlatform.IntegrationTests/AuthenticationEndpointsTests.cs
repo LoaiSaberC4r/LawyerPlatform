@@ -30,6 +30,8 @@ public sealed class AuthenticationEndpointsTests(AgreementEnabledWebApplicationF
         Assert.True(paths.TryGetProperty("/api/v1/auth/clients/register", out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/lawyers/register", out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/login", out _));
+        foreach (var action in new[] { "lifecycle", "deactivate", "reactivate", "hard-delete/request-otp", "hard-delete/confirm" })
+            Assert.True(paths.TryGetProperty("/api/v1/account/" + action, out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/change-password", out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/forgot-password/request-otp", out _));
         Assert.True(paths.TryGetProperty("/api/v1/auth/forgot-password/verify-otp", out _));
